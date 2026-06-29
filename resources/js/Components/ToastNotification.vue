@@ -1,77 +1,149 @@
 <script setup>
 import { usePage } from '@inertiajs/vue3';
 import { computed, watch, ref, onMounted } from 'vue';
+import { CheckCircle, XCircle, AlertTriangle, Info, X } from 'lucide-vue-next';
 
 const page = usePage();
-
 const flash = computed(() => page.props.flash);
 
-const show = ref(false);
-const message = ref('');
-const type = ref('success'); // 'success' or 'error'
+const toasts = ref([]);
+let idCounter = 0;
 
-const showNotification = (msg, msgType = 'success') => {
-    message.value = msg;
-    type.value = msgType;
-    show.value = true;
+const TOAST_DURATION = 4000;
 
-    // Masquer après 3.5 secondes
-    setTimeout(() => {
-        show.value = false;
-    }, 3500);
+const toastConfig = {
+    success: {
+        bg: 'bg-white border-l-4 border-success-500',
+        icon: CheckCircle,
+        iconClass: 'text-success-500',
+        titleClass: 'text-success-700',
+        progressClass: 'bg-success-500',
+        label: 'Succès',
+    },
+    error: {
+        bg: 'bg-white border-l-4 border-danger-500',
+        icon: XCircle,
+        iconClass: 'text-danger-500',
+        titleClass: 'text-danger-700',
+        progressClass: 'bg-danger-500',
+        label: 'Erreur',
+    },
+    warning: {
+        bg: 'bg-white border-l-4 border-warning-500',
+        icon: AlertTriangle,
+        iconClass: 'text-warning-500',
+        titleClass: 'text-warning-700',
+        progressClass: 'bg-warning-500',
+        label: 'Avertissement',
+    },
+    info: {
+        bg: 'bg-white border-l-4 border-info-500',
+        icon: Info,
+        iconClass: 'text-info-500',
+        titleClass: 'text-info-700',
+        progressClass: 'bg-info-500',
+        label: 'Information',
+    },
 };
 
-// Écouter les changements des propriétés Inertia
+const showToast = (msg, type = 'success') => {
+    const id = ++idCounter;
+    const toast = {
+        id,
+        message: msg,
+        type,
+        progress: 100,
+        visible: true,
+    };
+    toasts.value.push(toast);
+
+    // Animate progress bar
+    const startTime = Date.now();
+    const interval = setInterval(() => {
+        const elapsed = Date.now() - startTime;
+        const remaining = Math.max(0, 100 - (elapsed / TOAST_DURATION) * 100);
+        const t = toasts.value.find(t => t.id === id);
+        if (t) t.progress = remaining;
+        if (remaining === 0) clearInterval(interval);
+    }, 50);
+
+    // Auto dismiss
+    setTimeout(() => dismissToast(id), TOAST_DURATION);
+};
+
+const dismissToast = (id) => {
+    const index = toasts.value.findIndex(t => t.id === id);
+    if (index !== -1) toasts.value.splice(index, 1);
+};
+
 watch(() => page.props.flash, (newFlash) => {
-    if (newFlash.success) {
-        showNotification(newFlash.success, 'success');
-    } else if (newFlash.error) {
-        showNotification(newFlash.error, 'error');
-    }
+    if (newFlash?.success) showToast(newFlash.success, 'success');
+    if (newFlash?.error)   showToast(newFlash.error, 'error');
+    if (newFlash?.warning) showToast(newFlash.warning, 'warning');
+    if (newFlash?.info)    showToast(newFlash.info, 'info');
 }, { deep: true });
 
 onMounted(() => {
-    if (flash.value?.success) {
-        showNotification(flash.value.success, 'success');
-    } else if (flash.value?.error) {
-        showNotification(flash.value.error, 'error');
-    }
+    if (flash.value?.success) showToast(flash.value.success, 'success');
+    if (flash.value?.error)   showToast(flash.value.error, 'error');
+    if (flash.value?.warning) showToast(flash.value.warning, 'warning');
+    if (flash.value?.info)    showToast(flash.value.info, 'info');
 });
 </script>
 
 <template>
-    <Transition
-        enter-active-class="transform ease-out duration-300 transition"
-        enter-from-class="translate-y-2 opacity-0 sm:translate-y-0 sm:translate-x-2"
-        enter-to-class="translate-y-0 opacity-100 sm:translate-x-0"
-        leave-active-class="transition ease-in duration-100"
-        leave-from-class="opacity-100"
-        leave-to-class="opacity-0"
-    >
-        <div v-if="show" class="fixed top-4 right-4 z-50 flex items-center p-4 max-w-sm rounded-2xl shadow-soft font-medium text-white transition-all" :class="{
-            'bg-emerald-600': type === 'success',
-            'bg-rose-600': type === 'error'
-        }">
-            <!-- Icon -->
-            <div class="mr-3">
-                <svg v-if="type === 'success'" class="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-                <svg v-else class="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
+    <!-- Toast stack container -->
+    <div class="fixed top-4 right-4 z-[100] flex flex-col gap-2 pointer-events-none" style="min-width: 320px; max-width: 400px;">
+        <TransitionGroup
+            tag="div"
+            class="flex flex-col gap-2"
+            enter-active-class="transition-all duration-300 ease-out"
+            enter-from-class="opacity-0 translate-x-8 scale-95"
+            enter-to-class="opacity-100 translate-x-0 scale-100"
+            leave-active-class="transition-all duration-200 ease-in"
+            leave-from-class="opacity-100 translate-x-0 scale-100"
+            leave-to-class="opacity-0 translate-x-8 scale-95"
+        >
+            <div
+                v-for="toast in toasts"
+                :key="toast.id"
+                class="pointer-events-auto relative rounded-xl shadow-soft-lg overflow-hidden"
+                :class="toastConfig[toast.type]?.bg"
+            >
+                <div class="flex items-start gap-3 p-4">
+                    <!-- Icon -->
+                    <component
+                        :is="toastConfig[toast.type]?.icon"
+                        class="w-5 h-5 flex-shrink-0 mt-0.5"
+                        :class="toastConfig[toast.type]?.iconClass"
+                    />
+
+                    <!-- Content -->
+                    <div class="flex-1 min-w-0">
+                        <p class="text-xs font-bold uppercase tracking-wide mb-0.5" :class="toastConfig[toast.type]?.titleClass">
+                            {{ toastConfig[toast.type]?.label }}
+                        </p>
+                        <p class="text-sm text-secondary-700 leading-snug">{{ toast.message }}</p>
+                    </div>
+
+                    <!-- Close -->
+                    <button
+                        @click="dismissToast(toast.id)"
+                        class="flex-shrink-0 text-secondary-400 hover:text-secondary-600 transition-colors mt-0.5"
+                    >
+                        <X class="w-4 h-4" />
+                    </button>
+                </div>
+
+                <!-- Progress bar -->
+                <div class="h-0.5 w-full bg-secondary-100">
+                    <div
+                        class="h-0.5 transition-all duration-75 ease-linear"
+                        :class="toastConfig[toast.type]?.progressClass"
+                        :style="{ width: toast.progress + '%' }"
+                    ></div>
+                </div>
             </div>
-            
-            <div class="text-sm">
-                {{ message }}
-            </div>
-            
-            <!-- Close button -->
-            <button @click="show = false" class="ml-4 flex-shrink-0 text-white/70 hover:text-white transition-colors focus:outline-none">
-                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-            </button>
-        </div>
-    </Transition>
+        </TransitionGroup>
+    </div>
 </template>

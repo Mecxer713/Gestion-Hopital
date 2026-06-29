@@ -1,86 +1,168 @@
 <script setup>
 import { Link } from '@inertiajs/vue3';
+import { ref, computed } from 'vue';
+import { Pencil, Trash2, ArrowUpDown, ArrowUp, ArrowDown, Inbox } from 'lucide-vue-next';
 
-defineProps({
+const props = defineProps({
     columns: {
         type: Array,
         required: true,
-        // Example: [{ key: 'id', label: 'ID' }, { key: 'name', label: 'Name' }]
     },
     data: {
         type: Object,
         required: true,
-        // Laravel paginated resource
     },
     actions: {
         type: Boolean,
-        default: true
+        default: true,
     },
     editRoute: {
         type: String,
-        default: ''
+        default: '',
     },
     deleteRoute: {
         type: String,
-        default: ''
-    }
+        default: '',
+    },
+    loading: {
+        type: Boolean,
+        default: false,
+    },
+    sortable: {
+        type: Boolean,
+        default: false,
+    },
 });
+
+const emit = defineEmits(['delete', 'sort']);
+
+// Client-side sort
+const sortKey = ref('');
+const sortDir = ref('asc');
+
+const sortedData = computed(() => {
+    if (!props.sortable || !sortKey.value || !props.data?.data) return props.data?.data || [];
+    return [...props.data.data].sort((a, b) => {
+        const valA = a[sortKey.value] ?? '';
+        const valB = b[sortKey.value] ?? '';
+        const cmp = String(valA).localeCompare(String(valB), 'fr', { sensitivity: 'base' });
+        return sortDir.value === 'asc' ? cmp : -cmp;
+    });
+});
+
+const toggleSort = (key) => {
+    if (sortKey.value === key) {
+        sortDir.value = sortDir.value === 'asc' ? 'desc' : 'asc';
+    } else {
+        sortKey.value = key;
+        sortDir.value = 'asc';
+    }
+    emit('sort', { key, dir: sortDir.value });
+};
 </script>
 
 <template>
     <div class="bg-white rounded-2xl shadow-sm border border-secondary-200 overflow-hidden">
         <!-- Table Toolbar -->
-        <div class="p-4 border-b border-secondary-200 flex justify-between items-center bg-secondary-50/50">
+        <div class="p-4 border-b border-secondary-200 flex items-center justify-between gap-4 bg-secondary-50/30">
             <slot name="toolbar" />
         </div>
 
         <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-secondary-200">
-                <thead class="bg-secondary-50">
-                    <tr>
-                        <th 
-                            v-for="col in columns" 
+            <table class="min-w-full">
+                <thead>
+                    <tr class="bg-secondary-50 border-b border-secondary-200">
+                        <th
+                            v-for="col in columns"
                             :key="col.key"
-                            scope="col" 
-                            class="px-6 py-3 text-left text-xs font-semibold text-secondary-500 uppercase tracking-wider"
+                            scope="col"
+                            class="px-5 py-3 text-left text-xs font-bold text-secondary-500 uppercase tracking-wider"
+                            :class="sortable ? 'cursor-pointer select-none hover:bg-secondary-100 transition-colors' : ''"
+                            @click="sortable && toggleSort(col.key)"
                         >
-                            {{ col.label }}
+                            <div class="flex items-center gap-1.5">
+                                {{ col.label }}
+                                <template v-if="sortable">
+                                    <ArrowUp v-if="sortKey === col.key && sortDir === 'asc'" class="w-3 h-3 text-primary-500" />
+                                    <ArrowDown v-else-if="sortKey === col.key && sortDir === 'desc'" class="w-3 h-3 text-primary-500" />
+                                    <ArrowUpDown v-else class="w-3 h-3 text-secondary-300" />
+                                </template>
+                            </div>
                         </th>
-                        <th v-if="actions" scope="col" class="relative px-6 py-3">
-                            <span class="sr-only">Actions</span>
+                        <th v-if="actions" scope="col" class="px-5 py-3 text-right text-xs font-bold text-secondary-500 uppercase tracking-wider">
+                            Actions
                         </th>
                     </tr>
                 </thead>
-                <tbody class="bg-white divide-y divide-secondary-200">
-                    <tr v-if="!data.data || data.data.length === 0">
-                        <td :colspan="columns.length + (actions ? 1 : 0)" class="px-6 py-16 text-center">
+
+                <tbody class="divide-y divide-secondary-100">
+                    <!-- Skeleton loading rows -->
+                    <template v-if="loading">
+                        <tr v-for="i in 5" :key="'skeleton-' + i" class="animate-pulse">
+                            <td v-for="col in columns" :key="col.key" class="px-5 py-4">
+                                <div class="h-4 bg-secondary-100 rounded-lg" :style="{ width: (Math.random() * 40 + 40) + '%' }"></div>
+                            </td>
+                            <td v-if="actions" class="px-5 py-4">
+                                <div class="flex justify-end gap-2">
+                                    <div class="h-7 w-16 bg-secondary-100 rounded-lg"></div>
+                                    <div class="h-7 w-20 bg-secondary-100 rounded-lg"></div>
+                                </div>
+                            </td>
+                        </tr>
+                    </template>
+
+                    <!-- Empty state -->
+                    <tr v-else-if="!data.data || data.data.length === 0">
+                        <td :colspan="columns.length + (actions ? 1 : 0)" class="px-5 py-20 text-center">
                             <div class="flex flex-col items-center justify-center text-secondary-400">
-                                <svg class="h-12 w-12 mb-3 text-secondary-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
-                                </svg>
-                                <span class="text-sm font-medium">Aucune donnée trouvée.</span>
+                                <div class="h-16 w-16 rounded-2xl bg-secondary-50 flex items-center justify-center mb-4">
+                                    <Inbox class="h-8 w-8 text-secondary-300" />
+                                </div>
+                                <span class="text-sm font-semibold text-secondary-600">Aucune donnée trouvée</span>
                                 <span class="text-xs text-secondary-400 mt-1">Commencez par ajouter une nouvelle entrée.</span>
                             </div>
                         </td>
                     </tr>
-                    <tr v-for="item in data.data" :key="item.id" class="hover:bg-secondary-50 transition-colors">
-                        <td 
-                            v-for="col in columns" 
+
+                    <!-- Data rows -->
+                    <tr
+                        v-else
+                        v-for="item in sortable ? sortedData : (data.data || [])"
+                        :key="item.id"
+                        class="hover:bg-secondary-50/60 transition-colors duration-150 group"
+                    >
+                        <td
+                            v-for="col in columns"
                             :key="col.key"
-                            class="px-6 py-4 whitespace-nowrap text-sm text-secondary-900"
+                            class="px-5 py-3.5 text-sm text-secondary-800"
                         >
-                            <!-- Allow custom rendering via slots using the column key -->
                             <slot :name="`col-${col.key}`" :item="item">
                                 {{ item[col.key] }}
                             </slot>
                         </td>
-                        <td v-if="actions" class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                            <div class="flex items-center justify-end space-x-3">
+
+                        <td v-if="actions" class="px-5 py-3.5 text-right">
+                            <div class="flex items-center justify-end gap-2 opacity-70 group-hover:opacity-100 transition-opacity">
+                                <!-- Custom actions slot -->
                                 <slot name="actions" :item="item"></slot>
-                                <Link v-if="editRoute" :href="route(editRoute, item.id)" class="text-primary-600 hover:text-primary-900">
+
+                                <!-- Default Edit button -->
+                                <Link
+                                    v-if="editRoute"
+                                    :href="route(editRoute, item.id)"
+                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-primary-200 text-primary-600 bg-primary-50 hover:bg-primary-100 hover:border-primary-300 transition-all"
+                                >
+                                    <Pencil class="w-3.5 h-3.5" />
                                     Modifier
                                 </Link>
-                                <button v-if="deleteRoute" @click="$emit('delete', item.id)" class="text-rose-600 hover:text-rose-900">
+
+                                <!-- Default Delete button -->
+                                <button
+                                    v-if="deleteRoute"
+                                    @click="$emit('delete', item.id)"
+                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-danger-200 text-danger-600 bg-danger-50 hover:bg-danger-100 hover:border-danger-300 transition-all"
+                                >
+                                    <Trash2 class="w-3.5 h-3.5" />
                                     Supprimer
                                 </button>
                             </div>
@@ -91,35 +173,28 @@ defineProps({
         </div>
 
         <!-- Pagination -->
-        <div v-if="data.links && data.links.length > 3" class="px-6 py-4 border-t border-secondary-200 flex items-center justify-between">
-            <div class="flex-1 flex justify-between sm:hidden">
-                <Link :href="data.prev_page_url" class="relative inline-flex items-center px-4 py-2 border border-secondary-300 text-sm font-medium rounded-md text-secondary-700 bg-white hover:bg-secondary-50" :class="{ 'opacity-50 cursor-not-allowed': !data.prev_page_url }">Précédent</Link>
-                <Link :href="data.next_page_url" class="ml-3 relative inline-flex items-center px-4 py-2 border border-secondary-300 text-sm font-medium rounded-md text-secondary-700 bg-white hover:bg-secondary-50" :class="{ 'opacity-50 cursor-not-allowed': !data.next_page_url }">Suivant</Link>
+        <div v-if="data.links && data.links.length > 3" class="px-5 py-4 border-t border-secondary-100 flex items-center justify-between bg-secondary-50/30">
+            <div class="text-sm text-secondary-500">
+                Affichage de <span class="font-semibold text-secondary-700">{{ data.from || 0 }}</span>
+                à <span class="font-semibold text-secondary-700">{{ data.to || 0 }}</span>
+                sur <span class="font-semibold text-secondary-700">{{ data.total }}</span> résultats
             </div>
-            <div class="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
-                <div>
-                    <p class="text-sm text-secondary-700">
-                        Affichage de <span class="font-medium">{{ data.from || 0 }}</span> à <span class="font-medium">{{ data.to || 0 }}</span> sur <span class="font-medium">{{ data.total }}</span> résultats
-                    </p>
-                </div>
-                <div>
-                    <nav class="relative z-0 inline-flex rounded-md shadow-sm -space-x-px" aria-label="Pagination">
-                        <Link 
-                            v-for="(link, index) in data.links" 
-                            :key="index"
-                            :href="link.url || '#'"
-                            v-html="link.label"
-                            :class="[
-                                link.active ? 'z-10 bg-primary-50 border-primary-500 text-primary-600' : 'bg-white border-secondary-300 text-secondary-500 hover:bg-secondary-50',
-                                'relative inline-flex items-center px-4 py-2 border text-sm font-medium',
-                                index === 0 ? 'rounded-l-md' : '',
-                                index === data.links.length - 1 ? 'rounded-r-md' : '',
-                                !link.url ? 'opacity-50 cursor-not-allowed' : ''
-                            ]"
-                        />
-                    </nav>
-                </div>
-            </div>
+
+            <nav class="flex items-center gap-1" aria-label="Pagination">
+                <Link
+                    v-for="(link, index) in data.links"
+                    :key="index"
+                    :href="link.url || '#'"
+                    v-html="link.label"
+                    :class="[
+                        'inline-flex items-center justify-center min-w-[36px] h-9 px-3 text-sm font-medium rounded-lg border transition-all',
+                        link.active
+                            ? 'bg-primary-600 border-primary-600 text-white shadow-sm'
+                            : 'bg-white border-secondary-200 text-secondary-600 hover:bg-secondary-50 hover:text-secondary-900',
+                        !link.url ? 'opacity-40 cursor-not-allowed pointer-events-none' : '',
+                    ]"
+                />
+            </nav>
         </div>
     </div>
 </template>

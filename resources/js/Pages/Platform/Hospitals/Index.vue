@@ -2,7 +2,8 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import DataTable from '@/Components/DataTable.vue';
 import { Head, useForm } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { ref, onMounted, onBeforeUnmount } from 'vue';
+import { Building2, X, ShieldCheck, ShieldAlert, ShieldOff, KeyRound, Calendar, Users, UserCheck } from 'lucide-vue-next';
 
 const props = defineProps({
     hospitals: Object,
@@ -25,22 +26,44 @@ const columns = [
     { key: 'license_expires_at', label: 'Expiration' },
 ];
 
+const licenseStatusConfig = {
+    active:    { label: 'Actif',      bg: 'bg-emerald-50 text-emerald-700 border border-emerald-200', icon: ShieldCheck },
+    suspended: { label: 'Suspendu',   bg: 'bg-amber-50 text-amber-700 border border-amber-200',       icon: ShieldAlert },
+    expired:   { label: 'Expiré',     bg: 'bg-danger-50 text-danger-700 border border-danger-200',    icon: ShieldOff },
+    none:      { label: 'Non licencié', bg: 'bg-secondary-50 text-secondary-600 border border-secondary-200', icon: ShieldOff },
+};
+
+const getLicenseConfig = (item) => {
+    if (!item.active_license) return licenseStatusConfig.none;
+    return licenseStatusConfig[item.active_license.status] || licenseStatusConfig.none;
+};
+
 const openLicenseModal = (hospital) => {
     selectedHospital.value = hospital;
-    form.license_status = hospital.active_license ? hospital.active_license.status : 'active';
-    form.expires_at = hospital.active_license && hospital.active_license.expires_at ? hospital.active_license.expires_at.split('T')[0] : '';
-    form.max_users = hospital.active_license ? hospital.active_license.max_users : 10;
-    form.max_patients = hospital.active_license ? hospital.active_license.max_patients : 1000;
+    form.license_status = hospital.active_license?.status || 'active';
+    form.expires_at = hospital.active_license?.expires_at
+        ? hospital.active_license.expires_at.split('T')[0]
+        : '';
+    form.max_users    = hospital.active_license?.max_users    || 10;
+    form.max_patients = hospital.active_license?.max_patients || 1000;
     showModal.value = true;
+};
+
+const closeModal = () => {
+    showModal.value = false;
+    selectedHospital.value = null;
 };
 
 const updateLicense = () => {
     form.post(route('platform.hospitals.license', selectedHospital.value.id), {
-        onSuccess: () => {
-            showModal.value = false;
-        }
+        onSuccess: () => closeModal(),
     });
 };
+
+// Close on ESC
+const handleKeydown = (e) => { if (e.key === 'Escape') closeModal(); };
+onMounted(() => document.addEventListener('keydown', handleKeydown));
+onBeforeUnmount(() => document.removeEventListener('keydown', handleKeydown));
 </script>
 
 <template>
@@ -48,96 +71,202 @@ const updateLicense = () => {
 
     <AuthenticatedLayout>
         <template #header>
-            <div class="flex items-center justify-between">
-                <h2 class="font-bold text-2xl text-secondary-900 tracking-tight">Plateforme SaaS : Hôpitaux</h2>
+            <div class="flex items-center gap-3">
+                <div class="flex items-center justify-center w-10 h-10 rounded-xl bg-primary-100">
+                    <Building2 class="w-5 h-5 text-primary-600" />
+                </div>
+                <div>
+                    <h2 class="font-bold text-2xl text-secondary-900 tracking-tight">Plateforme SaaS — Hôpitaux</h2>
+                    <p class="text-sm text-secondary-400 mt-0.5">Gestion des tenants et licences</p>
+                </div>
             </div>
         </template>
 
-        <div class="max-w-7xl mx-auto py-10 sm:px-6 lg:px-8">
-            <DataTable 
-                :columns="columns" 
+        <div class="max-w-7xl mx-auto">
+            <DataTable
+                :columns="columns"
                 :data="hospitals"
-                :actions="false"
+                :actions="true"
+                :sortable="true"
             >
                 <template #col-nom_firme="{ item }">
-                    <span class="font-bold text-secondary-900">{{ item.nom_firme }}</span>
+                    <div class="flex items-center gap-3">
+                        <div class="flex-shrink-0 h-9 w-9 rounded-xl bg-gradient-to-br from-primary-100 to-primary-200 flex items-center justify-center text-primary-700 font-bold text-sm">
+                            {{ item.nom_firme?.charAt(0)?.toUpperCase() }}
+                        </div>
+                        <div>
+                            <p class="text-sm font-semibold text-secondary-900">{{ item.nom_firme }}</p>
+                            <p v-if="item.email" class="text-xs text-secondary-400">{{ item.email }}</p>
+                        </div>
+                    </div>
                 </template>
 
                 <template #col-license_status="{ item }">
-                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium"
-                          :class="{
-                              'bg-emerald-100 text-emerald-800': item.active_license && item.active_license.status === 'active',
-                              'bg-amber-100 text-amber-800': item.active_license && item.active_license.status === 'suspended',
-                              'bg-rose-100 text-rose-800': item.active_license && item.active_license.status === 'expired',
-                              'bg-gray-100 text-gray-800': !item.active_license
-                          }">
+                    <span
+                        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold"
+                        :class="getLicenseConfig(item).bg"
+                    >
+                        <component :is="getLicenseConfig(item).icon" class="w-3.5 h-3.5" />
                         {{ item.active_license ? item.active_license.status : 'Non licencié' }}
                     </span>
                 </template>
 
                 <template #col-license_expires_at="{ item }">
-                    <span class="text-secondary-600">
-                        {{ item.active_license && item.active_license.expires_at ? new Date(item.active_license.expires_at).toLocaleDateString('fr-FR') : 'Non défini' }}
+                    <span class="text-sm text-secondary-600">
+                        {{ item.active_license?.expires_at
+                            ? new Date(item.active_license.expires_at).toLocaleDateString('fr-FR')
+                            : '—' }}
                     </span>
                 </template>
 
                 <template #actions="{ item }">
-                    <button @click="openLicenseModal(item)" class="text-primary-600 hover:text-primary-900 font-medium text-sm border border-primary-200 bg-primary-50 px-3 py-1 rounded-md">
+                    <button
+                        @click="openLicenseModal(item)"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-primary-200 text-primary-600 bg-primary-50 hover:bg-primary-100 hover:border-primary-300 transition-all"
+                    >
+                        <KeyRound class="w-3.5 h-3.5" />
                         Gérer Licence
                     </button>
                 </template>
             </DataTable>
-            
-            <!-- Modal de gestion de licence -->
-            <div v-if="showModal" class="fixed z-10 inset-0 overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
-                <div class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
-                    <div class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" @click="showModal = false"></div>
-                    <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
-                    <div class="inline-block align-bottom bg-white rounded-lg px-4 pt-5 pb-4 text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full sm:p-6">
-                        <div>
-                            <h3 class="text-lg leading-6 font-medium text-gray-900" id="modal-title">
-                                Licence : {{ selectedHospital?.nom_firme }}
-                            </h3>
-                            <div class="mt-4">
-                                <form @submit.prevent="updateLicense">
-                                    <div class="space-y-4">
-                                        <div>
-                                            <label class="block text-sm font-medium text-gray-700">Statut</label>
-                                            <select v-model="form.license_status" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500">
-                                                <option value="active">Actif</option>
-                                                <option value="suspended">Suspendu</option>
-                                                <option value="expired">Expiré</option>
-                                            </select>
-                                        </div>
-                                        <div>
-                                            <label class="block text-sm font-medium text-gray-700">Date d'expiration</label>
-                                            <input type="date" v-model="form.expires_at" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500" required>
-                                        </div>
-                                        <div class="grid grid-cols-2 gap-4">
-                                            <div>
-                                                <label class="block text-sm font-medium text-gray-700">Max Utilisateurs</label>
-                                                <input type="number" v-model="form.max_users" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500" required>
-                                            </div>
-                                            <div>
-                                                <label class="block text-sm font-medium text-gray-700">Max Patients</label>
-                                                <input type="number" v-model="form.max_patients" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500" required>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="mt-5 sm:mt-6 sm:flex sm:flex-row-reverse">
-                                        <button type="submit" :disabled="form.processing" class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-primary-600 text-base font-medium text-white hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 sm:ml-3 sm:w-auto sm:text-sm">
-                                            Enregistrer
-                                        </button>
-                                        <button type="button" @click="showModal = false" class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 sm:mt-0 sm:w-auto sm:text-sm">
-                                            Annuler
-                                        </button>
-                                    </div>
-                                </form>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
         </div>
+
+        <!-- Modal de gestion de licence -->
+        <Transition
+            enter-active-class="transition-all duration-300 ease-out"
+            enter-from-class="opacity-0"
+            enter-to-class="opacity-100"
+            leave-active-class="transition-all duration-200 ease-in"
+            leave-from-class="opacity-100"
+            leave-to-class="opacity-0"
+        >
+            <div v-if="showModal" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+                <!-- Backdrop -->
+                <div
+                    class="absolute inset-0 bg-secondary-900/50 backdrop-blur-sm"
+                    @click="closeModal"
+                ></div>
+
+                <!-- Modal panel -->
+                <Transition
+                    enter-active-class="transition-all duration-300 ease-out"
+                    enter-from-class="opacity-0 scale-95 translate-y-4"
+                    enter-to-class="opacity-100 scale-100 translate-y-0"
+                    leave-active-class="transition-all duration-200 ease-in"
+                    leave-from-class="opacity-100 scale-100"
+                    leave-to-class="opacity-0 scale-95"
+                >
+                    <div v-if="showModal" class="relative bg-white rounded-2xl shadow-soft-lg w-full max-w-md overflow-hidden">
+                        <!-- Modal Header -->
+                        <div class="flex items-start justify-between px-6 py-5 border-b border-secondary-100 bg-gradient-to-br from-primary-50 to-white">
+                            <div class="flex items-center gap-3">
+                                <div class="h-10 w-10 rounded-xl bg-primary-100 flex items-center justify-center">
+                                    <KeyRound class="w-5 h-5 text-primary-600" />
+                                </div>
+                                <div>
+                                    <h3 class="text-base font-bold text-secondary-900">Gérer la Licence</h3>
+                                    <p class="text-xs text-secondary-400 mt-0.5">{{ selectedHospital?.nom_firme }}</p>
+                                </div>
+                            </div>
+                            <button
+                                @click="closeModal"
+                                class="h-8 w-8 rounded-lg flex items-center justify-center text-secondary-400 hover:text-secondary-600 hover:bg-secondary-100 transition-colors"
+                            >
+                                <X class="w-4 h-4" />
+                            </button>
+                        </div>
+
+                        <!-- Modal Body -->
+                        <form @submit.prevent="updateLicense" class="p-6 space-y-5">
+                            <!-- Statut -->
+                            <div>
+                                <label class="block text-sm font-semibold text-secondary-700 mb-2">Statut de la licence</label>
+                                <div class="grid grid-cols-3 gap-2">
+                                    <label
+                                        v-for="opt in [{value: 'active', label: 'Actif', color: 'emerald'}, {value: 'suspended', label: 'Suspendu', color: 'amber'}, {value: 'expired', label: 'Expiré', color: 'rose'}]"
+                                        :key="opt.value"
+                                        class="relative flex items-center justify-center px-3 py-2.5 rounded-xl border-2 cursor-pointer transition-all text-sm font-semibold"
+                                        :class="form.license_status === opt.value
+                                            ? (opt.color === 'emerald' ? 'border-emerald-400 bg-emerald-50 text-emerald-700' : opt.color === 'amber' ? 'border-amber-400 bg-amber-50 text-amber-700' : 'border-danger-400 bg-danger-50 text-danger-700')
+                                            : 'border-secondary-200 text-secondary-500 hover:border-secondary-300 hover:bg-secondary-50'"
+                                    >
+                                        <input
+                                            type="radio"
+                                            :value="opt.value"
+                                            v-model="form.license_status"
+                                            class="sr-only"
+                                        />
+                                        {{ opt.label }}
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- Date d'expiration -->
+                            <div>
+                                <label class="block text-sm font-semibold text-secondary-700 mb-2 flex items-center gap-1.5">
+                                    <Calendar class="w-4 h-4 text-secondary-400" />
+                                    Date d'expiration
+                                </label>
+                                <input
+                                    type="date"
+                                    v-model="form.expires_at"
+                                    class="block w-full rounded-xl border-secondary-300 bg-secondary-50 px-4 py-2.5 text-sm text-secondary-900 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 focus:bg-white transition-all"
+                                    required
+                                />
+                            </div>
+
+                            <!-- Quotas -->
+                            <div>
+                                <label class="block text-sm font-semibold text-secondary-700 mb-2 flex items-center gap-1.5">
+                                    <Users class="w-4 h-4 text-secondary-400" />
+                                    Quotas autorisés
+                                </label>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="text-xs text-secondary-500 mb-1 block">Utilisateurs max.</label>
+                                        <input
+                                            type="number"
+                                            v-model="form.max_users"
+                                            min="1"
+                                            class="block w-full rounded-xl border-secondary-300 bg-secondary-50 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 focus:bg-white transition-all"
+                                            required
+                                        />
+                                    </div>
+                                    <div>
+                                        <label class="text-xs text-secondary-500 mb-1 block">Patients max.</label>
+                                        <input
+                                            type="number"
+                                            v-model="form.max_patients"
+                                            min="1"
+                                            class="block w-full rounded-xl border-secondary-300 bg-secondary-50 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 focus:bg-white transition-all"
+                                            required
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Actions -->
+                            <div class="flex items-center justify-end gap-3 pt-2 border-t border-secondary-100">
+                                <button
+                                    type="button"
+                                    @click="closeModal"
+                                    class="px-4 py-2.5 rounded-xl border border-secondary-200 text-sm font-semibold text-secondary-600 hover:bg-secondary-50 transition-colors"
+                                >
+                                    Annuler
+                                </button>
+                                <button
+                                    type="submit"
+                                    :disabled="form.processing"
+                                    class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-primary-600 to-primary-700 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 disabled:opacity-50 disabled:transform-none"
+                                >
+                                    <ShieldCheck class="w-4 h-4" />
+                                    {{ form.processing ? 'Enregistrement...' : 'Enregistrer' }}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </Transition>
+            </div>
+        </Transition>
     </AuthenticatedLayout>
 </template>

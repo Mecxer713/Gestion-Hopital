@@ -2,54 +2,73 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import UpdatePasswordForm from './Partials/UpdatePasswordForm.vue';
 import UpdateProfileInformationForm from './Partials/UpdateProfileInformationForm.vue';
-import { Head } from '@inertiajs/vue3';
+import HospitalSettingsForm from './Partials/HospitalSettingsForm.vue';
+import { Head, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
+import { User, Shield, Building2 } from 'lucide-vue-next';
 
 defineProps({
-    mustVerifyEmail: {
-        type: Boolean,
-    },
-    status: {
-        type: String,
-    },
+    mustVerifyEmail: { type: Boolean },
+    status: { type: String },
+    hospital: { type: Object, default: null },
 });
+
+const page = usePage();
+const user = computed(() => page.props.auth.user);
+const isAdmin = computed(() => user.value?.roles?.some(r => ['SuperAdmin', 'Admin'].includes(r)));
 </script>
 
 <template>
-    <Head title="Profil" />
+    <Head title="Mon Profil" />
 
     <AuthenticatedLayout>
         <template #header>
-            <div class="flex items-center gap-4">
-                <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-primary-50 text-primary-600">
-                    <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                    </svg>
+            <div class="flex items-center gap-3">
+                <div class="relative">
+                    <img
+                        v-if="$page.props.auth.user?.avatar_url && !$page.props.auth.user?.avatar_url?.includes('ui-avatars')"
+                        :src="$page.props.auth.user.avatar_url"
+                        class="h-12 w-12 rounded-xl object-cover ring-2 ring-white shadow-sm"
+                        alt="Avatar"
+                    />
+                    <div v-else class="h-12 w-12 rounded-xl bg-gradient-to-br from-primary-100 to-primary-200 flex items-center justify-center text-primary-700 font-bold text-lg shadow-sm">
+                        {{ $page.props.auth.user?.name?.charAt(0)?.toUpperCase() }}
+                    </div>
                 </div>
                 <div>
-                    <h2 class="text-2xl font-bold leading-tight text-secondary-900 tracking-tight">
-                        Mon Profil
-                    </h2>
-                    <p class="text-sm text-secondary-500 mt-1">Gérez vos informations personnelles et la sécurité de votre compte.</p>
+                    <h2 class="text-2xl font-bold text-secondary-900 tracking-tight">Mon Profil</h2>
+                    <p class="text-sm text-secondary-400 mt-0.5">Gérez vos informations et la sécurité de votre compte</p>
                 </div>
             </div>
         </template>
 
-        <div class="py-12">
-            <div class="mx-auto max-w-7xl space-y-8 sm:px-6 lg:px-8">
-                <!-- Informations du profil -->
-                <div class="bg-white p-6 shadow-sm ring-1 ring-secondary-200 sm:rounded-2xl sm:p-10 transition-shadow hover:shadow-md">
+        <div class="max-w-4xl mx-auto space-y-5">
+
+            <!-- Tab-style sections -->
+            <!-- Profile Info -->
+            <div class="bg-white rounded-2xl shadow-sm border border-secondary-200 overflow-hidden">
+                <div class="p-6 sm:p-8">
                     <UpdateProfileInformationForm
                         :must-verify-email="mustVerifyEmail"
                         :status="status"
-                        class="max-w-2xl"
                     />
                 </div>
+            </div>
 
-                <!-- Mot de passe -->
-                <div class="bg-white p-6 shadow-sm ring-1 ring-secondary-200 sm:rounded-2xl sm:p-10 transition-shadow hover:shadow-md">
-                    <UpdatePasswordForm class="max-w-2xl" />
+            <!-- Password -->
+            <div class="bg-white rounded-2xl shadow-sm border border-secondary-200 overflow-hidden">
+                <div class="p-6 sm:p-8">
+                    <UpdatePasswordForm />
                 </div>
             </div>
+
+            <!-- Hospital Settings (Admin/SuperAdmin only if linked to hospital) -->
+            <div v-if="hospital && isAdmin" class="bg-white rounded-2xl shadow-sm border border-secondary-200 overflow-hidden">
+                <div class="p-6 sm:p-8">
+                    <HospitalSettingsForm :hospital="hospital" />
+                </div>
+            </div>
+
         </div>
     </AuthenticatedLayout>
 </template>
