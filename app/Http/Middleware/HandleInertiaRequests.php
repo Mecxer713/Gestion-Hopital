@@ -7,16 +7,8 @@ use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
 {
-    /**
-     * The root template that is loaded on the first page visit.
-     *
-     * @var string
-     */
     protected $rootView = 'app';
 
-    /**
-     * Determine the current asset version.
-     */
     public function version(Request $request): ?string
     {
         return parent::version($request);
@@ -24,31 +16,45 @@ class HandleInertiaRequests extends Middleware
 
     /**
      * Define the props that are shared by default.
-     *
-     * @return array<string, mixed>
      */
     public function share(Request $request): array
     {
+        $user = $request->user();
+        $proprietaite = $user?->proprietaite;
+
         return [
             ...parent::share($request),
+
             'auth' => [
-                'user' => $request->user() ? [
-                    'id' => $request->user()->id,
-                    'name' => $request->user()->name,
-                    'email' => $request->user()->email,
-                    'avatar_url' => $request->user()->avatar_url,
-                    'roles' => $request->user()->getRoleNames(),
+                'user' => $user ? [
+                    'id'            => $user->id,
+                    'name'          => $user->name,
+                    'email'         => $user->email,
+                    'avatar_url'    => $user->avatar_url,
+                    'roles'         => $user->getRoleNames(),
+                    'proprietaite'  => $proprietaite ? [
+                        'id'        => $proprietaite->id,
+                        'nom_firme' => $proprietaite->nom_firme,
+                        'logo_url'  => $proprietaite->logo_url,
+                        'logo'      => $proprietaite->logo,
+                        'telephone' => $proprietaite->telephone,
+                        'adresse'   => $proprietaite->adresse,
+                    ] : null,
                 ] : null,
             ],
+
             'licenseInfo' => $request->attributes->get('licenseInfo', [
-                'has_license' => true,
+                'has_license'   => true,
                 'limit_reached' => false,
-                'used' => 0,
-                'limit' => 0
+                'used'          => 0,
+                'limit'         => 0,
             ]),
+
             'flash' => [
                 'success' => $request->session()->get('success'),
-                'error' => $request->session()->get('error'),
+                'error'   => $request->session()->get('error'),
+                'warning' => $request->session()->get('warning'),
+                'info'    => $request->session()->get('info'),
             ],
         ];
     }

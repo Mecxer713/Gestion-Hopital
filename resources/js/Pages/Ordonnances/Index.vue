@@ -2,16 +2,28 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import DataTable from '@/Components/DataTable.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 
 const props = defineProps({
     ordonnances: {
         type: Object,
         required: true,
+    },
+    filters: {
+        type: Object,
+        default: () => ({}),
     }
 });
 
-const search = ref('');
+const search = ref(props.filters.search || '');
+
+watch(search, (value) => {
+    router.get(route('ordonnances.index'), { search: value }, {
+        preserveState: true,
+        preserveScroll: true,
+        replace: true,
+    });
+});
 
 const columns = [
     { key: 'num_ordonnance', label: 'N° Ordonnance' },
@@ -64,7 +76,7 @@ const deleteItem = (id) => {
                         <input 
                             v-model="search"
                             type="text" 
-                            class="focus:ring-primary-500 focus:border-primary-500 block w-full rounded-xl pl-10 sm:text-sm border-secondary-200" 
+                            class="focus:ring-primary-500 focus:border-primary-500 block w-full rounded-xl pl-10 py-2.5 sm:text-sm border-secondary-200" 
                             placeholder="Rechercher une ordonnance..."
                         >
                     </div>
@@ -116,9 +128,9 @@ const deleteItem = (id) => {
                 </template>
 
                 <template #actions="{ item }">
-                    <a :href="route('ordonnances.pdf', item.id)" class="text-emerald-600 hover:text-emerald-900 inline-flex items-center" title="Télécharger PDF" target="_blank">
-                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                    <a :href="route('ordonnances.pdf', item.id)" class="inline-flex items-center justify-center p-2 rounded-lg text-emerald-600 bg-emerald-50 hover:bg-emerald-100 hover:text-emerald-700 transition-colors" title="Imprimer l'ordonnance" target="_blank">
+                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
                         </svg>
                     </a>
                 </template>

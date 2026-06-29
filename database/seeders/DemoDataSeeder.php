@@ -1,0 +1,130 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\User;
+use App\Models\Proprietaite;
+use App\Models\License;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
+
+/**
+ * Seeder de données de test pour l'environnement local.
+ *
+ * Crée 2 hôpitaux de démonstration, chacun avec :
+ *  - 1 Admin
+ *  - 1 Médecin
+ *  - 1 Infirmier
+ *  - 1 Réceptionniste
+ *  - 1 Comptable
+ * 
+ * Le SuperAdmin n'appartient à aucun hôpital.
+ */
+class DemoDataSeeder extends Seeder
+{
+    public function run(): void
+    {
+        // ────────────────────────────────────────
+        // Hôpital 1 : Clinique Sainte-Marie (avec licence active)
+        // ────────────────────────────────────────
+        $hopital1 = Proprietaite::firstOrCreate(
+            ['nom_firme' => 'Clinique Sainte-Marie'],
+            [
+                'dateCreation' => now()->subYears(5),
+                'adresse'      => '12, Avenue de la Paix, Kinshasa-Gombe',
+                'telephone'    => '+243 810 000 001',
+                'logo'         => 'default.png',
+            ]
+        );
+
+        // Licence active pour Hôpital 1
+        if (!License::where('proprietaite_id', $hopital1->id)->where('status', 'active')->exists()) {
+            License::create([
+                'proprietaite_id' => $hopital1->id,
+                'key'             => strtoupper(Str::random(4) . '-' . Str::random(4) . '-' . Str::random(4) . '-' . Str::random(4)),
+                'status'          => 'active',
+                'max_users'       => 20,
+                'max_patients'    => 5000,
+                'expires_at'      => now()->addYear(),
+            ]);
+        }
+
+        // Utilisateurs Hôpital 1
+        $this->createHospitalUsers($hopital1, 'sainte-marie');
+
+        // ────────────────────────────────────────
+        // Hôpital 2 : Polyclinique Moderne (sans licence = freemium)
+        // ────────────────────────────────────────
+        $hopital2 = Proprietaite::firstOrCreate(
+            ['nom_firme' => 'Polyclinique Moderne'],
+            [
+                'dateCreation' => now()->subYears(2),
+                'adresse'      => '45, Boulevard Lumumba, Kinshasa-Lemba',
+                'telephone'    => '+243 810 000 002',
+                'logo'         => 'default.png',
+            ]
+        );
+
+        // Utilisateurs Hôpital 2
+        $this->createHospitalUsers($hopital2, 'polymoderne');
+
+        // ────────────────────────────────────────
+        // Log de synthèse
+        // ────────────────────────────────────────
+        $this->command->newLine();
+        $this->command->info('🏥 Données de démonstration créées :');
+        $this->command->newLine();
+
+        $this->command->table(
+            ['Email', 'Mot de passe', 'Rôle', 'Hôpital'],
+            [
+                // SuperAdmin (pas d'hôpital)
+                ['superadmin@example.com', 'password', 'SuperAdmin', '— (Plateforme)'],
+                // Hôpital 1
+                ['admin@sainte-marie.com', 'password', 'Admin', 'Clinique Sainte-Marie ✅ (licencié)'],
+                ['medecin@sainte-marie.com', 'password', 'Médecin', 'Clinique Sainte-Marie'],
+                ['infirmier@sainte-marie.com', 'password', 'Infirmier', 'Clinique Sainte-Marie'],
+                ['reception@sainte-marie.com', 'password', 'Réceptionniste', 'Clinique Sainte-Marie'],
+                ['comptable@sainte-marie.com', 'password', 'Comptable', 'Clinique Sainte-Marie'],
+                // Hôpital 2
+                ['admin@polymoderne.com', 'password', 'Admin', 'Polyclinique Moderne (freemium)'],
+                ['medecin@polymoderne.com', 'password', 'Médecin', 'Polyclinique Moderne'],
+                ['reception@polymoderne.com', 'password', 'Réceptionniste', 'Polyclinique Moderne'],
+            ]
+        );
+
+        $this->command->newLine();
+        $this->command->warn('⚠️  Pensez à changer les mots de passe en production !');
+    }
+
+    /**
+     * Crée les utilisateurs types pour un hôpital donné.
+     */
+    private function createHospitalUsers(Proprietaite $hopital, string $slug): void
+    {
+        $users = [
+            ['name' => 'Administrateur',        'email' => "admin@{$slug}.com",      'role' => 'Admin'],
+            ['name' => 'Dr. Jean Kabila',        'email' => "medecin@{$slug}.com",    'role' => 'Médecin'],
+            ['name' => 'Inf. Sophie Tshimanga',  'email' => "infirmier@{$slug}.com",  'role' => 'Infirmier'],
+            ['name' => 'Marie Lukusa',           'email' => "reception@{$slug}.com",  'role' => 'Réceptionniste'],
+            ['name' => 'Paul Mutombo',           'email' => "comptable@{$slug}.com",  'role' => 'Comptable'],
+        ];
+
+        foreach ($users as $userData) {
+            $user = User::firstOrCreate(
+                ['email' => $userData['email']],
+                [
+                    'name'              => $userData['name'],
+                    'password'          => Hash::make('password'),
+                    'email_verified_at' => now(),
+                    'proprietaite_id'   => $hopital->id,
+                ]
+            );
+
+            if (!$user->hasRole($userData['role'])) {
+                $user->assignRole($userData['role']);
+            }
+        }
+    }
+}

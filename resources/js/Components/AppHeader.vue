@@ -1,7 +1,8 @@
 <script setup>
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
-import { Bell, Search, Menu, LogOut, User, ChevronRight, Home, X } from 'lucide-vue-next';
+import { Search, Menu, LogOut, User, ChevronRight, Home, X } from 'lucide-vue-next';
+import NotificationCenter from '@/Components/NotificationCenter.vue';
 
 const props = defineProps({
     user: Object,
@@ -33,6 +34,7 @@ const routeLabels = {
     'receptions.index': 'Réceptions',
     'rendezvous.index': 'Agenda',
     'platform.hospitals.index': 'Hôpitaux (Tenants)',
+    'platform.users.index': 'Gestion des Utilisateurs',
     'license.index': 'Licence & Abonnement',
     'audit-logs.index': 'Audit',
     'profile.edit': 'Mon Profil',
@@ -40,8 +42,7 @@ const routeLabels = {
 
 const breadcrumbs = computed(() => {
     const crumbs = [{ label: 'Accueil', route: 'dashboard', isHome: true }];
-    const currentRouteName = page.component;
-
+    
     // Find current route label from routeLabels
     for (const [routeName, label] of Object.entries(routeLabels)) {
         try {
@@ -111,54 +112,28 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', handleClickOutsi
         </nav>
       </div>
 
-      <!-- Right: Search + Notifications + User -->
-      <div class="flex items-center gap-2">
-
-        <!-- Search (desktop inline) -->
-        <div class="hidden sm:flex relative">
-          <Transition
-            enter-active-class="transition-all duration-200 ease-out"
-            enter-from-class="opacity-0 w-0"
-            enter-to-class="opacity-100 w-56"
-            leave-active-class="transition-all duration-150 ease-in"
-            leave-from-class="opacity-100 w-56"
-            leave-to-class="opacity-0 w-0"
-          >
-            <form v-if="searchOpen" @submit.prevent="handleSearch" class="flex items-center">
-              <div class="relative">
-                <Search class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-secondary-400" />
-                <input
-                  v-model="searchQuery"
-                  type="text"
-                  placeholder="Rechercher..."
-                  autofocus
-                  class="w-56 bg-secondary-50 border border-secondary-200 rounded-xl pl-9 pr-4 py-2 text-sm text-secondary-900 placeholder-secondary-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all"
-                />
-                <button type="button" @click="toggleSearch" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-secondary-400 hover:text-secondary-600">
-                  <X class="w-3.5 h-3.5" />
-                </button>
+      <!-- Global Search -->
+      <div class="flex-1 max-w-lg hidden md:block ml-4">
+          <div class="relative group">
+              <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                  <Search class="h-4 w-4 text-secondary-400 group-focus-within:text-primary-500 transition-colors" />
               </div>
-            </form>
-          </Transition>
+              <input
+                  type="text"
+                  placeholder="Rechercher un patient, une consultation, une facture..."
+                  class="block w-full pl-10 pr-3 py-2 border border-secondary-200 rounded-xl leading-5 bg-secondary-50 text-secondary-900 placeholder-secondary-400 focus:outline-none focus:bg-white focus:ring-2 focus:ring-primary-500 focus:border-primary-500 sm:text-sm transition-all shadow-sm"
+              >
+              <div class="absolute inset-y-0 right-0 pr-2 flex items-center pointer-events-none">
+                  <kbd class="hidden sm:inline-flex items-center border border-secondary-200 rounded px-2 text-xs font-sans font-medium text-secondary-400 bg-white">Ctrl K</kbd>
+              </div>
+          </div>
+      </div>
 
-          <button
-            v-if="!searchOpen"
-            @click="toggleSearch"
-            class="flex h-9 w-9 items-center justify-center rounded-xl bg-secondary-50 text-secondary-500 hover:bg-secondary-100 hover:text-secondary-700 transition-all"
-            title="Rechercher"
-          >
-            <Search class="w-4 h-4" />
-          </button>
-        </div>
+      <!-- Right: Notifications + User -->
+      <div class="flex items-center gap-3">
 
         <!-- Notifications -->
-        <button
-          class="relative flex h-9 w-9 items-center justify-center rounded-xl bg-secondary-50 text-secondary-500 hover:bg-secondary-100 hover:text-secondary-700 transition-all"
-          title="Notifications"
-        >
-          <span class="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-danger-500 ring-2 ring-white animate-pulse-soft"></span>
-          <Bell class="w-4 h-4" />
-        </button>
+        <NotificationCenter />
 
         <!-- Divider -->
         <div class="h-6 w-px bg-secondary-200 mx-1"></div>

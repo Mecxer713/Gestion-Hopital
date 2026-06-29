@@ -78,7 +78,7 @@ const submit = () => {
                                         <select
                                             id="numP"
                                             v-model="form.numP"
-                                            class="mt-2 block w-full border-secondary-300 focus:border-primary-500 focus:ring-primary-500 rounded-xl shadow-sm sm:text-sm text-secondary-900 bg-white"
+                                            class="mt-2 block w-full border-secondary-300 focus:border-primary-500 focus:ring-primary-500 rounded-xl shadow-sm sm:text-sm text-secondary-900 bg-white px-4"
                                             required
                                         >
                                             <option v-for="patient in patients" :key="patient.id" :value="patient.id">

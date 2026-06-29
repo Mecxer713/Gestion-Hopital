@@ -12,11 +12,24 @@ class OrdonnanceController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $ordonnances = Ordonnance::latest()->paginate(10);
+        $query = Ordonnance::latest();
+
+        if ($request->has('search') && $request->search != '') {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('num_ordonnance', 'like', "%{$search}%")
+                  ->orWhere('nom_malade', 'like', "%{$search}%")
+                  ->orWhere('nom_medecin', 'like', "%{$search}%");
+            });
+        }
+
+        $ordonnances = $query->paginate(10)->withQueryString();
+
         return Inertia::render('Ordonnances/Index', [
-            'ordonnances' => $ordonnances
+            'ordonnances' => $ordonnances,
+            'filters'  => $request->only(['search'])
         ]);
     }
 
@@ -79,6 +92,6 @@ class OrdonnanceController extends Controller
     public function generatePdf(Ordonnance $ordonnance)
     {
         $pdf = Pdf::loadView('pdf.ordonnance', compact('ordonnance'));
-        return $pdf->download('ordonnance-' . $ordonnance->num_ordonnance . '.pdf');
+        return $pdf->stream('ordonnance-' . $ordonnance->num_ordonnance . '.pdf');
     }
 }

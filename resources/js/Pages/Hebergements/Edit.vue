@@ -93,7 +93,7 @@ const submit = () => {
                                         <select
                                             id="numF"
                                             v-model="form.numF"
-                                            class="mt-2 block w-full border-secondary-300 focus:border-primary-500 focus:ring-primary-500 rounded-xl shadow-sm sm:text-sm text-secondary-900 bg-white"
+                                            class="mt-2 block w-full border-secondary-300 focus:border-primary-500 focus:ring-primary-500 rounded-xl shadow-sm sm:text-sm text-secondary-900 bg-white px-4"
                                             required
                                         >
                                             <option v-for="fiche in fiches" :key="fiche.id" :value="fiche.numF">
@@ -127,7 +127,7 @@ const submit = () => {
                                         <select
                                             id="chambre_id"
                                             v-model="form.chambre_id"
-                                            class="mt-2 block w-full border-secondary-300 focus:border-primary-500 focus:ring-primary-500 rounded-xl shadow-sm sm:text-sm text-secondary-900 bg-white"
+                                            class="mt-2 block w-full border-secondary-300 focus:border-primary-500 focus:ring-primary-500 rounded-xl shadow-sm sm:text-sm text-secondary-900 bg-white px-4"
                                             required
                                         >
                                             <option v-for="chambre in chambres" :key="chambre.id" :value="chambre.id">

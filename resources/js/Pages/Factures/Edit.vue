@@ -78,7 +78,7 @@ const submit = () => {
                                         <select
                                             id="motif"
                                             v-model="form.motif"
-                                            class="mt-2 block w-full border-secondary-300 focus:border-primary-500 focus:ring-primary-500 rounded-xl shadow-sm sm:text-sm text-secondary-900 bg-white"
+                                            class="mt-2 block w-full border-secondary-300 focus:border-primary-500 focus:ring-primary-500 rounded-xl shadow-sm sm:text-sm text-secondary-900 bg-white px-4"
                                             required
                                         >
                                             <option value="Consultation">Consultation</option>
@@ -95,7 +95,7 @@ const submit = () => {
                                         <select
                                             id="statut"
                                             v-model="form.statut"
-                                            class="mt-2 block w-full border-secondary-300 focus:border-primary-500 focus:ring-primary-500 rounded-xl shadow-sm sm:text-sm text-secondary-900 bg-white font-bold"
+                                            class="mt-2 block w-full border-secondary-300 focus:border-primary-500 focus:ring-primary-500 rounded-xl shadow-sm sm:text-sm text-secondary-900 bg-white font-bold px-4"
                                             required
                                         >
                                             <option value="En attente" class="text-amber-600">En attente</option>

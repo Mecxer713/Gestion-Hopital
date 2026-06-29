@@ -18,8 +18,8 @@ import {
     ShieldCheck,
     ChevronLeft,
     ChevronRight,
-    LogOut,
-    User,
+    UserCheck,
+    Settings
 } from 'lucide-vue-next';
 
 const page = usePage();
@@ -76,6 +76,9 @@ const showAgenda = computed(() =>
     userRoles.value.some(r => ['SuperAdmin', 'Admin', 'Médecin', 'Réceptionniste'].includes(r))
 );
 const showSystem = computed(() =>
+    userRoles.value.some(r => ['SuperAdmin', 'Admin'].includes(r))
+);
+const showUsers = computed(() =>
     userRoles.value.some(r => ['SuperAdmin', 'Admin'].includes(r))
 );
 </script>
@@ -245,6 +248,29 @@ const showSystem = computed(() =>
         </div>
 
         <ul class="flex flex-col gap-0.5">
+          <!-- Paramètres de l'hôpital -->
+          <li class="relative group/item">
+            <Link
+              :href="route('settings.index')"
+              :class="[
+                'relative flex items-center gap-3 px-2.5 py-2 rounded-xl text-sm font-medium transition-all duration-200',
+                route().current('settings.*')
+                  ? 'bg-primary-50 text-primary-700 shadow-sm'
+                  : 'text-secondary-600 hover:bg-secondary-50 hover:text-secondary-900',
+                !isExpanded && !isHovered ? 'lg:justify-center' : 'lg:justify-start'
+              ]"
+            >
+              <span v-if="route().current('settings.*')" class="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 rounded-r-full bg-primary-500"></span>
+              <Settings :class="['w-[18px] h-[18px] flex-shrink-0', route().current('settings.*') ? 'text-primary-500' : 'text-secondary-400 group-hover/item:text-secondary-600']" />
+              <Transition enter-active-class="transition-all duration-200" enter-from-class="opacity-0" enter-to-class="opacity-100">
+                <span v-if="isVisible" class="truncate">Paramètres</span>
+              </Transition>
+            </Link>
+            <div v-if="!isExpanded && !isHovered" class="pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-3 hidden lg:flex items-center z-50">
+              <div class="bg-secondary-900 text-white text-xs font-medium rounded-lg px-2.5 py-1.5 whitespace-nowrap shadow-lg opacity-0 group-hover/item:opacity-100 transition-opacity duration-200">Paramètres</div>
+            </div>
+          </li>
+
           <!-- Hôpitaux (Tenants) -->
           <li v-if="userRoles.includes('SuperAdmin')" class="relative group/item">
             <Link
@@ -291,6 +317,29 @@ const showSystem = computed(() =>
             </div>
           </li>
 
+          <!-- Gestion Utilisateurs -->
+          <li v-if="showUsers" class="relative group/item">
+            <Link
+              :href="route('platform.users.index')"
+              :class="[
+                'relative flex items-center gap-3 px-2.5 py-2 rounded-xl text-sm font-medium transition-all duration-200',
+                route().current('platform.users.*')
+                  ? 'bg-primary-50 text-primary-700 shadow-sm'
+                  : 'text-secondary-600 hover:bg-secondary-50 hover:text-secondary-900',
+                !isExpanded && !isHovered ? 'lg:justify-center' : 'lg:justify-start'
+              ]"
+            >
+              <span v-if="route().current('platform.users.*')" class="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 rounded-r-full bg-primary-500"></span>
+              <UserCheck :class="['w-[18px] h-[18px] flex-shrink-0', route().current('platform.users.*') ? 'text-primary-500' : 'text-secondary-400 group-hover/item:text-secondary-600']" />
+              <Transition enter-active-class="transition-all duration-200" enter-from-class="opacity-0" enter-to-class="opacity-100">
+                <span v-if="isVisible" class="truncate">Utilisateurs</span>
+              </Transition>
+            </Link>
+            <div v-if="!isExpanded && !isHovered" class="pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-3 hidden lg:flex items-center z-50">
+              <div class="bg-secondary-900 text-white text-xs font-medium rounded-lg px-2.5 py-1.5 whitespace-nowrap shadow-lg opacity-0 group-hover/item:opacity-100 transition-opacity duration-200">Utilisateurs</div>
+            </div>
+          </li>
+
           <!-- Audit -->
           <li v-if="userRoles.includes('SuperAdmin') || userRoles.includes('Admin')" class="relative group/item">
             <Link
@@ -317,8 +366,28 @@ const showSystem = computed(() =>
       </div>
     </div>
 
-    <!-- Footer: User Info -->
-    <div class="flex-shrink-0 border-t border-secondary-100 p-3">
+    <!-- Footer: Hospital Logo + User Info -->
+    <div class="flex-shrink-0 border-t border-secondary-100 p-3 space-y-2">
+      <!-- Hospital logo (si lié à un hôpital et sidebar étendue) -->
+      <Transition enter-active-class="transition-all duration-200" enter-from-class="opacity-0" enter-to-class="opacity-100">
+        <div
+          v-if="isVisible && user?.proprietaite"
+          class="flex items-center gap-2 px-2 py-1.5 rounded-xl bg-secondary-50 border border-secondary-100"
+        >
+          <img
+            v-if="user.proprietaite.logo && user.proprietaite.logo !== 'default.png'"
+            :src="'/storage/' + user.proprietaite.logo"
+            class="h-6 w-6 rounded-md object-contain"
+            :alt="user.proprietaite.nom_firme"
+          />
+          <div v-else class="h-6 w-6 rounded-md bg-primary-100 flex items-center justify-center">
+            <Building2 class="w-3.5 h-3.5 text-primary-600" />
+          </div>
+          <span class="text-xs font-semibold text-secondary-600 truncate">{{ user.proprietaite.nom_firme }}</span>
+        </div>
+      </Transition>
+
+      <!-- User link -->
       <Link
         :href="route('profile.edit')"
         :class="[
@@ -326,8 +395,14 @@ const showSystem = computed(() =>
           !isExpanded && !isHovered ? 'lg:justify-center' : ''
         ]"
       >
-        <div class="flex-shrink-0 h-8 w-8 rounded-lg bg-gradient-to-br from-primary-100 to-primary-200 flex items-center justify-center text-primary-700 font-bold text-sm ring-2 ring-white shadow-sm">
-          {{ user?.name?.charAt(0)?.toUpperCase() || 'U' }}
+        <div class="flex-shrink-0 h-8 w-8 rounded-lg bg-gradient-to-br from-primary-100 to-primary-200 flex items-center justify-center text-primary-700 font-bold text-sm ring-2 ring-white shadow-sm overflow-hidden">
+          <img
+            v-if="user?.avatar_url && !user?.avatar_url?.includes('ui-avatars')"
+            :src="user.avatar_url"
+            class="h-full w-full object-cover"
+            alt="avatar"
+          />
+          <span v-else>{{ user?.name?.charAt(0)?.toUpperCase() || 'U' }}</span>
         </div>
         <Transition
           enter-active-class="transition-all duration-200"

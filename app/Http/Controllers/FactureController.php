@@ -9,11 +9,24 @@ use Barryvdh\DomPDF\Facade\Pdf;
 
 class FactureController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $factures = Facture::latest()->paginate(10);
+        $query = Facture::latest();
+
+        if ($request->has('search') && $request->search != '') {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('num_facture', 'like', "%{$search}%")
+                  ->orWhere('nom_patient', 'like', "%{$search}%")
+                  ->orWhere('motif', 'like', "%{$search}%");
+            });
+        }
+
+        $factures = $query->paginate(10)->withQueryString();
+
         return Inertia::render('Factures/Index', [
-            'factures' => $factures
+            'factures' => $factures,
+            'filters'  => $request->only(['search'])
         ]);
     }
 
@@ -27,10 +40,17 @@ class FactureController extends Controller
         ]);
     }
 
-    public function show(Facture $facture)
+    public function show(Request $request, Facture $facture)
     {
+        $proprietaire = $request->user()?->proprietaite;
+        
         return Inertia::render('Factures/Show', [
-            'facture' => $facture
+            'facture' => $facture,
+            'settings' => [
+                'financial' => $proprietaire?->financial_settings ?? [],
+                'fiscal' => $proprietaire?->fiscal_settings ?? [],
+                'document' => $proprietaire?->document_settings ?? []
+            ]
         ]);
     }
 
@@ -45,7 +65,11 @@ class FactureController extends Controller
             'statut' => 'required|string|in:En attente,Payée,Annulée',
         ]);
 
-        Facture::create($validated);
+        $facture = Facture::create($validated);
+
+        if ($facture->statut === 'En attente') {
+            return redirect()->route('factures.checkout', $facture->id);
+        }
 
         return redirect()->route('factures.index')->with('success', 'Facture créée avec succès.');
     }

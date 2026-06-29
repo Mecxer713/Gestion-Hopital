@@ -39,7 +39,7 @@ const submit = () => {
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div>
                             <label class="block text-sm font-medium text-secondary-700">Patient</label>
-                            <select v-model="form.patient_id" class="mt-1 block w-full rounded-xl border-secondary-300 shadow-sm focus:border-primary-500 focus:ring-primary-500" required>
+                            <select v-model="form.patient_id" class="mt-1 block w-full rounded-xl border-secondary-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 px-4" required>
                                 <option value="" disabled>Sélectionner un patient</option>
                                 <option v-for="patient in patients" :key="patient.id" :value="patient.id">{{ patient.nom_patient }}</option>
                             </select>
@@ -48,7 +48,7 @@ const submit = () => {
 
                         <div>
                             <label class="block text-sm font-medium text-secondary-700">Médecin</label>
-                            <select v-model="form.medecin_id" class="mt-1 block w-full rounded-xl border-secondary-300 shadow-sm focus:border-primary-500 focus:ring-primary-500" required>
+                            <select v-model="form.medecin_id" class="mt-1 block w-full rounded-xl border-secondary-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 px-4" required>
                                 <option value="" disabled>Sélectionner un médecin</option>
                                 <option v-for="medecin in medecins" :key="medecin.id" :value="medecin.id">Dr. {{ medecin.name }}</option>
                             </select>
@@ -63,7 +63,7 @@ const submit = () => {
 
                         <div>
                             <label class="block text-sm font-medium text-secondary-700">Statut</label>
-                            <select v-model="form.statut" class="mt-1 block w-full rounded-xl border-secondary-300 shadow-sm focus:border-primary-500 focus:ring-primary-500" required>
+                            <select v-model="form.statut" class="mt-1 block w-full rounded-xl border-secondary-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 px-4" required>
                                 <option value="Planifié">Planifié</option>
                                 <option value="Terminé">Terminé</option>
                                 <option value="Annulé">Annulé</option>
