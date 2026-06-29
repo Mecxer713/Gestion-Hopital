@@ -10,55 +10,70 @@ class CommandeController extends Controller
 {
     public function index()
     {
-        $items = Commande::latest()->get();
-        return Inertia::render('Commandes/Index', ['items' => $items]);
+        $commandes = \App\Models\Commande::latest()->paginate(10);
+        return Inertia::render('Commandes/Index', [
+            'commandes' => $commandes
+        ]);
     }
 
     public function create()
     {
-        return Inertia::render('Commandes/Create');
+        $produits = \App\Models\Produit::all(['id', 'id_prod', 'designation_prod', 'prix_unitaire', 'unite_mesure']);
+
+        return Inertia::render('Commandes/Create', [
+            'produits' => $produits
+        ]);
     }
 
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'num_cmd' => 'required|string',
-            'date_creation' => 'required|string',
+            'num_cmd' => 'required|string|unique:commandes',
+            'date_creation' => 'required|date',
             'num_produit' => 'required|string',
             'nom_produit' => 'required|string',
-            'prix_unit' => 'required|string',
+            'prix_unit' => 'required|integer',
             'qte' => 'required|string',
             'unite_mesure' => 'required|string',
             'prix_total' => 'required|string',
         ]);
-        Commande::create($validated);
-        return redirect()->route('commandes.index')->with('success', 'Créé avec succès.');
+
+        \App\Models\Commande::create($validated);
+
+        return redirect()->route('commandes.index')->with('success', 'Commande créée avec succès.');
     }
 
-    public function edit(Commande $item)
+    public function edit(\App\Models\Commande $commande)
     {
-        return Inertia::render('Commandes/Edit', ['item' => $item]);
+        $produits = \App\Models\Produit::all(['id', 'id_prod', 'designation_prod', 'prix_unitaire', 'unite_mesure']);
+
+        return Inertia::render('Commandes/Edit', [
+            'commande' => $commande,
+            'produits' => $produits
+        ]);
     }
 
-    public function update(Request $request, Commande $item)
+    public function update(Request $request, \App\Models\Commande $commande)
     {
         $validated = $request->validate([
-            'num_cmd' => 'required|string',
-            'date_creation' => 'required|string',
+            'num_cmd' => 'required|string|unique:commandes,num_cmd,' . $commande->id,
+            'date_creation' => 'required|date',
             'num_produit' => 'required|string',
             'nom_produit' => 'required|string',
-            'prix_unit' => 'required|string',
+            'prix_unit' => 'required|integer',
             'qte' => 'required|string',
             'unite_mesure' => 'required|string',
             'prix_total' => 'required|string',
         ]);
-        $item->update($validated);
-        return redirect()->route('commandes.index')->with('success', 'Mis à jour avec succès.');
+
+        $commande->update($validated);
+
+        return redirect()->route('commandes.index')->with('success', 'Commande mise à jour avec succès.');
     }
 
-    public function destroy(Commande $item)
+    public function destroy(\App\Models\Commande $commande)
     {
-        $item->delete();
-        return redirect()->route('commandes.index')->with('success', 'Supprimé avec succès.');
+        $commande->delete();
+        return redirect()->route('commandes.index')->with('success', 'Commande supprimée avec succès.');
     }
 }

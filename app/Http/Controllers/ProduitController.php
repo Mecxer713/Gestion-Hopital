@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreProduitRequest;
+use App\Http\Requests\UpdateProduitRequest;
 use App\Models\Produit;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -10,7 +12,7 @@ class ProduitController extends Controller
 {
     public function index()
     {
-        $items = Produit::latest()->get();
+        $items = Produit::latest()->paginate(10);
         return Inertia::render('Produits/Index', ['items' => $items]);
     }
 
@@ -19,50 +21,26 @@ class ProduitController extends Controller
         return Inertia::render('Produits/Create');
     }
 
-    public function store(Request $request)
+    public function store(StoreProduitRequest $request)
     {
-        $validated = $request->validate([
-            'id_prod' => 'required|string',
-            'designation_prod' => 'required|string',
-            'unite_mesure' => 'required|string',
-            'prix_unitaire' => 'required|string',
-            'quantite' => 'required|string',
-            'date_expiration' => 'required|string',
-            'nom_fournisseur' => 'required|string',
-            'localisation' => 'required|string',
-            'seuil_min' => 'required|string',
-            'seuil_max' => 'required|string',
-        ]);
-        Produit::create($validated);
+        Produit::create($request->validated());
         return redirect()->route('produits.index')->with('success', 'Créé avec succès.');
     }
 
-    public function edit(Produit $item)
+    public function edit(Produit $produit)
     {
-        return Inertia::render('Produits/Edit', ['item' => $item]);
+        return Inertia::render('Produits/Edit', ['item' => $produit]);
     }
 
-    public function update(Request $request, Produit $item)
+    public function update(UpdateProduitRequest $request, Produit $produit)
     {
-        $validated = $request->validate([
-            'id_prod' => 'required|string',
-            'designation_prod' => 'required|string',
-            'unite_mesure' => 'required|string',
-            'prix_unitaire' => 'required|string',
-            'quantite' => 'required|string',
-            'date_expiration' => 'required|string',
-            'nom_fournisseur' => 'required|string',
-            'localisation' => 'required|string',
-            'seuil_min' => 'required|string',
-            'seuil_max' => 'required|string',
-        ]);
-        $item->update($validated);
+        $produit->update($request->validated());
         return redirect()->route('produits.index')->with('success', 'Mis à jour avec succès.');
     }
 
-    public function destroy(Produit $item)
+    public function destroy(Produit $produit)
     {
-        $item->delete();
+        $produit->delete();
         return redirect()->route('produits.index')->with('success', 'Supprimé avec succès.');
     }
 }

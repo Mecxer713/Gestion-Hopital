@@ -19,7 +19,7 @@ return new class extends Migration
             $table->string('numero');
             $table->string('localisation');
             $table->string('motif');
-            $table->foreignId('company_id')->constrained();
+            $table->foreignId('proprietaite_id')->constrained();
             $table->timestamps();
         });
     }

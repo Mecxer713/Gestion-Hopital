@@ -1,0 +1,90 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Facture;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Barryvdh\DomPDF\Facade\Pdf;
+
+class FactureController extends Controller
+{
+    public function index()
+    {
+        $factures = Facture::latest()->paginate(10);
+        return Inertia::render('Factures/Index', [
+            'factures' => $factures
+        ]);
+    }
+
+    public function create()
+    {
+        // On récupère les fiches pour faciliter la sélection du patient
+        $fiches = \App\Models\Fiche::latest()->get(['id', 'numF', 'nomComplet']);
+
+        return Inertia::render('Factures/Create', [
+            'fiches' => $fiches
+        ]);
+    }
+
+    public function show(Facture $facture)
+    {
+        return Inertia::render('Factures/Show', [
+            'facture' => $facture
+        ]);
+    }
+
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'num_facture' => 'required|string|unique:factures',
+            'date_facture' => 'required|date',
+            'nom_patient' => 'required|string',
+            'motif' => 'required|string',
+            'montant_total' => 'required|numeric',
+            'statut' => 'required|string|in:En attente,Payée,Annulée',
+        ]);
+
+        Facture::create($validated);
+
+        return redirect()->route('factures.index')->with('success', 'Facture créée avec succès.');
+    }
+
+    public function edit(Facture $facture)
+    {
+        $fiches = \App\Models\Fiche::latest()->get(['id', 'numF', 'nomComplet']);
+
+        return Inertia::render('Factures/Edit', [
+            'facture' => $facture,
+            'fiches' => $fiches
+        ]);
+    }
+
+    public function update(Request $request, Facture $facture)
+    {
+        $validated = $request->validate([
+            'num_facture' => 'required|string|unique:factures,num_facture,' . $facture->id,
+            'date_facture' => 'required|date',
+            'nom_patient' => 'required|string',
+            'motif' => 'required|string',
+            'montant_total' => 'required|numeric',
+            'statut' => 'required|string|in:En attente,Payée,Annulée',
+        ]);
+
+        $facture->update($validated);
+
+        return redirect()->route('factures.index')->with('success', 'Facture mise à jour avec succès.');
+    }
+
+    public function destroy(Facture $facture)
+    {
+        $facture->delete();
+        return redirect()->route('factures.index')->with('success', 'Facture supprimée avec succès.');
+    }
+
+    public function generatePdf(Facture $facture)
+    {
+        $pdf = Pdf::loadView('pdf.facture', compact('facture'));
+        return $pdf->download('facture-' . $facture->num_facture . '.pdf');
+    }
+}

@@ -21,7 +21,7 @@ return new class extends Migration
             $table->string('qualification');
             $table->string('etatcivil');
             $table->integer('nombreEnfant')->default(0);
-            $table->foreignId('company_id')->constrained();
+            $table->foreignId('proprietaite_id')->constrained();
             $table->timestamps();
         });
     }

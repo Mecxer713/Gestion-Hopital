@@ -1,45 +1,124 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-import { Head, Link } from '@inertiajs/vue3';
-defineProps({ items: Array });
+import DataTable from '@/Components/DataTable.vue';
+import { Head, Link, router } from '@inertiajs/vue3';
+import { ref } from 'vue';
+
+const props = defineProps({
+    items: {
+        type: [Array, Object],
+        default: () => ({
+            data: [],
+            total: 0,
+            from: 0,
+            to: 0,
+            links: []
+        })
+    }
+});
+
+// Normalize items to paginate format if it's just an array
+const tableData = Array.isArray(props.items) 
+    ? { data: props.items, total: props.items.length, from: 1, to: props.items.length, links: [] } 
+    : props.items;
+
+const search = ref('');
+
+const columns = [
+    { key: 'designation_prod', label: 'Désignation' },
+    { key: 'unite_mesure', label: 'Unité de Mesure' },
+    { key: 'quantite', label: 'En Stock' },
+    { key: 'prix_unitaire', label: 'Prix Unitaire' },
+];
+
+const deleteItem = (id) => {
+    if (confirm('Voulez-vous vraiment supprimer ce produit ?')) {
+        router.delete(route('produits.destroy', id));
+    }
+};
 </script>
+
 <template>
     <Head title="Produits" />
+
     <AuthenticatedLayout>
         <template #header>
             <div class="flex items-center justify-between">
-                <h2 class="font-semibold text-2xl text-gray-800 dark:text-gray-200 leading-tight">Gestion des Produits</h2>
-                <Link :href="route('produits.create')" class="px-4 py-2 bg-indigo-600 text-white rounded-xl shadow">Nouveau</Link>
+                <h2 class="font-bold text-2xl text-secondary-900 tracking-tight">
+                    Gestion des Produits
+                </h2>
+                <Link :href="route('produits.create')" class="inline-flex items-center justify-center px-4 py-2.5 border border-transparent shadow-sm text-sm font-medium rounded-xl text-white bg-primary-600 hover:bg-primary-700 transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
+                    <svg class="-ml-1 mr-2 h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                    </svg>
+                    Nouveau Produit
+                </Link>
             </div>
         </template>
+
         <div class="max-w-7xl mx-auto py-10 sm:px-6 lg:px-8">
-            <div class="bg-white dark:bg-gray-800 shadow overflow-hidden sm:rounded-lg">
-                <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-                    <thead class="bg-gray-50 dark:bg-gray-900/50">
-                        <tr>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">id_prod</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">designation_prod</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">unite_mesure</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">prix_unitaire</th>
+            <DataTable 
+                :columns="columns" 
+                :data="tableData"
+                editRoute="produits.edit"
+                deleteRoute="produits.destroy"
+                @delete="deleteItem"
+            >
+                <template #toolbar>
+                    <div class="relative flex-1 max-w-sm">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <svg class="h-5 w-5 text-secondary-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                            </svg>
+                        </div>
+                        <input 
+                            v-model="search"
+                            type="text" 
+                            class="focus:ring-primary-500 focus:border-primary-500 block w-full rounded-xl pl-10 sm:text-sm border-secondary-200" 
+                            placeholder="Rechercher un produit..."
+                        >
+                    </div>
+                </template>
+                
+                <template #col-designation_prod="{ item }">
+                    <div class="flex items-center">
+                        <div class="flex-shrink-0 h-10 w-10">
+                            <div class="h-10 w-10 rounded-xl bg-violet-100 flex items-center justify-center text-violet-600 font-bold">
+                                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                                </svg>
+                            </div>
+                        </div>
+                        <div class="ml-4">
+                            <div class="text-sm font-medium text-secondary-900">
+                                {{ item.designation_prod }}
+                            </div>
+                            <div class="text-xs text-secondary-500">
+                                ID: {{ item.id_prod }}
+                            </div>
+                        </div>
+                    </div>
+                </template>
 
-                            <th class="px-6 py-3"></th>
-                        </tr>
-                    </thead>
-                    <tbody class="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-                        <tr v-for="item in items" :key="item.id">
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">{{ item.id_prod }}</td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">{{ item.designation_prod }}</td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">{{ item.unite_mesure }}</td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">{{ item.prix_unitaire }}</td>
+                <template #col-quantite="{ item }">
+                    <span :class="[
+                        Number(item.quantite) <= Number(item.seuil_min) ? 'text-red-600 font-bold' : 'text-secondary-900',
+                        'font-medium'
+                    ]">
+                        {{ item.quantite || 0 }}
+                    </span>
+                </template>
 
-                            <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                                <Link :href="route('produits.edit', item.id)" class="text-indigo-600 mr-4">Modifier</Link>
-                                <Link :href="route('produits.destroy', item.id)" method="delete" as="button" class="text-red-600">Supprimer</Link>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
+                <template #col-prix_unitaire="{ item }">
+                    <span class="font-medium text-secondary-900">{{ item.prix_unitaire }} $</span>
+                </template>
+                
+                <template #col-unite_mesure="{ item }">
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-secondary-100 text-secondary-800">
+                        {{ item.unite_mesure }}
+                    </span>
+                </template>
+            </DataTable>
         </div>
     </AuthenticatedLayout>
 </template>

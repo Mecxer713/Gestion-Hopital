@@ -18,7 +18,7 @@ return new class extends Migration
             $table->string('adresse');
             $table->string('categorie');
             $table->string('qualification');
-            $table->foreignId('company_id')->constrained();
+            $table->foreignId('proprietaite_id')->constrained();
             $table->timestamps();
         });
     }

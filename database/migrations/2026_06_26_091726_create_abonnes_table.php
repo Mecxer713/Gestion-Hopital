@@ -18,7 +18,7 @@ return new class extends Migration
             $table->string('mode_paiem');
             $table->string('taux_reduc');
             $table->string('id_entrep');
-            $table->foreignId('company_id')->constrained();
+            $table->foreignId('proprietaite_id')->constrained();
             $table->boolean('etat')->default(false);
             $table->timestamps();
         });

@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StorePatientRequest;
+use App\Http\Requests\UpdatePatientRequest;
 use App\Models\Patient;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -13,7 +15,8 @@ class PatientController extends Controller
      */
     public function index()
     {
-        $patients = Patient::latest()->get();
+        $patients = Patient::latest()->paginate(10);
+        
         return Inertia::render('Patients/Index', [
             'patients' => $patients
         ]);
@@ -30,17 +33,9 @@ class PatientController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(Request $request)
+    public function store(StorePatientRequest $request)
     {
-        $validated = $request->validate([
-            'nom_pat' => 'required|string|max:255',
-            'age_pat' => 'required|string|max:255',
-            'adresse_pat' => 'required|string|max:255',
-            'tel_pat' => 'required|string|max:255',
-            'type_pat' => 'required|string|max:255',
-            'entreprise' => 'nullable|string|max:255',
-        ]);
-
+        $validated = $request->validated();
         $validated['user_id'] = $request->user()->id;
 
         Patient::create($validated);
@@ -69,18 +64,9 @@ class PatientController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, Patient $patient)
+    public function update(UpdatePatientRequest $request, Patient $patient)
     {
-        $validated = $request->validate([
-            'nom_pat' => 'required|string|max:255',
-            'age_pat' => 'required|string|max:255',
-            'adresse_pat' => 'required|string|max:255',
-            'tel_pat' => 'required|string|max:255',
-            'type_pat' => 'required|string|max:255',
-            'entreprise' => 'nullable|string|max:255',
-        ]);
-
-        $patient->update($validated);
+        $patient->update($request->validated());
 
         return redirect()->route('patients.index')->with('success', 'Patient mis à jour avec succès.');
     }

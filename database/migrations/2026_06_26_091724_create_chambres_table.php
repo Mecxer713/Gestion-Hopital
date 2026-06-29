@@ -16,7 +16,7 @@ return new class extends Migration
             $table->string('localisation');
             $table->integer('numero');
             $table->integer('capacite');
-            $table->foreignId('company_id')->constrained();
+            $table->foreignId('proprietaite_id')->constrained();
             $table->boolean('etat')->default(false);
             $table->timestamps();
         });

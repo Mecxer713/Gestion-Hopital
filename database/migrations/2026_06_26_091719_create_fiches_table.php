@@ -22,7 +22,7 @@ return new class extends Migration
             $table->double('temperature');
             $table->float('taille');
             $table->integer('numP');
-            $table->foreignId('company_id')->constrained();
+            $table->foreignId('proprietaite_id')->constrained();
             $table->boolean('etat')->default(false);
             $table->timestamps();
         });
