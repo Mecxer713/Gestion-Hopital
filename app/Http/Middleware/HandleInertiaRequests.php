@@ -36,9 +36,16 @@ class HandleInertiaRequests extends Middleware
                     'id' => $request->user()->id,
                     'name' => $request->user()->name,
                     'email' => $request->user()->email,
+                    'avatar_url' => $request->user()->avatar_url,
                     'roles' => $request->user()->getRoleNames(),
                 ] : null,
             ],
+            'licenseInfo' => $request->attributes->get('licenseInfo', [
+                'has_license' => true,
+                'limit_reached' => false,
+                'used' => 0,
+                'limit' => 0
+            ]),
             'flash' => [
                 'success' => $request->session()->get('success'),
                 'error' => $request->session()->get('error'),

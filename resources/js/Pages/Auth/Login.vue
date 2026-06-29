@@ -6,6 +6,7 @@ import InputLabel from '@/Components/InputLabel.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
+import { Mail, Lock } from 'lucide-vue-next';
 
 defineProps({
     canResetPassword: {
@@ -50,11 +51,14 @@ const submit = () => {
             <div>
                 <InputLabel for="email" value="Adresse Email" class="text-secondary-900 font-medium" />
 
-                <div class="mt-2">
+                <div class="mt-2 relative rounded-xl shadow-sm">
+                    <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+                        <Mail class="h-5 w-5 text-secondary-400" aria-hidden="true" />
+                    </div>
                     <TextInput
                         id="email"
                         type="email"
-                        class="block w-full rounded-xl border-0 py-2.5 text-secondary-900 shadow-sm ring-1 ring-inset ring-secondary-300 placeholder:text-secondary-400 focus:ring-2 focus:ring-inset focus:ring-primary-600 sm:text-sm sm:leading-6 transition-all"
+                        class="block w-full rounded-xl border-0 py-3 pl-10 text-secondary-900 shadow-sm ring-1 ring-inset ring-secondary-300 placeholder:text-secondary-400 focus:ring-2 focus:ring-inset focus:ring-primary-600 sm:text-sm sm:leading-6 transition-all"
                         v-model="form.email"
                         required
                         autofocus
@@ -81,11 +85,14 @@ const submit = () => {
                     </div>
                 </div>
 
-                <div class="mt-2">
+                <div class="mt-2 relative rounded-xl shadow-sm">
+                    <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+                        <Lock class="h-5 w-5 text-secondary-400" aria-hidden="true" />
+                    </div>
                     <TextInput
                         id="password"
                         type="password"
-                        class="block w-full rounded-xl border-0 py-2.5 text-secondary-900 shadow-sm ring-1 ring-inset ring-secondary-300 placeholder:text-secondary-400 focus:ring-2 focus:ring-inset focus:ring-primary-600 sm:text-sm sm:leading-6 transition-all"
+                        class="block w-full rounded-xl border-0 py-3 pl-10 text-secondary-900 shadow-sm ring-1 ring-inset ring-secondary-300 placeholder:text-secondary-400 focus:ring-2 focus:ring-inset focus:ring-primary-600 sm:text-sm sm:leading-6 transition-all"
                         v-model="form.password"
                         required
                         autocomplete="current-password"
