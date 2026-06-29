@@ -24,7 +24,7 @@ return new class extends Migration
             $table->string('observation');
             $table->dateTime('dateProchaine');
             $table->integer('numP');
-            $table->foreignId('company_id')->constrained();
+            $table->foreignId('proprietaite_id')->constrained();
             $table->timestamps();
         });
     }

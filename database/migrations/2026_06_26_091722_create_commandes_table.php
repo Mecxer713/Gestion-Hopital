@@ -21,7 +21,7 @@ return new class extends Migration
             $table->string('qte');
             $table->string('unite_mesure');
             $table->string('prix_total');
-            $table->foreignId('company_id')->constrained();
+            $table->foreignId('proprietaite_id')->constrained();
             $table->timestamps();
         });
     }

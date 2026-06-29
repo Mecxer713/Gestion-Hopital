@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Inertia\Inertia;
+use App\Models\Fournisseur;
 
 class FournisseurController extends Controller
 {
@@ -11,54 +13,55 @@ class FournisseurController extends Controller
      */
     public function index()
     {
-        //
+        $fournisseurs = Fournisseur::latest()->paginate(10);
+        return Inertia::render('Fournisseurs/Index', [
+            'fournisseurs' => $fournisseurs
+        ]);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
     public function create()
     {
-        //
+        return Inertia::render('Fournisseurs/Create');
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(Request $request)
     {
-        //
+        $validated = $request->validate([
+            'dateCreation' => 'required|date',
+            'nom_four' => 'required|string',
+            'adresse' => 'required|string',
+            'telephone' => 'required|string',
+        ]);
+
+        Fournisseur::create($validated);
+
+        return redirect()->route('fournisseurs.index')->with('success', 'Fournisseur créé avec succès.');
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
+    public function edit(Fournisseur $fournisseur)
     {
-        //
+        return Inertia::render('Fournisseurs/Edit', [
+            'fournisseur' => $fournisseur
+        ]);
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(string $id)
+    public function update(Request $request, Fournisseur $fournisseur)
     {
-        //
+        $validated = $request->validate([
+            'dateCreation' => 'required|date',
+            'nom_four' => 'required|string',
+            'adresse' => 'required|string',
+            'telephone' => 'required|string',
+        ]);
+
+        $fournisseur->update($validated);
+
+        return redirect()->route('fournisseurs.index')->with('success', 'Fournisseur mis à jour avec succès.');
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, string $id)
+    public function destroy(Fournisseur $fournisseur)
     {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
-    {
-        //
+        $fournisseur->delete();
+        return redirect()->route('fournisseurs.index')->with('success', 'Fournisseur supprimé avec succès.');
     }
 }

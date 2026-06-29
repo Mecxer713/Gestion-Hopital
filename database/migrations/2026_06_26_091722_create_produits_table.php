@@ -23,7 +23,7 @@ return new class extends Migration
             $table->string('localisation');
             $table->string('seuil_min');
             $table->string('seuil_max');
-            $table->foreignId('company_id')->constrained();
+            $table->foreignId('proprietaite_id')->constrained();
             $table->timestamps();
         });
     }

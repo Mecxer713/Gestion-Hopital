@@ -17,7 +17,7 @@ return new class extends Migration
             $table->string('nomComplet');
             $table->date('dateC');
             $table->string('heure');
-            $table->foreignId('company_id')->constrained();
+            $table->foreignId('proprietaite_id')->constrained();
             $table->boolean('etat')->default(false);
             $table->timestamps();
         });

@@ -19,7 +19,7 @@ return new class extends Migration
             $table->string('tel_pat');
             $table->string('type_pat');
             $table->string('entreprise')->nullable();
-            $table->foreignId('company_id')->constrained();
+            $table->foreignId('proprietaite_id')->constrained();
             $table->timestamps();
         });
     }

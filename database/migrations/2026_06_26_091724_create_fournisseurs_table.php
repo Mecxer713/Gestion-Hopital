@@ -17,7 +17,7 @@ return new class extends Migration
             $table->string('nom_four');
             $table->string('adresse');
             $table->string('telephone');
-            $table->foreignId('company_id')->constrained();
+            $table->foreignId('proprietaite_id')->constrained();
             $table->timestamps();
         });
     }

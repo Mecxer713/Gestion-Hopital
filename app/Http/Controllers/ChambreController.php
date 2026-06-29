@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Inertia\Inertia;
+use App\Models\Chambre;
 
 class ChambreController extends Controller
 {
@@ -11,54 +13,55 @@ class ChambreController extends Controller
      */
     public function index()
     {
-        //
+        $chambres = Chambre::latest()->paginate(10);
+        return Inertia::render('Chambres/Index', [
+            'chambres' => $chambres
+        ]);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
     public function create()
     {
-        //
+        return Inertia::render('Chambres/Create');
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(Request $request)
     {
-        //
+        $validated = $request->validate([
+            'localisation' => 'required|string',
+            'numero' => 'required|integer|unique:chambres',
+            'capacite' => 'required|integer',
+            'etat' => 'boolean',
+        ]);
+
+        \Chambre::create($validated);
+
+        return redirect()->route('chambres.index')->with('success', 'Chambre créée avec succès.');
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
+    public function edit(\Chambre $chambre)
     {
-        //
+        return Inertia::render('Chambres/Edit', [
+            'chambre' => $chambre
+        ]);
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(string $id)
+    public function update(Request $request, \Chambre $chambre)
     {
-        //
+        $validated = $request->validate([
+            'localisation' => 'required|string',
+            'numero' => 'required|integer|unique:chambres,numero,' . $chambre->id,
+            'capacite' => 'required|integer',
+            'etat' => 'boolean',
+        ]);
+
+        $chambre->update($validated);
+
+        return redirect()->route('chambres.index')->with('success', 'Chambre mise à jour avec succès.');
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, string $id)
+    public function destroy(\Chambre $chambre)
     {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
-    {
-        //
+        $chambre->delete();
+        return redirect()->route('chambres.index')->with('success', 'Chambre supprimée avec succès.');
     }
 }

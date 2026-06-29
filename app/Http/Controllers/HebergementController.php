@@ -4,6 +4,11 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 
+use Inertia\Inertia;
+use App\Models\Hebergement;
+use App\Models\Fiche;
+use App\Models\Chambre;
+
 class HebergementController extends Controller
 {
     /**
@@ -11,54 +16,82 @@ class HebergementController extends Controller
      */
     public function index()
     {
-        //
+        $hebergements = Hebergement::latest()->paginate(10);
+        return Inertia::render('Hebergements/Index', [
+            'hebergements' => $hebergements
+        ]);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
     public function create()
     {
-        //
+        // On récupère les fiches (pour avoir les infos patients) et les chambres disponibles
+        $fiches = Fiche::latest()->get(['id', 'numF', 'nomComplet']);
+        $chambres = Chambre::where('etat', false)->get(['id', 'numero', 'localisation', 'capacite']);
+        
+        return Inertia::render('Hebergements/Create', [
+            'fiches' => $fiches,
+            'chambres' => $chambres
+        ]);
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(Request $request)
     {
-        //
+        $validated = $request->validate([
+            'dateCreation' => 'required|date',
+            'numF' => 'required|string',
+            'nomComplet' => 'required|string',
+            'numero' => 'required|string',
+            'localisation' => 'required|string',
+            'motif' => 'required|string',
+            'chambre_id' => 'nullable|integer', // Optional logic to link to chambre id if we want
+        ]);
+
+        Hebergement::create($validated);
+
+        // Si on a l'ID de la chambre, on la marque comme occupée
+        if ($request->has('chambre_id') && $request->chambre_id) {
+            $chambre = Chambre::find($request->chambre_id);
+            if ($chambre) {
+                $chambre->update(['etat' => true]);
+            }
+        }
+
+        return redirect()->route('hebergements.index')->with('success', 'Hébergement créé avec succès.');
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
+    public function edit(Hebergement $hebergement)
     {
-        //
+        $fiches = Fiche::latest()->get(['id', 'numF', 'nomComplet']);
+        // Ici on prend aussi les chambres occupées (au moins celle de l'hébergement) ou on laisse textuel
+        $chambres = Chambre::all(['id', 'numero', 'localisation', 'capacite', 'etat']);
+
+        return Inertia::render('Hebergements/Edit', [
+            'hebergement' => $hebergement,
+            'fiches' => $fiches,
+            'chambres' => $chambres
+        ]);
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(string $id)
+    public function update(Request $request, Hebergement $hebergement)
     {
-        //
+        $validated = $request->validate([
+            'dateCreation' => 'required|date',
+            'numF' => 'required|string',
+            'nomComplet' => 'required|string',
+            'numero' => 'required|string',
+            'localisation' => 'required|string',
+            'motif' => 'required|string',
+        ]);
+
+        $hebergement->update($validated);
+
+        return redirect()->route('hebergements.index')->with('success', 'Hébergement mis à jour avec succès.');
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, string $id)
+    public function destroy(Hebergement $hebergement)
     {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
-    {
-        //
+        // Note: On pourrait libérer la chambre ici si on stockait son ID
+        $hebergement->delete();
+        return redirect()->route('hebergements.index')->with('success', 'Hébergement supprimé avec succès.');
     }
 }

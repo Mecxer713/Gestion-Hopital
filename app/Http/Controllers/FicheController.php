@@ -3,6 +3,9 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Inertia\Inertia;
+use App\Models\Fiche;
+use App\Models\Patient;
 
 class FicheController extends Controller
 {
@@ -11,54 +14,70 @@ class FicheController extends Controller
      */
     public function index()
     {
-        //
+        $fiches = Fiche::latest()->paginate(10);
+        return Inertia::render('Fiches/Index', [
+            'fiches' => $fiches
+        ]);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
     public function create()
     {
-        //
+        $patients = Patient::latest()->get(['id', 'nom_pat', 'age_pat', 'adresse_pat']);
+        return Inertia\Inertia::render('Fiches/Create', [
+            'patients' => $patients
+        ]);
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(Request $request)
     {
-        //
+        $validated = $request->validate([
+            'numF' => 'required|string|unique:fiches',
+            'dateCreation' => 'required|date',
+            'nomComplet' => 'required|string',
+            'age' => 'required|integer',
+            'adresse' => 'required|string',
+            'poids' => 'required|numeric',
+            'temperature' => 'required|numeric',
+            'taille' => 'required|numeric',
+            'numP' => 'required|integer',
+        ]);
+
+        Fiche::create($validated);
+
+        return redirect()->route('fiches.index')->with('success', 'Fiche médicale créée avec succès.');
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
+    public function edit(Fiche $fiche)
     {
-        //
+        $patients = Patient::latest()->get(['id', 'nom_pat', 'age_pat', 'adresse_pat']);
+        return Inertia\Inertia::render('Fiches/Edit', [
+            'fiche' => $fiche,
+            'patients' => $patients
+        ]);
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(string $id)
+    public function update(Request $request, Fiche $fiche)
     {
-        //
+        $validated = $request->validate([
+            'numF' => 'required|string|unique:fiches,numF,' . $fiche->id,
+            'dateCreation' => 'required|date',
+            'nomComplet' => 'required|string',
+            'age' => 'required|integer',
+            'adresse' => 'required|string',
+            'poids' => 'required|numeric',
+            'temperature' => 'required|numeric',
+            'taille' => 'required|numeric',
+            'numP' => 'required|integer',
+        ]);
+
+        $fiche->update($validated);
+
+        return redirect()->route('fiches.index')->with('success', 'Fiche médicale mise à jour avec succès.');
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, string $id)
+    public function destroy(Fiche $fiche)
     {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
-    {
-        //
+        $fiche->delete();
+        return redirect()->route('fiches.index')->with('success', 'Fiche médicale supprimée avec succès.');
     }
 }

@@ -18,7 +18,7 @@ return new class extends Migration
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
             $table->string('role')->default('caissier');
-            $table->foreignId('company_id')->nullable()->constrained();
+            $table->foreignId('proprietaite_id')->nullable()->constrained();
             $table->rememberToken();
             $table->timestamps();
         });
