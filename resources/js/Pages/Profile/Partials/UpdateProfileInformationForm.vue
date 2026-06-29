@@ -1,22 +1,17 @@
 <script setup>
-import InputError from '@/Components/InputError.vue';
-import InputLabel from '@/Components/InputLabel.vue';
-import PrimaryButton from '@/Components/PrimaryButton.vue';
-import TextInput from '@/Components/TextInput.vue';
+import { ref, computed } from 'vue';
 import { Link, useForm, usePage, router } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { Camera, Trash2, User, Mail, Shield, Building2, CheckCircle, Eye, EyeOff } from 'lucide-vue-next';
 
 defineProps({
-    mustVerifyEmail: {
-        type: Boolean,
-    },
-    status: {
-        type: String,
-    },
+    mustVerifyEmail: { type: Boolean },
+    status: { type: String },
 });
 
 const user = usePage().props.auth.user;
 const avatarInput = ref(null);
+const previewUrl = ref(null);
+const isDragging = ref(false);
 
 const form = useForm({
     name: user.name,
@@ -24,167 +19,212 @@ const form = useForm({
     avatar: null,
 });
 
-const previewAvatar = (e) => {
-    const file = e.target.files[0];
-    if (file) {
-        form.avatar = file;
-        // The image preview will update after the form submits.
-        // For an instant preview, we could use a FileReader, but submitting is fine.
-        form.post(route('profile.update'), {
-            preserveScroll: true,
-            onSuccess: () => {
-                form.avatar = null;
-                if (avatarInput.value) avatarInput.value.value = '';
-            },
-        });
-    }
+// Live preview before submit
+const handleFileSelect = (file) => {
+    if (!file || !file.type.startsWith('image/')) return;
+    const reader = new FileReader();
+    reader.onload = (e) => { previewUrl.value = e.target.result; };
+    reader.readAsDataURL(file);
+    form.avatar = file;
+    // Auto-submit avatar
+    form.post(route('profile.update'), {
+        preserveScroll: true,
+        onSuccess: () => {
+            form.avatar = null;
+            previewUrl.value = null;
+            if (avatarInput.value) avatarInput.value.value = '';
+        },
+    });
+};
+
+const onFileChange = (e) => handleFileSelect(e.target.files[0]);
+
+const onDrop = (e) => {
+    isDragging.value = false;
+    handleFileSelect(e.dataTransfer.files[0]);
 };
 
 const removeAvatar = () => {
-    router.delete(route('profile.avatar.destroy'), {
-        preserveScroll: true,
-    });
+    previewUrl.value = null;
+    router.delete(route('profile.avatar.destroy'), { preserveScroll: true });
 };
 
+const currentAvatarUrl = computed(() => previewUrl.value || user.avatar_url);
+
 const submitForm = () => {
-    // We only post the name (email is readonly).
-    // Avatar is handled via post when file is selected.
-    form.post(route('profile.update'), {
-        preserveScroll: true,
-    });
+    form.post(route('profile.update'), { preserveScroll: true });
 };
 </script>
 
 <template>
-    <section>
-        <header>
-            <h2 class="text-lg font-medium text-gray-900 dark:text-gray-100">
-                Profile Information
-            </h2>
-
-            <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
-                Update your account's profile information and email address.
-            </p>
-        </header>
-
-        <form
-            @submit.prevent="submitForm"
-            class="mt-6 space-y-6"
-        >
-            <div>
-                <InputLabel for="avatar" value="Photo de profil" />
-
-                <div class="mt-2 flex items-center gap-x-3">
-                    <img 
-                        v-if="user.avatar_url" 
-                        :src="user.avatar_url" 
-                        class="h-16 w-16 rounded-full object-cover shadow-sm ring-1 ring-secondary-200" 
-                        alt="Avatar"
-                    >
-                    <div v-else class="flex h-16 w-16 items-center justify-center rounded-full bg-primary-100 text-primary-600 shadow-sm ring-1 ring-secondary-200">
-                        <svg class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                        </svg>
-                    </div>
-
-                    <div class="flex flex-col gap-2">
-                        <input
-                            type="file"
-                            id="avatar"
-                            ref="avatarInput"
-                            class="hidden"
-                            accept="image/*"
-                            @change="previewAvatar"
-                        >
-                        <div class="flex gap-2">
-                            <button
-                                type="button"
-                                @click="$refs.avatarInput.click()"
-                                class="rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-secondary-900 shadow-sm ring-1 ring-inset ring-secondary-300 hover:bg-secondary-50"
-                            >
-                                Changer
-                            </button>
-                            <button
-                                v-if="user.avatar_url"
-                                type="button"
-                                @click="removeAvatar"
-                                class="rounded-lg bg-red-50 px-3 py-1.5 text-sm font-semibold text-red-600 shadow-sm ring-1 ring-inset ring-red-200 hover:bg-red-100"
-                            >
-                                Supprimer
-                            </button>
-                        </div>
-                    </div>
-                </div>
-                <InputError class="mt-2" :message="form.errors.avatar" />
+    <section class="space-y-6">
+        <!-- Section Header -->
+        <div class="flex items-center gap-3 pb-4 border-b border-secondary-100">
+            <div class="h-8 w-8 rounded-lg bg-primary-50 flex items-center justify-center">
+                <User class="w-4 h-4 text-primary-600" />
             </div>
-
             <div>
-                <InputLabel for="name" value="Name" />
-
-                <TextInput
-                    id="name"
-                    type="text"
-                    class="mt-1 block w-full"
-                    v-model="form.name"
-                    required
-                    autofocus
-                    autocomplete="name"
-                />
-
-                <InputError class="mt-2" :message="form.errors.name" />
+                <h2 class="text-base font-bold text-secondary-900">Informations du profil</h2>
+                <p class="text-xs text-secondary-400 mt-0.5">Mettez à jour votre photo et vos informations personnelles.</p>
             </div>
+        </div>
 
-            <div>
-                <InputLabel for="email" value="Email" />
-
-                <TextInput
-                    id="email"
-                    type="email"
-                    class="mt-1 block w-full bg-secondary-50 text-secondary-500 cursor-not-allowed"
-                    v-model="form.email"
-                    required
-                    readonly
-                    autocomplete="username"
-                />
-                <p class="mt-1 text-xs text-secondary-500">L'adresse e-mail ne peut pas être modifiée.</p>
-            </div>
-
-            <div v-if="mustVerifyEmail && user.email_verified_at === null">
-                <p class="mt-2 text-sm text-gray-800 dark:text-gray-200">
-                    Your email address is unverified.
-                    <Link
-                        :href="route('verification.send')"
-                        method="post"
-                        as="button"
-                        class="rounded-md text-sm text-gray-600 underline hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 dark:text-gray-400 dark:hover:text-gray-100 dark:focus:ring-offset-gray-800"
-                    >
-                        Click here to re-send the verification email.
-                    </Link>
-                </p>
-
+        <!-- Avatar Upload Zone -->
+        <div class="flex flex-col sm:flex-row items-start sm:items-center gap-6">
+            <!-- Avatar Preview -->
+            <div class="relative flex-shrink-0 group">
                 <div
-                    v-show="status === 'verification-link-sent'"
-                    class="mt-2 text-sm font-medium text-green-600 dark:text-green-400"
+                    class="h-24 w-24 rounded-2xl overflow-hidden border-2 border-dashed transition-all duration-200 cursor-pointer"
+                    :class="isDragging ? 'border-primary-400 bg-primary-50 scale-105' : 'border-secondary-200 hover:border-primary-300'"
+                    @click="avatarInput.click()"
+                    @dragover.prevent="isDragging = true"
+                    @dragleave="isDragging = false"
+                    @drop.prevent="onDrop"
                 >
-                    A new verification link has been sent to your email address.
+                    <img
+                        v-if="currentAvatarUrl"
+                        :src="currentAvatarUrl"
+                        class="h-full w-full object-cover"
+                        alt="Avatar"
+                    />
+                    <div v-else class="h-full w-full bg-gradient-to-br from-primary-100 to-primary-200 flex items-center justify-center">
+                        <span class="text-3xl font-bold text-primary-600">
+                            {{ user?.name?.charAt(0)?.toUpperCase() || 'U' }}
+                        </span>
+                    </div>
+
+                    <!-- Hover overlay -->
+                    <div class="absolute inset-0 bg-secondary-900/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity rounded-2xl">
+                        <Camera class="w-6 h-6 text-white" />
+                    </div>
+                </div>
+
+                <!-- Processing indicator -->
+                <div v-if="form.processing" class="absolute inset-0 bg-white/70 flex items-center justify-center rounded-2xl">
+                    <div class="w-5 h-5 border-2 border-primary-600 border-t-transparent rounded-full animate-spin"></div>
                 </div>
             </div>
 
-            <div class="flex items-center gap-4">
-                <PrimaryButton :disabled="form.processing">Save</PrimaryButton>
+            <!-- Upload Controls -->
+            <div class="flex-1">
+                <p class="text-sm font-semibold text-secondary-800 mb-1">Photo de profil</p>
+                <p class="text-xs text-secondary-400 mb-3">JPG, PNG ou GIF — max. 2 MB. Cliquez ou glissez-déposez.</p>
+                <input
+                    type="file"
+                    ref="avatarInput"
+                    class="hidden"
+                    accept="image/*"
+                    @change="onFileChange"
+                />
+                <div class="flex flex-wrap gap-2">
+                    <button
+                        type="button"
+                        @click="avatarInput.click()"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-secondary-200 bg-white text-sm font-semibold text-secondary-700 hover:bg-secondary-50 hover:border-secondary-300 transition-all shadow-sm"
+                    >
+                        <Camera class="w-4 h-4" />
+                        Changer la photo
+                    </button>
+                    <button
+                        v-if="user.avatar_url || previewUrl"
+                        type="button"
+                        @click="removeAvatar"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-danger-200 bg-danger-50 text-sm font-semibold text-danger-600 hover:bg-danger-100 transition-all"
+                    >
+                        <Trash2 class="w-4 h-4" />
+                        Supprimer
+                    </button>
+                </div>
+                <p v-if="form.errors.avatar" class="mt-2 text-xs text-danger-600 flex items-center gap-1">
+                    {{ form.errors.avatar }}
+                </p>
+            </div>
+        </div>
+
+        <!-- Form Fields -->
+        <form @submit.prevent="submitForm" class="space-y-4">
+            <!-- Name -->
+            <div>
+                <label for="name" class="block text-sm font-semibold text-secondary-700 mb-2">
+                    Nom complet
+                </label>
+                <div class="relative">
+                    <User class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-secondary-400" />
+                    <input
+                        id="name"
+                        type="text"
+                        v-model="form.name"
+                        required
+                        autofocus
+                        autocomplete="name"
+                        class="block w-full rounded-xl border-secondary-300 bg-secondary-50 pl-10 pr-4 py-2.5 text-sm text-secondary-900 placeholder-secondary-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 focus:bg-white transition-all"
+                        placeholder="Votre nom complet"
+                    />
+                </div>
+                <p v-if="form.errors.name" class="mt-1 text-xs text-danger-600">{{ form.errors.name }}</p>
+            </div>
+
+            <!-- Email (readonly) -->
+            <div>
+                <label for="email" class="block text-sm font-semibold text-secondary-700 mb-2">
+                    Adresse e-mail
+                </label>
+                <div class="relative">
+                    <Mail class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-secondary-300" />
+                    <input
+                        id="email"
+                        type="email"
+                        v-model="form.email"
+                        readonly
+                        autocomplete="username"
+                        class="block w-full rounded-xl border-secondary-200 bg-secondary-100 pl-10 pr-4 py-2.5 text-sm text-secondary-500 cursor-not-allowed"
+                    />
+                </div>
+                <p class="mt-1 text-xs text-secondary-400">L'adresse e-mail ne peut pas être modifiée.</p>
+            </div>
+
+            <!-- User role badge -->
+            <div class="flex items-center gap-2 pt-1">
+                <Shield class="w-4 h-4 text-secondary-400" />
+                <div class="flex flex-wrap gap-1.5">
+                    <span
+                        v-for="role in user.roles"
+                        :key="role"
+                        class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary-50 text-primary-700 border border-primary-100"
+                    >
+                        {{ role }}
+                    </span>
+                </div>
+            </div>
+
+            <!-- Hospital info (if linked) -->
+            <div v-if="user.proprietaite" class="flex items-center gap-2 text-xs text-secondary-500">
+                <Building2 class="w-3.5 h-3.5" />
+                <span>{{ user.proprietaite.nom_firme }}</span>
+            </div>
+
+            <!-- Submit -->
+            <div class="flex items-center gap-3 pt-2">
+                <button
+                    type="submit"
+                    :disabled="form.processing"
+                    class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-primary-600 to-primary-700 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 disabled:opacity-50 disabled:transform-none"
+                >
+                    <CheckCircle class="w-4 h-4" />
+                    {{ form.processing ? 'Enregistrement...' : 'Enregistrer les modifications' }}
+                </button>
 
                 <Transition
-                    enter-active-class="transition ease-in-out"
-                    enter-from-class="opacity-0"
-                    leave-active-class="transition ease-in-out"
+                    enter-active-class="transition-all duration-300"
+                    enter-from-class="opacity-0 scale-95"
+                    enter-to-class="opacity-100 scale-100"
+                    leave-active-class="transition-all duration-200"
                     leave-to-class="opacity-0"
                 >
-                    <p
-                        v-if="form.recentlySuccessful"
-                        class="text-sm text-gray-600 dark:text-gray-400"
-                    >
-                        Saved.
-                    </p>
+                    <span v-if="form.recentlySuccessful" class="flex items-center gap-1.5 text-sm text-success-600 font-medium">
+                        <CheckCircle class="w-4 h-4" />
+                        Sauvegardé !
+                    </span>
                 </Transition>
             </div>
         </form>

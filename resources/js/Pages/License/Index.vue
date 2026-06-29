@@ -1,9 +1,9 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head, useForm } from '@inertiajs/vue3';
-import { ShieldCheck, KeyRound, AlertTriangle } from 'lucide-vue-next';
+import { ShieldCheck, KeyRound, AlertTriangle, Users, UserCheck, Clock, Infinity } from 'lucide-vue-next';
 
-defineProps({
+const props = defineProps({
     activeLicense: Object,
 });
 
@@ -17,107 +17,186 @@ const activateLicense = () => {
         onSuccess: () => form.reset(),
     });
 };
+
+const formatDate = (dateStr) => {
+    if (!dateStr) return 'À vie';
+    return new Date(dateStr).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+};
+
+const daysLeft = (dateStr) => {
+    if (!dateStr) return null;
+    const diff = new Date(dateStr) - new Date();
+    return Math.max(0, Math.ceil(diff / (1000 * 60 * 60 * 24)));
+};
 </script>
 
 <template>
-    <Head title="Gestion de Licence" />
+    <Head title="Licence & Abonnement" />
 
     <AuthenticatedLayout>
         <template #header>
-            <div class="flex items-center justify-between">
-                <h2 class="font-bold text-2xl text-secondary-900 tracking-tight">Licence et Abonnement</h2>
+            <div class="flex items-center gap-3">
+                <div class="flex items-center justify-center w-10 h-10 rounded-xl bg-primary-100">
+                    <KeyRound class="w-5 h-5 text-primary-600" />
+                </div>
+                <div>
+                    <h2 class="font-bold text-2xl text-secondary-900 tracking-tight">Licence & Abonnement</h2>
+                    <p class="text-sm text-secondary-400 mt-0.5">Gérez votre abonnement MediCare Pro</p>
+                </div>
             </div>
         </template>
 
-        <div class="py-12">
-            <div class="max-w-4xl mx-auto sm:px-6 lg:px-8 space-y-6">
-                <!-- État actuel de la licence -->
-                <div class="bg-white rounded-2xl shadow-sm ring-1 ring-secondary-200 overflow-hidden">
-                    <div class="p-6 sm:p-10">
-                        <div class="flex items-start gap-6">
-                            <div class="flex-shrink-0">
-                                <div v-if="activeLicense" class="h-14 w-14 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-600 border border-emerald-200">
-                                    <ShieldCheck class="w-8 h-8" />
-                                </div>
-                                <div v-else class="h-14 w-14 rounded-xl bg-orange-50 flex items-center justify-center text-orange-600 border border-orange-200">
-                                    <AlertTriangle class="w-8 h-8" />
-                                </div>
-                            </div>
-                            
-                            <div class="flex-1">
-                                <h3 class="text-xl font-semibold text-secondary-900">
+        <div class="max-w-4xl mx-auto space-y-5">
+
+            <!-- Active License Card -->
+            <div
+                class="relative rounded-2xl overflow-hidden shadow-sm border"
+                :class="activeLicense ? 'border-emerald-200' : 'border-orange-200'"
+            >
+                <!-- Gradient background -->
+                <div
+                    class="absolute inset-0"
+                    :class="activeLicense
+                        ? 'bg-gradient-to-br from-emerald-50 via-teal-50 to-white'
+                        : 'bg-gradient-to-br from-orange-50 via-amber-50 to-white'"
+                ></div>
+
+                <!-- Decoration circles -->
+                <div class="absolute -top-8 -right-8 w-40 h-40 rounded-full opacity-10"
+                    :class="activeLicense ? 'bg-emerald-400' : 'bg-orange-400'">
+                </div>
+                <div class="absolute -bottom-6 -left-6 w-28 h-28 rounded-full opacity-5"
+                    :class="activeLicense ? 'bg-teal-400' : 'bg-amber-400'">
+                </div>
+
+                <div class="relative p-6 sm:p-8">
+                    <!-- Header -->
+                    <div class="flex items-start gap-4 mb-6">
+                        <div
+                            class="flex-shrink-0 h-14 w-14 rounded-2xl flex items-center justify-center border-2 shadow-sm"
+                            :class="activeLicense
+                                ? 'bg-emerald-100 border-emerald-200 text-emerald-600'
+                                : 'bg-orange-100 border-orange-200 text-orange-600'"
+                        >
+                            <ShieldCheck v-if="activeLicense" class="w-7 h-7" />
+                            <AlertTriangle v-else class="w-7 h-7" />
+                        </div>
+
+                        <div class="flex-1">
+                            <div class="flex items-center gap-2.5">
+                                <h3 class="text-xl font-bold" :class="activeLicense ? 'text-emerald-800' : 'text-orange-800'">
                                     {{ activeLicense ? 'Licence Active' : 'Aucune licence active' }}
                                 </h3>
-                                
-                                <div v-if="activeLicense" class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                    <div>
-                                        <p class="text-sm font-medium text-secondary-500">Clé de licence</p>
-                                        <p class="mt-1 text-sm text-secondary-900 font-mono">{{ activeLicense.key }}</p>
-                                    </div>
-                                    <div>
-                                        <p class="text-sm font-medium text-secondary-500">Date d'expiration</p>
-                                        <p class="mt-1 text-sm text-secondary-900">
-                                            {{ activeLicense.expires_at ? new Date(activeLicense.expires_at).toLocaleDateString('fr-FR') : 'À vie' }}
-                                        </p>
-                                    </div>
-                                    <div>
-                                        <p class="text-sm font-medium text-secondary-500">Utilisateurs autorisés</p>
-                                        <p class="mt-1 text-sm text-secondary-900">{{ activeLicense.max_users }}</p>
-                                    </div>
-                                    <div>
-                                        <p class="text-sm font-medium text-secondary-500">Patients autorisés</p>
-                                        <p class="mt-1 text-sm text-secondary-900">{{ activeLicense.max_patients }}</p>
-                                    </div>
+                                <span
+                                    class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold"
+                                    :class="activeLicense ? 'bg-emerald-200 text-emerald-800' : 'bg-orange-200 text-orange-800'"
+                                >
+                                    {{ activeLicense ? 'PREMIUM' : 'FREEMIUM' }}
+                                </span>
+                            </div>
+                            <p class="text-sm mt-1" :class="activeLicense ? 'text-emerald-600' : 'text-orange-600'">
+                                {{ activeLicense
+                                    ? 'Votre établissement bénéficie d\'un accès illimité à toutes les fonctionnalités.'
+                                    : 'Vous utilisez le mode restreint. Activez une licence pour lever les limitations.' }}
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- License Details Grid -->
+                    <div v-if="activeLicense" class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                        <!-- Key -->
+                        <div class="col-span-2 bg-white/60 backdrop-blur-sm rounded-xl p-4 border border-emerald-100">
+                            <p class="text-xs font-semibold text-emerald-600 uppercase tracking-wide mb-1">Clé de licence</p>
+                            <p class="text-sm text-secondary-800 font-mono font-bold tracking-wider truncate">{{ activeLicense.key }}</p>
+                        </div>
+
+                        <!-- Expiration -->
+                        <div class="bg-white/60 backdrop-blur-sm rounded-xl p-4 border border-emerald-100">
+                            <div class="flex items-center gap-1.5 mb-1">
+                                <Clock class="w-3.5 h-3.5 text-emerald-500" />
+                                <p class="text-xs font-semibold text-emerald-600 uppercase tracking-wide">Expire le</p>
+                            </div>
+                            <p class="text-sm text-secondary-800 font-semibold">{{ formatDate(activeLicense.expires_at) }}</p>
+                            <p v-if="daysLeft(activeLicense.expires_at) !== null" class="text-xs text-emerald-600 mt-0.5">
+                                {{ daysLeft(activeLicense.expires_at) }} jours restants
+                            </p>
+                        </div>
+
+                        <!-- Quotas -->
+                        <div class="bg-white/60 backdrop-blur-sm rounded-xl p-4 border border-emerald-100">
+                            <div class="flex items-center gap-1.5 mb-2">
+                                <Users class="w-3.5 h-3.5 text-emerald-500" />
+                                <p class="text-xs font-semibold text-emerald-600 uppercase tracking-wide">Quotas</p>
+                            </div>
+                            <div class="space-y-1">
+                                <div class="flex items-center justify-between text-xs">
+                                    <span class="text-secondary-500">Utilisateurs</span>
+                                    <span class="font-bold text-secondary-800">{{ activeLicense.max_users }}</span>
                                 </div>
-                                
-                                <div v-else class="mt-2 text-secondary-600">
-                                    <p>Vous utilisez actuellement l'application en mode restreint (Freemium). Une fois la limite atteinte, l'accès aux fonctionnalités sera bloqué.</p>
+                                <div class="flex items-center justify-between text-xs">
+                                    <span class="text-secondary-500">Patients</span>
+                                    <span class="font-bold text-secondary-800">{{ activeLicense.max_patients }}</span>
                                 </div>
                             </div>
                         </div>
+                    </div>
+
+                    <!-- Freemium message -->
+                    <div v-else class="bg-white/60 rounded-xl p-4 border border-orange-100">
+                        <p class="text-sm text-orange-700">
+                            En mode freemium, l'accès sera bloqué après la limite de consultations atteinte.
+                            Contactez votre administrateur pour obtenir une clé de licence.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Activate License Form -->
+            <div class="bg-white rounded-2xl shadow-sm border border-secondary-200 overflow-hidden">
+                <div class="px-6 py-5 border-b border-secondary-100 flex items-center gap-3">
+                    <div class="h-9 w-9 rounded-xl bg-primary-50 flex items-center justify-center">
+                        <KeyRound class="w-5 h-5 text-primary-600" />
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold text-secondary-900">Activer une clé de licence</h3>
+                        <p class="text-xs text-secondary-400 mt-0.5">Saisissez la clé fournie par votre fournisseur</p>
                     </div>
                 </div>
 
-                <!-- Activer une nouvelle licence -->
-                <div class="bg-white rounded-2xl shadow-sm ring-1 ring-secondary-200 overflow-hidden">
-                    <div class="p-6 sm:p-10">
-                        <div class="flex items-start gap-4">
-                            <div class="h-10 w-10 rounded-lg bg-primary-50 text-primary-600 flex items-center justify-center">
-                                <KeyRound class="w-5 h-5" />
+                <div class="p-6">
+                    <form @submit.prevent="activateLicense" class="max-w-lg">
+                        <div>
+                            <label for="license_key" class="block text-sm font-semibold text-secondary-700 mb-2">
+                                Clé de licence
+                            </label>
+                            <div class="relative">
+                                <KeyRound class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-secondary-400" />
+                                <input
+                                    type="text"
+                                    id="license_key"
+                                    v-model="form.license_key"
+                                    class="block w-full rounded-xl border-secondary-300 bg-secondary-50 pl-10 pr-4 py-3 text-sm font-mono uppercase text-secondary-900 placeholder-secondary-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 focus:bg-white transition-all"
+                                    placeholder="EX: ABCD-1234-EFGH-5678"
+                                    required
+                                />
                             </div>
-                            <div>
-                                <h3 class="text-lg font-semibold text-secondary-900">Activer une clé de licence</h3>
-                                <p class="text-sm text-secondary-500 mt-1">Saisissez la clé de licence fournie par votre administrateur pour activer ou renouveler votre abonnement.</p>
-                            </div>
+                            <p v-if="form.errors.license_key" class="mt-2 text-sm text-danger-600 flex items-center gap-1">
+                                <AlertTriangle class="w-3.5 h-3.5" />
+                                {{ form.errors.license_key }}
+                            </p>
                         </div>
 
-                        <form @submit.prevent="activateLicense" class="mt-6 max-w-xl">
-                            <div>
-                                <label for="license_key" class="block text-sm font-medium text-secondary-700">Clé de licence</label>
-                                <div class="mt-2">
-                                    <input 
-                                        type="text" 
-                                        id="license_key" 
-                                        v-model="form.license_key" 
-                                        class="block w-full rounded-xl border-secondary-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm font-mono uppercase" 
-                                        placeholder="EX: ABCD-1234-EFGH-5678"
-                                        required
-                                    >
-                                </div>
-                                <p v-if="form.errors.license_key" class="mt-2 text-sm text-red-600" id="email-error">{{ form.errors.license_key }}</p>
-                            </div>
-
-                            <div class="mt-6">
-                                <button 
-                                    type="submit" 
-                                    :disabled="form.processing"
-                                    class="inline-flex justify-center rounded-xl border border-transparent bg-primary-600 py-2.5 px-4 text-sm font-semibold text-white shadow-sm hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 disabled:opacity-50 transition-all duration-200"
-                                >
-                                    Valider la licence
-                                </button>
-                            </div>
-                        </form>
-                    </div>
+                        <div class="mt-5">
+                            <button
+                                type="submit"
+                                :disabled="form.processing || !form.license_key.trim()"
+                                class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-primary-600 to-primary-700 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
+                            >
+                                <ShieldCheck class="w-4 h-4" />
+                                {{ form.processing ? 'Validation...' : 'Valider la licence' }}
+                            </button>
+                        </div>
+                    </form>
                 </div>
             </div>
         </div>
