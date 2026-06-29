@@ -98,7 +98,7 @@ const submit = () => {
 
                                     <div>
                                         <InputLabel for="sexe" value="Sexe" />
-                                        <select id="sexe" v-model="form.sexe" class="mt-2 block w-full border-secondary-300 focus:border-primary-500 focus:ring-primary-500 rounded-xl shadow-sm sm:text-sm text-secondary-900 bg-white" required>
+                                        <select id="sexe" v-model="form.sexe" class="mt-2 block w-full border-secondary-300 focus:border-primary-500 focus:ring-primary-500 rounded-xl shadow-sm sm:text-sm text-secondary-900 bg-white px-4" required>
                                             <option value="M">Masculin</option>
                                             <option value="F">Féminin</option>
                                         </select>

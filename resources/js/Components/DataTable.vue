@@ -150,20 +150,20 @@ const toggleSort = (key) => {
                                 <Link
                                     v-if="editRoute"
                                     :href="route(editRoute, item.id)"
-                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-primary-200 text-primary-600 bg-primary-50 hover:bg-primary-100 hover:border-primary-300 transition-all"
+                                    title="Modifier"
+                                    class="inline-flex items-center justify-center p-2 rounded-lg text-primary-600 bg-primary-50 hover:bg-primary-100 hover:text-primary-700 transition-colors"
                                 >
-                                    <Pencil class="w-3.5 h-3.5" />
-                                    Modifier
+                                    <Pencil class="w-4 h-4" />
                                 </Link>
 
                                 <!-- Default Delete button -->
                                 <button
                                     v-if="deleteRoute"
                                     @click="$emit('delete', item.id)"
-                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-danger-200 text-danger-600 bg-danger-50 hover:bg-danger-100 hover:border-danger-300 transition-all"
+                                    title="Supprimer"
+                                    class="inline-flex items-center justify-center p-2 rounded-lg text-danger-600 bg-danger-50 hover:bg-danger-100 hover:text-danger-700 transition-colors"
                                 >
-                                    <Trash2 class="w-3.5 h-3.5" />
-                                    Supprimer
+                                    <Trash2 class="w-4 h-4" />
                                 </button>
                             </div>
                         </td>

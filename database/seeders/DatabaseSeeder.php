@@ -15,15 +15,15 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
-
-        // User::factory()->create([
-        //     'name' => 'Test User',
-        //     'email' => 'test@example.com',
-        // ]);
-
         $this->call([
+            // 1. Rôles & permissions (toujours en premier)
             RolesAndPermissionsSeeder::class,
+
+            // 2. Données de démonstration (hôpitaux + utilisateurs types)
+            DemoDataSeeder::class,
+
+            // 3. Génération massive de données de test (Patients, Consultations, Factures...)
+            TestDataSeeder::class,
         ]);
     }
 }

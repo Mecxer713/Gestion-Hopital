@@ -4,40 +4,73 @@
     <meta charset="UTF-8">
     <title>Facture {{ $facture->num_facture }}</title>
     <style>
-        body { font-family: 'Helvetica Neue', 'Helvetica', Helvetica, Arial, sans-serif; padding: 30px; }
-        .header { text-align: center; border-bottom: 2px solid #0ea5e9; padding-bottom: 20px; margin-bottom: 30px; }
-        .logo { font-size: 24px; font-weight: bold; color: #0ea5e9; }
+        body { font-family: 'Helvetica Neue', 'Helvetica', Helvetica, Arial, sans-serif; padding: 20px; color: #334155; font-size: 14px; }
+        .header { border-bottom: 2px solid #0ea5e9; padding-bottom: 20px; margin-bottom: 30px; }
+        .header table { width: 100%; }
+        .logo-text { font-size: 32px; font-weight: bold; color: #0f172a; }
+        .logo-text span { color: #0ea5e9; }
+        .contact-info { text-align: right; font-size: 13px; color: #64748b; line-height: 1.6; }
+        
         .info-section { margin-bottom: 30px; }
-        .info-section table { width: 100%; }
-        .info-section td { vertical-align: top; }
-        .title { font-size: 20px; font-weight: bold; text-transform: uppercase; margin-bottom: 10px; }
-        .table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-        .table th, .table td { padding: 12px; border: 1px solid #ddd; text-align: left; }
-        .table th { background-color: #f8fafc; font-weight: bold; }
-        .total-row { font-weight: bold; font-size: 18px; }
-        .footer { margin-top: 50px; text-align: center; color: #64748b; font-size: 12px; }
+        .info-section table { width: 100%; border-spacing: 10px; }
+        .info-box { background-color: #f8fafc; border-radius: 8px; padding: 15px; border: 1px solid #e2e8f0; vertical-align: top; width: 48%; }
+        
+        .title { font-size: 12px; font-weight: bold; text-transform: uppercase; margin-bottom: 12px; color: #94a3b8; letter-spacing: 1px; border-bottom: 1px solid #e2e8f0; padding-bottom: 5px; }
+        
+        .info-row { margin-bottom: 8px; font-size: 14px; }
+        .info-label { font-weight: bold; color: #475569; display: inline-block; width: 60px; }
+        
+        .table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        .table th, .table td { padding: 12px 15px; border-bottom: 1px solid #e2e8f0; text-align: left; }
+        .table th { background-color: #f1f5f9; color: #475569; font-weight: bold; text-transform: uppercase; font-size: 12px; letter-spacing: 0.5px; }
+        
+        .totals-box { width: 250px; float: right; margin-top: 20px; }
+        .totals-box table { width: 100%; border-collapse: collapse; }
+        .totals-box td { padding: 10px 0; font-size: 14px; color: #475569; }
+        .total-row td { font-weight: bold; font-size: 20px; color: #0ea5e9; border-top: 2px solid #cbd5e1; padding-top: 15px; }
+        
+        .footer { margin-top: 100px; text-align: center; color: #94a3b8; font-size: 11px; clear: both; border-top: 1px solid #e2e8f0; padding-top: 15px; }
+        
+        .status-badge { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: bold; color: white; text-transform: uppercase; }
+        .status-Payée { background-color: #10b981; }
+        .status-En { background-color: #f59e0b; }
+        .status-Annulée { background-color: #ef4444; }
     </style>
 </head>
 <body>
 
     <div class="header">
-        <div class="logo">HOPITAL DE LA PAIX</div>
-        <p>123 Avenue de la Santé, Ville</p>
-        <p>Tél : +243 80 000 0000 | Email : contact@hopital.com</p>
+        <table>
+            <tr>
+                <td>
+                    <div class="logo-text">MediCare<span>Pro</span></div>
+                    <div style="color: #64748b; font-size: 13px; margin-top: 5px;">Hôpital & Centre Médical</div>
+                </td>
+                <td class="contact-info">
+                    123 Avenue de la Santé<br>
+                    Kinshasa, RDC<br>
+                    +243 81 000 0000<br>
+                    contact@medicarepro.com
+                </td>
+            </tr>
+        </table>
     </div>
 
     <div class="info-section">
         <table>
             <tr>
-                <td>
-                    <div class="title">FACTURE</div>
-                    <p><strong>N° :</strong> {{ $facture->num_facture }}</p>
-                    <p><strong>Date :</strong> {{ \Carbon\Carbon::parse($facture->date_facture)->format('d/m/Y') }}</p>
-                    <p><strong>Statut :</strong> {{ $facture->statut }}</p>
+                <td class="info-box">
+                    <div class="title">Détails de la Facture</div>
+                    <div class="info-row"><span class="info-label">N° :</span> {{ $facture->num_facture }}</div>
+                    <div class="info-row"><span class="info-label">Date :</span> {{ \Carbon\Carbon::parse($facture->date_facture)->format('d/m/Y') }}</div>
+                    <div class="info-row" style="margin-top: 10px;">
+                        <span class="status-badge status-{{ str_replace(' ', '', $facture->statut) }}">{{ $facture->statut }}</span>
+                    </div>
                 </td>
-                <td style="text-align: right;">
-                    <div class="title">PATIENT</div>
-                    <p><strong>Nom :</strong> {{ $facture->nom_patient }}</p>
+                <td class="info-box">
+                    <div class="title">Facturé à (Patient)</div>
+                    <div style="font-size: 18px; font-weight: bold; color: #0f172a; margin-bottom: 5px;">{{ $facture->nom_patient }}</div>
+                    <div style="color: #64748b; font-size: 13px;">Patient enregistré</div>
                 </td>
             </tr>
         </table>
@@ -46,24 +79,38 @@
     <table class="table">
         <thead>
             <tr>
-                <th>Description / Motif</th>
-                <th style="text-align: right;">Montant</th>
+                <th>Description / Motif des Soins</th>
+                <th style="text-align: right; width: 150px;">Montant</th>
             </tr>
         </thead>
         <tbody>
             <tr>
-                <td>{{ $facture->motif }}</td>
-                <td style="text-align: right;">{{ number_format($facture->montant_total, 2) }} $</td>
-            </tr>
-            <tr class="total-row">
-                <td style="text-align: right;">TOTAL À PAYER</td>
-                <td style="text-align: right;">{{ number_format($facture->montant_total, 2) }} $</td>
+                <td style="font-size: 15px; color: #0f172a;">{{ $facture->motif }}</td>
+                <td style="text-align: right; font-family: monospace; font-size: 15px;">{{ number_format($facture->montant_total, 2) }} $</td>
             </tr>
         </tbody>
     </table>
 
+    <div class="totals-box">
+        <table>
+            <tr>
+                <td>Sous-total</td>
+                <td style="text-align: right;">{{ number_format($facture->montant_total, 2) }} $</td>
+            </tr>
+            <tr>
+                <td>TVA (0%)</td>
+                <td style="text-align: right;">0.00 $</td>
+            </tr>
+            <tr class="total-row">
+                <td>Total Net</td>
+                <td style="text-align: right; font-family: monospace;">{{ number_format($facture->montant_total, 2) }} $</td>
+            </tr>
+        </table>
+    </div>
+
     <div class="footer">
-        <p>Merci de votre confiance. Pour toute question concernant cette facture, veuillez nous contacter.</p>
+        <p>Merci pour votre confiance en MediCarePro.</p>
+        <p>Cette facture est générée informatiquement et est valide sans signature.</p>
     </div>
 
 </body>

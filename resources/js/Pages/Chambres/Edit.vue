@@ -74,7 +74,7 @@ const submit = () => {
 
                                     <div>
                                         <InputLabel for="etat" value="Statut" />
-                                        <select id="etat" v-model="form.etat" class="mt-2 block w-full border-secondary-300 focus:border-primary-500 focus:ring-primary-500 rounded-xl shadow-sm sm:text-sm text-secondary-900 bg-white" required>
+                                        <select id="etat" v-model="form.etat" class="mt-2 block w-full border-secondary-300 focus:border-primary-500 focus:ring-primary-500 rounded-xl shadow-sm sm:text-sm text-secondary-900 bg-white px-4" required>
                                             <option :value="false">Disponible</option>
                                             <option :value="true">Occupée / Indisponible</option>
                                         </select>

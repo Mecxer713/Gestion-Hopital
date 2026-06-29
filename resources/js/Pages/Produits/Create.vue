@@ -83,7 +83,7 @@ const submit = () => { form.post(route('produits.store')); };
 
                         <div>
                             <InputLabel for="unite_mesure" value="Unité de Mesure" />
-                            <select id="unite_mesure" v-model="form.unite_mesure" class="mt-2 block w-full rounded-xl border-0 py-2.5 text-secondary-900 shadow-sm ring-1 ring-inset ring-secondary-300 focus:ring-2 focus:ring-inset focus:ring-primary-600 sm:text-sm sm:leading-6 transition-all">
+                            <select id="unite_mesure" v-model="form.unite_mesure" class="mt-2 block w-full rounded-xl border-0 px-4 py-2.5 text-secondary-900 shadow-sm ring-1 ring-inset ring-secondary-300 focus:ring-2 focus:ring-inset focus:ring-primary-600 sm:text-sm sm:leading-6 transition-all">
                                 <option value="Pièce">Pièce (Bte/Plaquette)</option>
                                 <option value="Litres">Litres</option>
                                 <option value="Kg">Kg</option>

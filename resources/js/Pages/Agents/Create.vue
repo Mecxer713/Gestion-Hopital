@@ -73,7 +73,7 @@ const submit = () => { form.post(route('agents.store')); };
 
                         <div>
                             <InputLabel for="categorie" value="Catégorie Professionnelle" />
-                            <select id="categorie" v-model="form.categorie" class="mt-2 block w-full rounded-xl border-0 py-2.5 text-secondary-900 shadow-sm ring-1 ring-inset ring-secondary-300 focus:ring-2 focus:ring-inset focus:ring-primary-600 sm:text-sm sm:leading-6 transition-all">
+                            <select id="categorie" v-model="form.categorie" class="mt-2 block w-full rounded-xl border-0 px-4 py-2.5 text-secondary-900 shadow-sm ring-1 ring-inset ring-secondary-300 focus:ring-2 focus:ring-inset focus:ring-primary-600 sm:text-sm sm:leading-6 transition-all">
                                 <option value="Médecin">Médecin</option>
                                 <option value="Infirmier">Infirmier(ère)</option>
                                 <option value="Administratif">Administratif</option>
@@ -98,7 +98,7 @@ const submit = () => { form.post(route('agents.store')); };
 
                         <div>
                             <InputLabel for="etatcivil" value="État Civil" />
-                            <select id="etatcivil" v-model="form.etatcivil" class="mt-2 block w-full rounded-xl border-0 py-2.5 text-secondary-900 shadow-sm ring-1 ring-inset ring-secondary-300 focus:ring-2 focus:ring-inset focus:ring-primary-600 sm:text-sm sm:leading-6 transition-all">
+                            <select id="etatcivil" v-model="form.etatcivil" class="mt-2 block w-full rounded-xl border-0 px-4 py-2.5 text-secondary-900 shadow-sm ring-1 ring-inset ring-secondary-300 focus:ring-2 focus:ring-inset focus:ring-primary-600 sm:text-sm sm:leading-6 transition-all">
                                 <option value="Célibataire">Célibataire</option>
                                 <option value="Marié(e)">Marié(e)</option>
                                 <option value="Divorcé(e)">Divorcé(e)</option>

@@ -122,10 +122,10 @@ onBeforeUnmount(() => document.removeEventListener('keydown', handleKeydown));
                 <template #actions="{ item }">
                     <button
                         @click="openLicenseModal(item)"
-                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-primary-200 text-primary-600 bg-primary-50 hover:bg-primary-100 hover:border-primary-300 transition-all"
+                        title="Gérer la Licence"
+                        class="inline-flex items-center justify-center p-2 rounded-lg text-primary-600 bg-primary-50 hover:bg-primary-100 hover:text-primary-700 transition-colors"
                     >
-                        <KeyRound class="w-3.5 h-3.5" />
-                        Gérer Licence
+                        <KeyRound class="w-4 h-4" />
                     </button>
                 </template>
             </DataTable>

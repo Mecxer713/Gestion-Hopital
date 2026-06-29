@@ -2,16 +2,28 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import DataTable from '@/Components/DataTable.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 
 const props = defineProps({
     factures: {
         type: Object,
         required: true,
+    },
+    filters: {
+        type: Object,
+        default: () => ({}),
     }
 });
 
-const search = ref('');
+const search = ref(props.filters.search || '');
+
+watch(search, (value) => {
+    router.get(route('factures.index'), { search: value }, {
+        preserveState: true,
+        preserveScroll: true,
+        replace: true,
+    });
+});
 
 const columns = [
     { key: 'num_facture', label: 'N° Facture' },
@@ -65,7 +77,7 @@ const deleteItem = (id) => {
                         <input 
                             v-model="search"
                             type="text" 
-                            class="focus:ring-primary-500 focus:border-primary-500 block w-full rounded-xl pl-10 sm:text-sm border-secondary-200" 
+                            class="focus:ring-primary-500 focus:border-primary-500 block w-full rounded-xl pl-10 py-2.5 sm:text-sm border-secondary-200" 
                             placeholder="Rechercher une facture..."
                         >
                     </div>
@@ -114,14 +126,16 @@ const deleteItem = (id) => {
                 </template>
 
                 <template #actions="{ item }">
-                    <Link :href="route('factures.show', item.id)" class="text-indigo-600 hover:text-indigo-900 inline-flex items-center mr-2" title="Imprimer le Reçu">
-                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                    <Link :href="route('factures.show', item.id)" class="inline-flex items-center justify-center p-2 rounded-lg text-indigo-600 bg-indigo-50 hover:bg-indigo-100 hover:text-indigo-700 transition-colors" title="Détails de la Facture">
+                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                         </svg>
                     </Link>
-                    <a :href="route('factures.pdf', item.id)" class="text-emerald-600 hover:text-emerald-900 inline-flex items-center" title="Télécharger PDF" target="_blank">
-                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <a :href="route('factures.pdf', item.id)" class="inline-flex items-center justify-center p-2 rounded-lg text-emerald-600 bg-emerald-50 hover:bg-emerald-100 hover:text-emerald-700 transition-colors" title="Télécharger PDF" target="_blank">
+                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14v-8m0 8l-4-4m4 4l4-4" />
                         </svg>
                     </a>
                 </template>

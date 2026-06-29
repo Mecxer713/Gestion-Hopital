@@ -1,76 +1,181 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-import DataTable from '@/Components/DataTable.vue';
-import { Head, Link, router } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { Head, router } from '@inertiajs/vue3';
+import { ref, watch, onMounted } from 'vue';
+import axios from 'axios';
+import dayjs from 'dayjs';
+
+import CalendarToolbar from '@/Components/Calendar/CalendarToolbar.vue';
+import CalendarView from '@/Components/Calendar/CalendarView.vue';
+import EventModal from '@/Components/Calendar/EventModal.vue';
 
 const props = defineProps({
-    rendezvous: Object,
+    events: Array,
+    medecins: Array,
+    patients: Array,
+    statuts: Array,
+    filters: Object,
 });
 
-const search = ref('');
+// State
+const currentDate = ref(dayjs().format('YYYY-MM-DD'));
+const viewMode = ref('month');
+const currentEvents = ref(props.events);
+const filters = ref({
+    medecin_id: props.filters?.medecin_id || '',
+    statut: props.filters?.statut || '',
+});
 
-const columns = [
-    { key: 'date_heure', label: 'Date et Heure' },
-    { key: 'patient.nom_patient', label: 'Patient' },
-    { key: 'medecin.name', label: 'Médecin' },
-    { key: 'motif', label: 'Motif' },
-    { key: 'statut', label: 'Statut' },
-];
+// Modal state
+const modalOpen = ref(false);
+const selectedEvent = ref(null);
+const initialDateForCreate = ref(null);
 
-const deleteItem = (id) => {
-    if (confirm('Voulez-vous annuler ce rendez-vous ?')) {
-        router.delete(route('rendezvous.destroy', id));
+// Fetch events from server via AJAX when date or filters change
+const fetchEvents = async () => {
+    let start, end;
+    const d = dayjs(currentDate.value);
+    
+    if (viewMode.value === 'month') {
+        start = d.startOf('month').startOf('isoWeek').format('YYYY-MM-DD');
+        end = d.endOf('month').endOf('isoWeek').format('YYYY-MM-DD');
+    } else if (viewMode.value === 'week') {
+        start = d.startOf('isoWeek').format('YYYY-MM-DD');
+        end = d.endOf('isoWeek').format('YYYY-MM-DD');
+    } else if (viewMode.value === 'day') {
+        start = d.format('YYYY-MM-DD');
+        end = d.format('YYYY-MM-DD');
+    } else {
+        // Planning (default to current month)
+        start = d.startOf('month').format('YYYY-MM-DD');
+        end = d.endOf('month').format('YYYY-MM-DD');
+    }
+
+    try {
+        const res = await axios.get(route('rendezvous.events'), {
+            params: {
+                start,
+                end,
+                medecin_id: filters.value.medecin_id,
+                statut: filters.value.statut,
+            }
+        });
+        currentEvents.value = res.data;
+    } catch (e) {
+        console.error('Error fetching events:', e);
     }
 };
+
+// Watchers for refetching
+watch([currentDate, viewMode, filters], () => {
+    fetchEvents();
+}, { deep: true });
+
+// Toolbar Actions
+const goPrev = () => {
+    const d = dayjs(currentDate.value);
+    if (viewMode.value === 'month') currentDate.value = d.subtract(1, 'month').format('YYYY-MM-DD');
+    else if (viewMode.value === 'week') currentDate.value = d.subtract(1, 'week').format('YYYY-MM-DD');
+    else currentDate.value = d.subtract(1, 'day').format('YYYY-MM-DD');
+};
+
+const goNext = () => {
+    const d = dayjs(currentDate.value);
+    if (viewMode.value === 'month') currentDate.value = d.add(1, 'month').format('YYYY-MM-DD');
+    else if (viewMode.value === 'week') currentDate.value = d.add(1, 'week').format('YYYY-MM-DD');
+    else currentDate.value = d.add(1, 'day').format('YYYY-MM-DD');
+};
+
+const goToday = () => {
+    currentDate.value = dayjs().format('YYYY-MM-DD');
+};
+
+// Calendar Interactions
+const handleEventClick = (event) => {
+    selectedEvent.value = event;
+    initialDateForCreate.value = null;
+    modalOpen.value = true;
+};
+
+const handleDateClick = (dateStr) => {
+    selectedEvent.value = null;
+    initialDateForCreate.value = dateStr;
+    modalOpen.value = true;
+};
+
+const handleEventDrop = async ({ eventId, newDate }) => {
+    // Optimistic UI update
+    const event = currentEvents.value.find(e => e.id == eventId);
+    if (event) {
+        const duration = dayjs(event.end).diff(dayjs(event.start));
+        event.start = newDate;
+        event.end = dayjs(newDate).add(duration, 'millisecond').format('YYYY-MM-DDTHH:mm');
+    }
+
+    // Server request
+    try {
+        await axios.patch(route('rendezvous.move', eventId), {
+            date_heure: newDate,
+        });
+        fetchEvents();
+    } catch (e) {
+        console.error('Error moving event:', e);
+        fetchEvents(); // revert on error
+    }
+};
+
+const refreshData = () => {
+    fetchEvents();
+};
+
 </script>
 
 <template>
     <Head title="Agenda" />
 
     <AuthenticatedLayout>
-        <template #header>
-            <div class="flex items-center justify-between">
-                <h2 class="font-bold text-2xl text-secondary-900 tracking-tight">Agenda (Rendez-vous)</h2>
-                <Link :href="route('rendezvous.create')" class="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-xl text-white bg-primary-600 hover:bg-primary-700">
-                    Nouveau Rendez-vous
-                </Link>
+        <!-- The calendar wants to take full height, so we use a flex container -->
+        <div class="h-[calc(100vh-64px)] flex flex-col p-4 md:p-6 bg-secondary-50/50">
+            
+            <div class="flex-1 bg-white rounded-2xl shadow-sm border border-secondary-200 overflow-hidden flex flex-col">
+                <!-- Toolbar -->
+                <CalendarToolbar
+                    :currentDate="currentDate"
+                    :viewMode="viewMode"
+                    :medecins="medecins"
+                    :statuts="statuts"
+                    :filters="filters"
+                    @update:viewMode="viewMode = $event"
+                    @update:filters="filters = $event"
+                    @prev="goPrev"
+                    @next="goNext"
+                    @today="goToday"
+                />
+
+                <!-- Calendar Content -->
+                <CalendarView
+                    :currentDate="currentDate"
+                    :viewMode="viewMode"
+                    :events="currentEvents"
+                    @event-click="handleEventClick"
+                    @date-click="handleDateClick"
+                    @event-drop="handleEventDrop"
+                />
             </div>
-        </template>
 
-        <div class="max-w-7xl mx-auto py-10 sm:px-6 lg:px-8">
-            <DataTable 
-                :columns="columns" 
-                :data="rendezvous"
-                deleteRoute="rendezvous.destroy"
-                @delete="deleteItem"
-            >
-                <template #col-date_heure="{ item }">
-                    <span class="font-bold text-secondary-900">
-                        {{ new Date(item.date_heure).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' }) }}
-                    </span>
-                </template>
+            <!-- Event Modal -->
+            <EventModal
+                :show="modalOpen"
+                :event="selectedEvent"
+                :initialDate="initialDateForCreate"
+                :patients="patients"
+                :medecins="medecins"
+                :statuts="statuts"
+                @close="modalOpen = false"
+                @saved="refreshData"
+                @deleted="refreshData"
+            />
 
-                <template #col-patient.nom_patient="{ item }">
-                    {{ item.patient ? item.patient.nom_patient : 'N/A' }}
-                </template>
-
-                <template #col-medecin.name="{ item }">
-                    Dr. {{ item.medecin ? item.medecin.name : 'N/A' }}
-                </template>
-                
-                <template #col-statut="{ item }">
-                    <span v-if="item.statut === 'Planifié'" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 border border-blue-200">
-                        {{ item.statut }}
-                    </span>
-                    <span v-else-if="item.statut === 'Terminé'" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800 border border-emerald-200">
-                        {{ item.statut }}
-                    </span>
-                    <span v-else class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-rose-100 text-rose-800 border border-rose-200">
-                        {{ item.statut }}
-                    </span>
-                </template>
-            </DataTable>
         </div>
     </AuthenticatedLayout>
 </template>

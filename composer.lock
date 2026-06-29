@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "f3a30bd2569c7c4dbb7cdce749044dd8",
+    "content-hash": "5c79cc4a51abd2a3be022509ec8e3273",
     "packages": [
         {
             "name": "barryvdh/laravel-dompdf",
@@ -1363,6 +1363,49 @@
             "time": "2026-04-10T14:36:44+00:00"
         },
         {
+            "name": "kongofiscal/kongoconnect-php",
+            "version": "v1.0.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/Mecxer713/kongoconnect-php-sdk.git",
+                "reference": "040dde67eb21bd7494807a072a9b1cd7e03a1548"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/Mecxer713/kongoconnect-php-sdk/zipball/040dde67eb21bd7494807a072a9b1cd7e03a1548",
+                "reference": "040dde67eb21bd7494807a072a9b1cd7e03a1548",
+                "shasum": ""
+            },
+            "require": {
+                "ext-curl": "*",
+                "ext-json": "*",
+                "ext-openssl": "*",
+                "php": ">=8.0"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "KongoConnect\\Sdk\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "KongoConnect",
+                    "email": "mecxer@gmail.com"
+                }
+            ],
+            "description": "Official PHP SDK for KongoConnect Platform",
+            "support": {
+                "issues": "https://github.com/Mecxer713/kongoconnect-php-sdk/issues",
+                "source": "https://github.com/Mecxer713/kongoconnect-php-sdk/tree/v1.0.0"
+            },
+            "time": "2026-06-29T11:43:15+00:00"
+        },
+        {
             "name": "laravel/framework",
             "version": "v13.17.0",
             "source": {
@@ -2463,6 +2506,78 @@
                 "source": "https://github.com/Masterminds/html5-php/tree/2.10.1"
             },
             "time": "2026-06-23T18:43:15+00:00"
+        },
+        {
+            "name": "mecxer713/gopay-php",
+            "version": "v1.5.1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/Mecxer713/gopay-package.git",
+                "reference": "954fab96b3244268c96e65e198a2c99126a750b8"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/Mecxer713/gopay-package/zipball/954fab96b3244268c96e65e198a2c99126a750b8",
+                "reference": "954fab96b3244268c96e65e198a2c99126a750b8",
+                "shasum": ""
+            },
+            "require": {
+                "guzzlehttp/guzzle": "^7.2",
+                "php": "^8.0"
+            },
+            "require-dev": {
+                "illuminate/support": "^9.0|^10.0|^11.0",
+                "laravel/pint": "^1.29",
+                "pestphp/pest": "^4.7",
+                "phpstan/phpstan": "^2.2",
+                "symfony/config": "^5.4|^6.0|^7.0",
+                "symfony/dependency-injection": "^5.4|^6.0|^7.0",
+                "symfony/http-kernel": "^5.4|^6.0|^7.0"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "aliases": {
+                        "GoPay": "Mecxer713\\GoPay\\Facades\\GoPay"
+                    },
+                    "providers": [
+                        "Mecxer713\\GoPay\\GoPayServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Mecxer713\\GoPay\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Mecxer713",
+                    "email": "mecxer@gmail.com",
+                    "role": "Developer"
+                }
+            ],
+            "description": "Un package PHP universel (Laravel & Symfony) pour intégrer l'API GoPAY",
+            "homepage": "https://gopay.gooomart.com",
+            "keywords": [
+                "api",
+                "fintech",
+                "gopay",
+                "laravel",
+                "mobile-money",
+                "payment",
+                "payout",
+                "symfony"
+            ],
+            "support": {
+                "issues": "https://github.com/Mecxer713/gopay-php/issues",
+                "source": "https://github.com/Mecxer713/gopay-php"
+            },
+            "time": "2026-06-29T13:50:17+00:00"
         },
         {
             "name": "monolog/monolog",
