@@ -6,6 +6,7 @@ use Illuminate\Database\Seeder;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\Models\Permission;
 use App\Models\User;
+use App\Models\Proprietaite;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
 
@@ -196,10 +197,52 @@ class RolesAndPermissionsSeeder extends Seeder
             'generate_statistics',
         ]);
 
-        // --- Rôle: Admin (Super Admin) ---
+        // --- Rôle: Super Admin (Platform) ---
+        $superAdmin = Role::firstOrCreate(['name' => 'SuperAdmin', 'guard_name' => 'web']);
+        // SuperAdmin a toutes les permissions
+        $superAdmin->syncPermissions($allPermissions);
+
+        // --- Rôle: Admin (Hôpital) ---
         $admin = Role::firstOrCreate(['name' => 'Admin', 'guard_name' => 'web']);
-        // L'admin a toutes les permissions
+        // L'admin d'hôpital a toutes les permissions
         $admin->syncPermissions($allPermissions);
+
+        // ============================================
+        // 3. CRÉATION D'UN PROPRIETAITE PAR DÉFAUT
+        // ============================================
+        $defaultProprietaite = Proprietaite::firstOrCreate(
+            ['nom_firme' => 'Hôpital Général'],
+            [
+                'dateCreation' => now(),
+                'adresse' => '123 Avenue de la Santé',
+                'telephone' => '0000000000',
+                'logo' => 'default.png',
+                'license_key' => \Illuminate\Support\Str::uuid(),
+                'license_status' => 'active',
+                'license_expires_at' => now()->addYear(),
+            ]
+        );
+
+        // ============================================
+        // 4. CRÉATION D'UN SUPER ADMIN ET D'UN ADMIN PAR DÉFAUT
+        // ============================================
+        
+        // Vérifier si le superadmin existe déjà
+        $superAdminUser = User::where('email', 'superadmin@example.com')->first();
+        
+        if (!$superAdminUser) {
+            $superAdminUser = User::create([
+                'name' => 'Super Administrateur',
+                'email' => 'superadmin@example.com',
+                'password' => Hash::make('password'),
+                'email_verified_at' => now(),
+                'proprietaite_id' => null, // SuperAdmin n'appartient à aucun hôpital
+            ]);
+        }
+        
+        if (!$superAdminUser->hasRole('SuperAdmin')) {
+            $superAdminUser->assignRole('SuperAdmin');
+        }
 
         // ============================================
         // 3. CRÉATION D'UN ADMIN PAR DÉFAUT
@@ -214,6 +257,7 @@ class RolesAndPermissionsSeeder extends Seeder
                 'email' => 'admin@example.com',
                 'password' => Hash::make('password'),
                 'email_verified_at' => now(),
+                'proprietaite_id' => $defaultProprietaite->id,
             ]);
         }
         
@@ -235,6 +279,7 @@ class RolesAndPermissionsSeeder extends Seeder
                     'email' => 'medecin@example.com',
                     'password' => Hash::make('password'),
                     'email_verified_at' => now(),
+                    'proprietaite_id' => $defaultProprietaite->id,
                 ]);
             }
             if (!$medecinUser->hasRole('Médecin')) {
@@ -249,6 +294,7 @@ class RolesAndPermissionsSeeder extends Seeder
                     'email' => 'receptionniste@example.com',
                     'password' => Hash::make('password'),
                     'email_verified_at' => now(),
+                    'proprietaite_id' => $defaultProprietaite->id,
                 ]);
             }
             if (!$receptionnisteUser->hasRole('Réceptionniste')) {
@@ -263,6 +309,7 @@ class RolesAndPermissionsSeeder extends Seeder
                     'email' => 'infirmier@example.com',
                     'password' => Hash::make('password'),
                     'email_verified_at' => now(),
+                    'proprietaite_id' => $defaultProprietaite->id,
                 ]);
             }
             if (!$infirmierUser->hasRole('Infirmier')) {
@@ -282,6 +329,7 @@ class RolesAndPermissionsSeeder extends Seeder
             $this->command->table(
                 ['Email', 'Mot de passe', 'Rôle'],
                 [
+                    ['superadmin@example.com', 'password', 'SuperAdmin'],
                     ['admin@example.com', 'password', 'Admin'],
                     ['medecin@example.com', 'password', 'Médecin'],
                     ['receptionniste@example.com', 'password', 'Réceptionniste'],

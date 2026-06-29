@@ -3,7 +3,8 @@ import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
-import { Link, useForm, usePage } from '@inertiajs/vue3';
+import { Link, useForm, usePage, router } from '@inertiajs/vue3';
+import { ref } from 'vue';
 
 defineProps({
     mustVerifyEmail: {
@@ -15,11 +16,43 @@ defineProps({
 });
 
 const user = usePage().props.auth.user;
+const avatarInput = ref(null);
 
 const form = useForm({
     name: user.name,
     email: user.email,
+    avatar: null,
 });
+
+const previewAvatar = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+        form.avatar = file;
+        // The image preview will update after the form submits.
+        // For an instant preview, we could use a FileReader, but submitting is fine.
+        form.post(route('profile.update'), {
+            preserveScroll: true,
+            onSuccess: () => {
+                form.avatar = null;
+                if (avatarInput.value) avatarInput.value.value = '';
+            },
+        });
+    }
+};
+
+const removeAvatar = () => {
+    router.delete(route('profile.avatar.destroy'), {
+        preserveScroll: true,
+    });
+};
+
+const submitForm = () => {
+    // We only post the name (email is readonly).
+    // Avatar is handled via post when file is selected.
+    form.post(route('profile.update'), {
+        preserveScroll: true,
+    });
+};
 </script>
 
 <template>
@@ -35,9 +68,56 @@ const form = useForm({
         </header>
 
         <form
-            @submit.prevent="form.patch(route('profile.update'))"
+            @submit.prevent="submitForm"
             class="mt-6 space-y-6"
         >
+            <div>
+                <InputLabel for="avatar" value="Photo de profil" />
+
+                <div class="mt-2 flex items-center gap-x-3">
+                    <img 
+                        v-if="user.avatar_url" 
+                        :src="user.avatar_url" 
+                        class="h-16 w-16 rounded-full object-cover shadow-sm ring-1 ring-secondary-200" 
+                        alt="Avatar"
+                    >
+                    <div v-else class="flex h-16 w-16 items-center justify-center rounded-full bg-primary-100 text-primary-600 shadow-sm ring-1 ring-secondary-200">
+                        <svg class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                        </svg>
+                    </div>
+
+                    <div class="flex flex-col gap-2">
+                        <input
+                            type="file"
+                            id="avatar"
+                            ref="avatarInput"
+                            class="hidden"
+                            accept="image/*"
+                            @change="previewAvatar"
+                        >
+                        <div class="flex gap-2">
+                            <button
+                                type="button"
+                                @click="$refs.avatarInput.click()"
+                                class="rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-secondary-900 shadow-sm ring-1 ring-inset ring-secondary-300 hover:bg-secondary-50"
+                            >
+                                Changer
+                            </button>
+                            <button
+                                v-if="user.avatar_url"
+                                type="button"
+                                @click="removeAvatar"
+                                class="rounded-lg bg-red-50 px-3 py-1.5 text-sm font-semibold text-red-600 shadow-sm ring-1 ring-inset ring-red-200 hover:bg-red-100"
+                            >
+                                Supprimer
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <InputError class="mt-2" :message="form.errors.avatar" />
+            </div>
+
             <div>
                 <InputLabel for="name" value="Name" />
 
@@ -60,13 +140,13 @@ const form = useForm({
                 <TextInput
                     id="email"
                     type="email"
-                    class="mt-1 block w-full"
+                    class="mt-1 block w-full bg-secondary-50 text-secondary-500 cursor-not-allowed"
                     v-model="form.email"
                     required
+                    readonly
                     autocomplete="username"
                 />
-
-                <InputError class="mt-2" :message="form.errors.email" />
+                <p class="mt-1 text-xs text-secondary-500">L'adresse e-mail ne peut pas être modifiée.</p>
             </div>
 
             <div v-if="mustVerifyEmail && user.email_verified_at === null">

@@ -12,7 +12,8 @@ import {
     CreditCard, 
     UserCog, 
     Truck,
-    ChevronDown
+    ChevronDown,
+    KeyRound
 } from 'lucide-vue-next';
 
 const page = usePage();
@@ -22,6 +23,7 @@ const isMedecin = computed(() => userRoles.value.includes('Médecin'));
 const isInfirmier = computed(() => userRoles.value.includes('Infirmier'));
 const isReceptionniste = computed(() => userRoles.value.includes('Réceptionniste'));
 const isComptable = computed(() => userRoles.value.includes('Comptable'));
+const isSuperAdmin = computed(() => userRoles.value.includes('SuperAdmin'));
 
 const isExpanded = ref(true);
 const isHovered = ref(false);
@@ -31,26 +33,26 @@ const navItems = computed(() => {
         { name: 'Tableau de bord', route: 'dashboard', icon: LayoutDashboard },
     ];
 
-    if (isAdmin.value || isMedecin.value || isInfirmier.value || isReceptionniste.value || isComptable.value) {
+    if (isSuperAdmin.value || isAdmin.value || isMedecin.value || isInfirmier.value || isReceptionniste.value || isComptable.value) {
         items.push({ name: 'Patients', route: 'patients.index', icon: Users });
     }
 
-    if (isAdmin.value || isMedecin.value || isInfirmier.value) {
+    if (isSuperAdmin.value || isAdmin.value || isMedecin.value || isInfirmier.value) {
         items.push({ name: 'Consultations', route: 'consultations.index', icon: Calendar });
         items.push({ name: 'Fiches Médicales', route: 'fiches.index', icon: FileText });
         items.push({ name: 'Ordonnances', route: 'ordonnances.index', icon: Pill });
     }
 
-    if (isAdmin.value || isMedecin.value || isInfirmier.value || isReceptionniste.value) {
+    if (isSuperAdmin.value || isAdmin.value || isMedecin.value || isInfirmier.value || isReceptionniste.value) {
         items.push({ name: 'Chambres', route: 'chambres.index', icon: BedDouble });
         items.push({ name: 'Hospitalisations', route: 'hebergements.index', icon: BedDouble });
     }
 
-    if (isAdmin.value || isComptable.value || isReceptionniste.value) {
+    if (isSuperAdmin.value || isAdmin.value || isComptable.value || isReceptionniste.value) {
         items.push({ name: 'Caisse / Factures', route: 'factures.index', icon: CreditCard });
     }
 
-    if (isAdmin.value) {
+    if (isSuperAdmin.value || isAdmin.value) {
         items.push({ name: 'Agents', route: 'agents.index', icon: UserCog });
         items.push({ name: 'Produits / Pharmacie', route: 'produits.index', icon: Pill });
         items.push({ name: 'Fournisseurs', route: 'fournisseurs.index', icon: Truck });
@@ -124,49 +126,77 @@ const navItems = computed(() => {
                         route().current(item.route) ? 'text-primary-600' : 'text-secondary-400 group-hover:text-secondary-600'
                     ]"
                   />
-                  </Link>
-                
-                <Link
-                    v-if="$page.props.auth.roles.includes('Admin') || $page.props.auth.roles.includes('Médecin') || $page.props.auth.roles.includes('Réceptionniste')"
-                    :href="route('rendezvous.index')"
-                    class="flex items-center group rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200"
-                    :class="route().current('rendezvous.*') ? 'bg-primary-50 text-primary-700' : 'text-secondary-600 hover:bg-secondary-50 hover:text-secondary-900'"
-                >
-                    <svg class="mr-3 h-5 w-5 flex-shrink-0 transition-colors duration-200" :class="route().current('rendezvous.*') ? 'text-primary-600' : 'text-secondary-400 group-hover:text-secondary-500'" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                    </svg>
-                    Agenda
-                </Link>
-
-                <div v-if="$page.props.auth.roles.some(r => ['Admin'].includes(r))" class="pt-4 pb-1">
-                  <span
-                    v-if="isExpanded || isHovered"
-                    class="truncate"
-                  >
-                    Système
-                  </span>
-                  <div v-else class="h-px bg-secondary-200 mx-4"></div>
-                </div>
-
-                <Link
-                    v-if="$page.props.auth.roles.includes('Admin')"
-                    :href="route('audit-logs.index')"
-                    class="flex items-center group rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200"
-                    :class="route().current('audit-logs.*') ? 'bg-primary-50 text-primary-700' : 'text-secondary-600 hover:bg-secondary-50 hover:text-secondary-900'"
-                >
-                    <svg class="mr-3 h-5 w-5 flex-shrink-0 transition-colors duration-200" :class="route().current('audit-logs.*') ? 'text-primary-600' : 'text-secondary-400 group-hover:text-secondary-500'" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                    </svg>
-                    Audit
-                </Link>
-
-                <div v-if="$page.props.auth.roles.some(r => ['Admin', 'Médecin', 'Infirmier'].includes(r))" class="pt-4 pb-1">
                   <span
                     v-if="isExpanded || isHovered"
                     class="truncate"
                   >
                     {{ item.name }}
                   </span>
+                </Link>
+              </li>
+
+              <!-- Agenda (Static Link) -->
+              <li>
+                <Link
+                    v-if="userRoles.includes('SuperAdmin') || userRoles.includes('Admin') || userRoles.includes('Médecin') || userRoles.includes('Réceptionniste')"
+                    :href="route('rendezvous.index')"
+                    class="flex items-center group rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200"
+                    :class="route().current('rendezvous.*') ? 'bg-primary-50 text-primary-700' : 'text-secondary-600 hover:bg-secondary-50 hover:text-secondary-900'"
+                >
+                    <svg class="mr-3 w-5 h-5 flex-shrink-0 transition-colors duration-200" :class="route().current('rendezvous.*') ? 'text-primary-600' : 'text-secondary-400 group-hover:text-secondary-500'" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                    <span v-if="isExpanded || isHovered" class="truncate">Agenda</span>
+                </Link>
+              </li>
+
+              <!-- Section Système -->
+              <li v-if="userRoles.some(r => ['SuperAdmin', 'Admin'].includes(r))" class="pt-4 pb-1">
+                <span v-if="isExpanded || isHovered" class="text-xs uppercase flex leading-[20px] text-secondary-400 font-semibold px-3">
+                  Système
+                </span>
+                <div v-else class="h-px bg-secondary-200 mx-4"></div>
+              </li>
+
+              <!-- Hôpitaux (Tenants) -->
+              <li v-if="userRoles.includes('SuperAdmin')">
+                <Link
+                    :href="route('platform.hospitals.index')"
+                    class="flex items-center group rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200"
+                    :class="route().current('platform.hospitals.*') ? 'bg-primary-50 text-primary-700' : 'text-secondary-600 hover:bg-secondary-50 hover:text-secondary-900'"
+                >
+                    <svg class="mr-3 w-5 h-5 flex-shrink-0 transition-colors duration-200" :class="route().current('platform.hospitals.*') ? 'text-primary-600' : 'text-secondary-400 group-hover:text-secondary-500'" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                    </svg>
+                    <span v-if="isExpanded || isHovered" class="truncate">Hôpitaux (Tenants)</span>
+                </Link>
+              </li>
+
+              <!-- Subscription/License -->
+              <li>
+                <Link
+                    :href="route('license.index')"
+                    class="flex items-center group rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200"
+                    :class="route().current('license.*') ? 'bg-primary-50 text-primary-700' : 'text-secondary-600 hover:bg-secondary-50 hover:text-secondary-900'"
+                >
+                  <KeyRound class="mr-3 h-5 w-5 flex-shrink-0" :class="route().current('license.*') ? 'text-primary-600' : 'text-secondary-400 group-hover:text-secondary-600'" />
+                  <span v-show="isExpanded" class="truncate transition-opacity duration-300" :class="{'opacity-0 hidden': !isExpanded, 'opacity-100': isExpanded}">
+                    Abonnement & Licence
+                  </span>
+                </Link>
+              </li>
+
+              <!-- Audit -->
+              <li v-if="userRoles.includes('SuperAdmin') || userRoles.includes('Admin')">
+                <Link
+                    :href="route('audit-logs.index')"
+                    class="flex items-center group rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200"
+                    :class="route().current('audit-logs.*') ? 'bg-primary-50 text-primary-700' : 'text-secondary-600 hover:bg-secondary-50 hover:text-secondary-900'"
+                >
+                    <svg class="mr-3 w-5 h-5 flex-shrink-0 transition-colors duration-200" :class="route().current('audit-logs.*') ? 'text-primary-600' : 'text-secondary-400 group-hover:text-secondary-500'" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                    <span v-if="isExpanded || isHovered" class="truncate">Audit</span>
                 </Link>
               </li>
             </ul>

@@ -38,7 +38,7 @@ class AgentController extends Controller
             'name' => $agent->noms,
             'email' => $email,
             'password' => bcrypt('password'), // Mot de passe par défaut
-            'company_id' => $agent->company_id,
+            'proprietaite_id' => $agent->proprietaite_id,
         ]);
 
         // Assigner un rôle en fonction de la qualification/catégorie si possible

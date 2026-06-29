@@ -3,13 +3,15 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use App\Models\Traits\BelongsToCompany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use App\Models\Traits\BelongsToProprietaite;
 use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\Activitylog\LogOptions;
 
 class Facture extends Model
 {
-    use BelongsToCompany, LogsActivity;
+    use SoftDeletes;
+    use BelongsToProprietaite, LogsActivity;
 
     public function getActivitylogOptions(): LogOptions
     {

@@ -3,11 +3,13 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use App\Models\Traits\BelongsToCompany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use App\Models\Traits\BelongsToProprietaite;
 
 class Chambre extends Model
 {
-    use BelongsToCompany;
+    use SoftDeletes;
+    use BelongsToProprietaite;
 
     protected $guarded = [];
 

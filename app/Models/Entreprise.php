@@ -3,11 +3,11 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use App\Models\Traits\BelongsToCompany;
+use App\Models\Traits\BelongsToProprietaite;
 
 class Entreprise extends Model
 {
-    use BelongsToCompany;
+    use BelongsToProprietaite;
 
     protected $guarded = [];
 
