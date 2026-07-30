@@ -1,7 +1,7 @@
 <script setup>
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue';
-import { Search, Menu, LogOut, User, ChevronRight, Home, X, Moon, Sun, Globe } from 'lucide-vue-next';
+import { Search, Menu, LogOut, User, ChevronRight, Home, X, Moon, Sun, Globe, Building, Building2 } from 'lucide-vue-next';
 import NotificationCenter from '@/Components/NotificationCenter.vue';
 import { useI18n } from 'vue-i18n';
 
@@ -16,8 +16,22 @@ const searchQuery = ref('');
 const dropdownRef = ref(null);
 const langDropdownRef = ref(null);
 const langDropdownOpen = ref(false);
+const tenantDropdownRef = ref(null);
+const tenantDropdownOpen = ref(false);
 
-const { locale } = useI18n();
+const currentHospitalName = computed(() => {
+    const selectedId = page.props.auth.tenant?.selected_id;
+    if (!selectedId) return t('tenant.global_context');
+    const hospital = page.props.auth.tenant?.hospitals?.find(h => h.id === selectedId);
+    return hospital ? hospital.nom_firme : 'Inconnu';
+});
+
+const switchTenant = (id) => {
+    tenantDropdownOpen.value = false;
+    router.post(route('platform.tenant.switch'), { hospital_id: id }, { preserveScroll: true });
+};
+
+const { locale, t } = useI18n({ useScope: 'global' });
 
 const setLocale = (lang) => {
     locale.value = lang;
@@ -48,38 +62,34 @@ const toggleDarkMode = () => {
 
 // ---- Breadcrumb ----
 const routeLabels = {
-    'dashboard': 'Tableau de bord',
-    'patients.index': 'Patients',
-    'patients.create': 'Nouveau patient',
-    'patients.edit': 'Modifier patient',
-    'consultations.index': 'Consultations',
-    'consultations.create': 'Nouvelle consultation',
-    'fiches.index': 'Fiches Médicales',
-    'ordonnances.index': 'Ordonnances',
-    'chambres.index': 'Chambres',
-    'hebergements.index': 'Hospitalisations',
-    'factures.index': 'Caisse / Factures',
-    'agents.index': 'Agents',
-    'produits.index': 'Produits / Pharmacie',
-    'fournisseurs.index': 'Fournisseurs',
-    'commandes.index': 'Commandes',
-    'receptions.index': 'Réceptions',
-    'rendezvous.index': 'Agenda',
-    'platform.hospitals.index': 'Hôpitaux (Tenants)',
-    'platform.users.index': 'Gestion des Utilisateurs',
-    'license.index': 'Licence & Abonnement',
-    'audit-logs.index': 'Audit',
-    'profile.edit': 'Mon Profil',
+    'dashboard': 'nav.items.dashboard',
+    'patients.index': 'nav.items.patients',
+    'consultations.index': 'nav.items.consultations',
+    'fiches.index': 'nav.items.medical_files',
+    'ordonnances.index': 'nav.items.prescriptions',
+    'chambres.index': 'nav.items.rooms',
+    'hebergements.index': 'nav.items.hospitalizations',
+    'factures.index': 'nav.items.billing',
+    'agents.index': 'nav.items.staff',
+    'produits.index': 'nav.items.pharmacy',
+    'fournisseurs.index': 'nav.items.suppliers',
+    'commandes.index': 'nav.items.purchases',
+    'receptions.index': 'nav.items.receptions',
+    'rendezvous.index': 'nav.items.appointments',
+    'platform.hospitals.index': 'nav.items.hospitals',
+    'platform.users.index': 'nav.items.users',
+    'license.index': 'nav.items.subscription',
+    'audit-logs.index': 'nav.items.audit',
+    'profile.edit': 'header.profile',
 };
 
 const breadcrumbs = computed(() => {
-    const crumbs = [{ label: 'Accueil', route: 'dashboard', isHome: true }];
+    const crumbs = [{ label: t('nav.categories.general'), route: 'dashboard', isHome: true }];
     
-    // Find current route label from routeLabels
-    for (const [routeName, label] of Object.entries(routeLabels)) {
+    for (const [routeName, key] of Object.entries(routeLabels)) {
         try {
             if (route().current(routeName) && routeName !== 'dashboard') {
-                crumbs.push({ label, isHome: false });
+                crumbs.push({ label: t(key), isHome: false });
                 break;
             }
         } catch (e) { /* ignore */ }
@@ -106,6 +116,9 @@ const handleClickOutside = (event) => {
     }
     if (langDropdownRef.value && !langDropdownRef.value.contains(event.target)) {
         langDropdownOpen.value = false;
+    }
+    if (tenantDropdownRef.value && !tenantDropdownRef.value.contains(event.target)) {
+        tenantDropdownOpen.value = false;
     }
 };
 
@@ -155,7 +168,7 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', handleClickOutsi
               </div>
               <input
                   type="text"
-                  placeholder="Rechercher un patient, une consultation, une facture..."
+                  :placeholder="t('header.search_placeholder')"
                   class="block w-full pl-10 pr-3 py-2 border border-secondary-200 rounded-xl leading-5 bg-secondary-50 text-secondary-900 placeholder-secondary-400 focus:outline-none focus:bg-white focus:ring-2 focus:ring-primary-500 focus:border-primary-500 sm:text-sm transition-all shadow-sm"
               >
               <div class="absolute inset-y-0 right-0 pr-2 flex items-center pointer-events-none">
@@ -167,6 +180,62 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', handleClickOutsi
       <!-- Right: Notifications + User -->
       <div class="flex items-center gap-3">
 
+        <!-- Tenant Selector for SuperAdmin -->
+        <div v-if="page.props.auth.user?.is_super_admin" class="relative hidden sm:block" ref="tenantDropdownRef">
+            <button
+                @click="tenantDropdownOpen = !tenantDropdownOpen"
+                class="flex items-center gap-2 px-3 py-1.5 rounded-xl border border-secondary-200 bg-white hover:bg-secondary-50 transition-colors shadow-sm"
+                :title="t('tenant.select_context')"
+            >
+                <Building class="w-4 h-4 text-secondary-500" />
+                <span class="text-sm font-medium text-secondary-700 max-w-[150px] truncate">
+                    {{ currentHospitalName }}
+                </span>
+                <ChevronRight class="w-3.5 h-3.5 text-secondary-400 transition-transform duration-200" :class="tenantDropdownOpen ? 'rotate-90' : ''" />
+            </button>
+            
+            <Transition
+                enter-active-class="transition-all duration-200 ease-out"
+                enter-from-class="opacity-0 scale-95 translate-y-1"
+                enter-to-class="opacity-100 scale-100 translate-y-0"
+                leave-active-class="transition-all duration-150 ease-in"
+                leave-from-class="opacity-100 scale-100 translate-y-0"
+                leave-to-class="opacity-0 scale-95 translate-y-1"
+            >
+                <div
+                    v-if="tenantDropdownOpen"
+                    class="absolute right-0 mt-2 w-64 origin-top-right rounded-2xl border border-secondary-200 bg-white shadow-soft-lg overflow-hidden max-h-96 overflow-y-auto scrollbar-thin"
+                >
+                    <div class="px-4 py-2 border-b border-secondary-100 bg-secondary-50 flex justify-between items-center">
+                        <span class="text-xs font-bold text-secondary-500 uppercase tracking-wider">{{ t('tenant.select_context') }}</span>
+                        <button 
+                            v-if="page.props.auth.tenant?.selected_id"
+                            @click.stop="switchTenant(null)"
+                            class="text-xs text-danger-500 hover:text-danger-700 font-semibold"
+                        >
+                            {{ t('tenant.detach') }}
+                        </button>
+                    </div>
+                    <div class="py-1">
+                        <button
+                            v-for="hospital in page.props.auth.tenant?.hospitals || []"
+                            :key="hospital.id"
+                            @click="switchTenant(hospital.id)"
+                            class="flex w-full items-center gap-3 px-4 py-2 text-sm text-left transition-colors"
+                            :class="hospital.id === page.props.auth.tenant?.selected_id ? 'bg-primary-50 text-primary-700 font-semibold' : 'text-secondary-700 hover:bg-secondary-50'"
+                        >
+                            <Building2 class="w-4 h-4 flex-shrink-0" :class="hospital.id === page.props.auth.tenant?.selected_id ? 'text-primary-500' : 'text-secondary-400'" />
+                            <span class="truncate">{{ hospital.nom_firme }}</span>
+                        </button>
+                        
+                        <div v-if="!(page.props.auth.tenant?.hospitals?.length > 0)" class="px-4 py-3 text-sm text-secondary-500 text-center">
+                            {{ t('tenant.no_hospital_available') }}
+                        </div>
+                    </div>
+                </div>
+            </Transition>
+        </div>
+
         <!-- Notifications -->
         <NotificationCenter />
 
@@ -175,7 +244,7 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', handleClickOutsi
             <button
                 @click="langDropdownOpen = !langDropdownOpen"
                 class="p-2 rounded-xl text-secondary-500 hover:bg-secondary-50 transition-colors flex items-center gap-1"
-                title="Changer de langue"
+                :title="t('header.language')"
             >
                 <Globe class="w-5 h-5" />
                 <span class="text-xs font-semibold uppercase">{{ locale }}</span>
@@ -198,14 +267,14 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', handleClickOutsi
                             class="flex w-full items-center px-4 py-2 text-sm text-secondary-700 hover:bg-secondary-50 transition-colors"
                             :class="{'bg-primary-50 text-primary-700 font-semibold': locale === 'fr'}"
                         >
-                            Français
+                            {{ t('header.languages.fr') }}
                         </button>
                         <button
                             @click="setLocale('en')"
                             class="flex w-full items-center px-4 py-2 text-sm text-secondary-700 hover:bg-secondary-50 transition-colors"
                             :class="{'bg-primary-50 text-primary-700 font-semibold': locale === 'en'}"
                         >
-                            English
+                            {{ t('header.languages.en') }}
                         </button>
                     </div>
                 </div>
@@ -216,7 +285,7 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', handleClickOutsi
         <button
           @click="toggleDarkMode"
           class="p-2 rounded-xl text-secondary-500 hover:bg-secondary-50 transition-colors"
-          title="Basculer le thème"
+          :title="isDark ? t('header.light_mode') : t('header.dark_mode')"
         >
           <Sun v-if="isDark" class="w-5 h-5" />
           <Moon v-else class="w-5 h-5" />
@@ -270,7 +339,7 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', handleClickOutsi
                   class="flex items-center gap-3 px-4 py-2.5 text-sm text-secondary-700 hover:bg-secondary-50 hover:text-secondary-900 transition-colors"
                 >
                   <User class="w-4 h-4 text-secondary-400" />
-                  {{ t('profile') }}
+                  {{ t('header.profile') }}
                 </Link>
               </div>
 
@@ -283,7 +352,7 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', handleClickOutsi
                   class="flex w-full items-center gap-3 px-4 py-2.5 text-sm text-danger-600 hover:bg-danger-50 transition-colors"
                 >
                   <LogOut class="w-4 h-4" />
-                  {{ t('logout') }}
+                  {{ t('header.logout') }}
                 </Link>
               </div>
             </div>

@@ -32,6 +32,7 @@ class HandleInertiaRequests extends Middleware
                     'email'         => $user->email,
                     'avatar_url'    => $user->avatar_url,
                     'roles'         => $user->getRoleNames(),
+                    'is_super_admin'=> $user->hasRole('SuperAdmin'),
                     'proprietaite'  => $proprietaite ? [
                         'id'        => $proprietaite->id,
                         'nom_firme' => $proprietaite->nom_firme,
@@ -41,7 +42,21 @@ class HandleInertiaRequests extends Middleware
                         'adresse'   => $proprietaite->adresse,
                     ] : null,
                 ] : null,
+                'tenant' => [
+                    'selected_id' => session('selected_hospital_id'),
+                    'hospitals' => ($user && $user->hasRole('SuperAdmin')) 
+                        ? \App\Models\Proprietaite::select('id', 'nom_firme', 'logo')->get()->map(function($h) {
+                            return [
+                                'id' => $h->id,
+                                'nom_firme' => $h->nom_firme,
+                                'logo_url' => $h->logo_url,
+                            ];
+                        }) 
+                        : [],
+                ]
             ],
+
+            'show_tenant_modal' => $request->session()->get('show_tenant_modal', false),
 
             'licenseInfo' => $request->attributes->get('licenseInfo', [
                 'has_license'   => true,

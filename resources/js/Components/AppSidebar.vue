@@ -1,6 +1,6 @@
 <script setup>
 import { Link, usePage } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { computed, ref, inject } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { 
     LayoutDashboard, 
@@ -24,7 +24,7 @@ import {
 } from 'lucide-vue-next';
 
 const page = usePage();
-const { t } = useI18n();
+const { t, locale } = useI18n({ useScope: 'global' });
 const userRoles = computed(() => page.props.auth.user?.roles || []);
 const user = computed(() => page.props.auth.user);
 const isAdmin = computed(() => userRoles.value.includes('Admin'));
@@ -36,6 +36,21 @@ const isSuperAdmin = computed(() => userRoles.value.includes('SuperAdmin'));
 
 const isExpanded = ref(true);
 const isHovered = ref(false);
+
+const requestTenantSelection = inject('requestTenantSelection');
+
+const handleMenuClick = (e, item) => {
+    const routeName = item.route;
+    // Routes qui n'ont pas besoin de contexte hôpital
+    const exemptedRoutes = ['dashboard', 'settings', 'platform', 'license', 'audit-logs'];
+    
+    const requiresTenant = !exemptedRoutes.some(r => routeName.startsWith(r));
+
+    if (requiresTenant && isSuperAdmin.value && !page.props.auth.tenant?.selected_id) {
+        e.preventDefault();
+        requestTenantSelection(route(item.route));
+    }
+};
 
 const isVisible = computed(() => isExpanded.value || isHovered.value);
 
@@ -50,76 +65,77 @@ const showUsers = computed(() =>
 );
 
 const menuCategories = computed(() => {
+    const _lang = locale.value;
     const categories = [];
 
     // 1. Général
     categories.push({
-        name: t('general_category'),
+        name: t('nav.categories.general'),
         items: [
-            { name: t('dashboard'), route: 'dashboard', icon: LayoutDashboard, color: 'text-primary-500' }
+            { name: t('nav.items.dashboard'), route: 'dashboard', icon: LayoutDashboard, color: 'text-primary-500' }
         ]
     });
 
     // 2. Médical
     const medicalItems = [];
     if (isSuperAdmin.value || isAdmin.value || isMedecin.value || isInfirmier.value || isReceptionniste.value || isComptable.value) {
-        medicalItems.push({ name: t('patients'), route: 'patients.index', icon: Users, color: 'text-emerald-500' });
+        medicalItems.push({ name: t('nav.items.patients'), route: 'patients.index', icon: Users, color: 'text-emerald-500' });
     }
     if (isSuperAdmin.value || isAdmin.value || isMedecin.value || isInfirmier.value) {
-        medicalItems.push({ name: t('consultations'), route: 'consultations.index', icon: Calendar, color: 'text-blue-500' });
-        medicalItems.push({ name: t('medical_files'), route: 'fiches.index', icon: FileText, color: 'text-indigo-500' });
-        medicalItems.push({ name: t('prescriptions'), route: 'ordonnances.index', icon: Pill, color: 'text-violet-500' });
+        medicalItems.push({ name: t('nav.items.consultations'), route: 'consultations.index', icon: Calendar, color: 'text-blue-500' });
+        medicalItems.push({ name: t('nav.items.medical_files'), route: 'fiches.index', icon: FileText, color: 'text-indigo-500' });
+        medicalItems.push({ name: t('nav.items.prescriptions'), route: 'ordonnances.index', icon: Pill, color: 'text-violet-500' });
     }
     if (showAgenda.value) {
-        medicalItems.push({ name: t('appointments'), route: 'rendezvous.index', icon: Calendar, color: 'text-blue-500' });
+        medicalItems.push({ name: t('nav.items.appointments'), route: 'rendezvous.index', icon: Calendar, color: 'text-blue-500' });
     }
     if (medicalItems.length > 0) {
-        categories.push({ name: t('medical_category'), items: medicalItems });
+        categories.push({ name: t('nav.categories.medical'), items: medicalItems });
     }
 
     // 3. Hospitalisation
     const hospItems = [];
     if (isSuperAdmin.value || isAdmin.value || isMedecin.value || isInfirmier.value || isReceptionniste.value) {
-        hospItems.push({ name: t('rooms'), route: 'chambres.index', icon: BedDouble, color: 'text-cyan-500' });
-        hospItems.push({ name: t('hospitalizations'), route: 'hebergements.index', icon: BedDouble, color: 'text-teal-500' });
+        hospItems.push({ name: t('nav.items.rooms'), route: 'chambres.index', icon: BedDouble, color: 'text-cyan-500' });
+        hospItems.push({ name: t('nav.items.hospitalizations'), route: 'hebergements.index', icon: BedDouble, color: 'text-teal-500' });
     }
     if (hospItems.length > 0) {
-        categories.push({ name: t('hospitalization_category'), items: hospItems });
+        categories.push({ name: t('nav.categories.hospitalization'), items: hospItems });
     }
 
     // 4. Administration & Stocks
     const adminItems = [];
     if (isSuperAdmin.value || isAdmin.value || isComptable.value || isReceptionniste.value) {
-        adminItems.push({ name: t('billing'), route: 'factures.index', icon: CreditCard, color: 'text-amber-500' });
+        adminItems.push({ name: t('nav.items.billing'), route: 'factures.index', icon: CreditCard, color: 'text-amber-500' });
     }
     if (isSuperAdmin.value || isAdmin.value) {
-        adminItems.push({ name: t('staff'), route: 'agents.index', icon: UserCog, color: 'text-orange-500' });
-        adminItems.push({ name: t('pharmacy'), route: 'produits.index', icon: Pill, color: 'text-rose-500' });
-        adminItems.push({ name: t('suppliers'), route: 'fournisseurs.index', icon: Truck, color: 'text-secondary-500' });
-        adminItems.push({ name: t('purchases'), route: 'commandes.index', icon: ShoppingCart, color: 'text-secondary-500' });
-        adminItems.push({ name: t('receptions'), route: 'receptions.index', icon: ClipboardList, color: 'text-secondary-500' });
+        adminItems.push({ name: t('nav.items.staff'), route: 'agents.index', icon: UserCog, color: 'text-orange-500' });
+        adminItems.push({ name: t('nav.items.pharmacy'), route: 'produits.index', icon: Pill, color: 'text-rose-500' });
+        adminItems.push({ name: t('nav.items.suppliers'), route: 'fournisseurs.index', icon: Truck, color: 'text-secondary-500' });
+        adminItems.push({ name: t('nav.items.purchases'), route: 'commandes.index', icon: ShoppingCart, color: 'text-secondary-500' });
+        adminItems.push({ name: t('nav.items.receptions'), route: 'receptions.index', icon: ClipboardList, color: 'text-secondary-500' });
     }
     if (adminItems.length > 0) {
-        categories.push({ name: t('administration_category'), items: adminItems });
+        categories.push({ name: t('nav.categories.administration'), items: adminItems });
     }
 
     // 5. Système
     const systemItems = [];
     if (showSystem.value) {
-        systemItems.push({ name: t('settings'), route: 'settings.index', icon: Settings, color: 'text-primary-500' });
+        systemItems.push({ name: t('nav.items.settings'), route: 'settings.index', icon: Settings, color: 'text-primary-500' });
         if (isSuperAdmin.value) {
-            systemItems.push({ name: t('hospitals'), route: 'platform.hospitals.index', icon: Building2, color: 'text-primary-500' });
+            systemItems.push({ name: t('nav.items.hospitals'), route: 'platform.hospitals.index', icon: Building2, color: 'text-primary-500' });
         }
-        systemItems.push({ name: t('subscription'), route: 'license.index', icon: KeyRound, color: 'text-primary-500' });
+        systemItems.push({ name: t('nav.items.subscription'), route: 'license.index', icon: KeyRound, color: 'text-primary-500' });
         if (showUsers.value) {
-            systemItems.push({ name: t('users'), route: 'platform.users.index', icon: UserCheck, color: 'text-primary-500' });
+            systemItems.push({ name: t('nav.items.users'), route: 'platform.users.index', icon: UserCheck, color: 'text-primary-500' });
         }
         if (isSuperAdmin.value || isAdmin.value) {
-            systemItems.push({ name: t('audit'), route: 'audit-logs.index', icon: ShieldCheck, color: 'text-primary-500' });
+            systemItems.push({ name: t('nav.items.audit'), route: 'audit-logs.index', icon: ShieldCheck, color: 'text-primary-500' });
         }
     }
     if (systemItems.length > 0) {
-        categories.push({ name: t('system'), items: systemItems });
+        categories.push({ name: t('nav.categories.system'), items: systemItems });
     }
 
     return categories;
@@ -204,6 +220,7 @@ const menuCategories = computed(() => {
           <li v-for="item in category.items" :key="item.name" class="relative group/item">
             <Link
               :href="route(item.route)"
+              @click="(e) => handleMenuClick(e, item)"
               :class="[
                 'relative flex items-center gap-3 px-2.5 py-2 rounded-xl text-sm font-medium transition-all duration-200',
                 route().current(item.route.replace('.index', '.*').replace('dashboard', 'dashboard'))

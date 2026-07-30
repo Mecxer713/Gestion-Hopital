@@ -58,6 +58,10 @@ Route::middleware(['auth', 'check.license'])->group(function () {
             ->name('hospitals.index');
         Route::post('hospitals/{hospital}/license', [\App\Http\Controllers\PlatformController::class, 'generateLicense'])
             ->name('hospitals.license');
+            
+        // Changement de contexte
+        Route::post('tenant/switch', [\App\Http\Controllers\TenantSwitchController::class, 'switch'])
+            ->name('tenant.switch');
     });
 
     // ─── Gestion Utilisateurs (SuperAdmin: tous hôpitaux / Admin: son hôpital) ──

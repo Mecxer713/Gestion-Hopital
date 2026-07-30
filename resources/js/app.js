@@ -12,6 +12,7 @@ import en from './locales/en.json';
 
 const i18n = createI18n({
     legacy: false,
+    globalInjection: true,
     locale: localStorage.getItem('locale') || 'fr',
     fallbackLocale: 'en',
     messages: {

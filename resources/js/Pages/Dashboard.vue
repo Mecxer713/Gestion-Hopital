@@ -23,6 +23,10 @@ import {
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, BarElement, Title, Tooltip, Legend, Filler);
 
+import { useI18n } from 'vue-i18n';
+
+const { t, locale } = useI18n({ useScope: 'global' });
+
 // Occupation rate
 const occupationRate = computed(() => {
     if (!props.stats?.lits_total || props.stats.lits_total === 0) return 0;
@@ -42,62 +46,68 @@ const occupationBarColor = computed(() => {
 });
 
 // KPI config
-const kpiCards = computed(() => [
-    {
-        title: 'Recettes Totales',
-        value: Number(props.stats?.revenus || 0).toFixed(2) + ' $',
-        subtitle: 'Factures payées',
-        icon: CreditCard,
-        gradient: 'from-emerald-500 to-teal-600',
-        bg: 'bg-emerald-50',
-        iconColor: 'text-emerald-600',
-        badgeBg: 'bg-emerald-100 text-emerald-700',
-        trend: '+12%',
-        trendUp: true,
-    },
-    {
-        title: 'Patients Inscrits',
-        value: props.stats?.patients || 0,
-        subtitle: 'Fiches actives',
-        icon: Users,
-        gradient: 'from-primary-500 to-blue-600',
-        bg: 'bg-primary-50',
-        iconColor: 'text-primary-600',
-        badgeBg: 'bg-primary-100 text-primary-700',
-        trend: '+5%',
-        trendUp: true,
-    },
-    {
-        title: 'Consultations',
-        value: props.stats?.consultations || 0,
-        subtitle: 'Ce mois-ci',
-        icon: Calendar,
-        gradient: 'from-violet-500 to-purple-600',
-        bg: 'bg-violet-50',
-        iconColor: 'text-violet-600',
-        badgeBg: 'bg-violet-100 text-violet-700',
-        trend: '-3%',
-        trendUp: false,
-    },
-    {
-        title: "Taux d'Occupation",
-        value: occupationRate.value + '%',
-        subtitle: `${props.stats?.lits_occupes || 0} / ${props.stats?.lits_total || 0} lits`,
-        icon: Building2,
-        gradient: 'from-amber-500 to-orange-600',
-        bg: 'bg-amber-50',
-        iconColor: 'text-amber-600',
-        badgeBg: 'bg-amber-100 text-amber-700',
-        isOccupation: true,
-    },
-]);
+const kpiCards = computed(() => {
+    const _lang = locale.value;
+    return [
+        {
+            title: t('dashboard_page.total_revenue'),
+            value: Number(props.stats?.revenus || 0).toFixed(2) + ' $',
+            subtitle: t('dashboard_page.paid_invoices'),
+            icon: CreditCard,
+            gradient: 'from-emerald-500 to-teal-600',
+            bg: 'bg-emerald-50',
+            iconColor: 'text-emerald-600',
+            badgeBg: 'bg-emerald-100 text-emerald-700',
+            trend: '+12%',
+            trendUp: true,
+        },
+        {
+            title: t('dashboard_page.registered_patients'),
+            value: props.stats?.patients || 0,
+            subtitle: t('dashboard_page.active_files'),
+            icon: Users,
+            gradient: 'from-primary-500 to-blue-600',
+            bg: 'bg-primary-50',
+            iconColor: 'text-primary-600',
+            badgeBg: 'bg-primary-100 text-primary-700',
+            trend: '+5%',
+            trendUp: true,
+        },
+        {
+            title: t('dashboard_page.consultations'),
+            value: props.stats?.consultations || 0,
+            subtitle: t('dashboard_page.this_month'),
+            icon: Calendar,
+            gradient: 'from-violet-500 to-purple-600',
+            bg: 'bg-violet-50',
+            iconColor: 'text-violet-600',
+            badgeBg: 'bg-violet-100 text-violet-700',
+            trend: '-3%',
+            trendUp: false,
+        },
+        {
+            title: t('dashboard_page.occupancy_rate'),
+            value: occupationRate.value + '%',
+            subtitle: `${props.stats?.lits_occupes || 0} / ${props.stats?.lits_total || 0} ${t('dashboard_page.beds')}`,
+            icon: Building2,
+            gradient: 'from-amber-500 to-orange-600',
+            bg: 'bg-amber-50',
+            iconColor: 'text-amber-600',
+            badgeBg: 'bg-amber-100 text-amber-700',
+            isOccupation: true,
+        },
+    ];
+});
 
 // Quick Actions
-const quickActions = [
-    { label: 'Nouveau Patient', route: 'patients.create', gradient: 'from-primary-500 to-primary-700', icon: Users },
-    { label: 'Consultation', route: 'consultations.create', gradient: 'from-violet-500 to-violet-700', icon: Calendar },
-    { label: 'Nouvelle Facture', route: 'factures.create', gradient: 'from-emerald-500 to-emerald-700', icon: CreditCard },
-];
+const quickActions = computed(() => {
+    const _lang = locale.value;
+    return [
+        { label: t('nav.items.patients'), route: 'patients.create', gradient: 'from-primary-500 to-primary-700', icon: Users },
+        { label: t('nav.items.consultations'), route: 'consultations.create', gradient: 'from-violet-500 to-violet-700', icon: Calendar },
+        { label: t('nav.items.billing'), route: 'factures.create', gradient: 'from-emerald-500 to-emerald-700', icon: CreditCard },
+    ];
+});
 
 // Chart options
 const lineChartOptions = {
@@ -170,16 +180,16 @@ const patientsChartData = computed(() => ({
 </script>
 
 <template>
-    <Head title="Tableau de bord" />
+    <Head :title="$t('nav.items.dashboard')" />
 
     <AuthenticatedLayout>
         <template #header>
             <div class="flex items-center justify-between">
                 <div>
-                    <h2 class="font-bold text-2xl text-secondary-900 tracking-tight">Vue d'ensemble</h2>
+                    <h2 class="font-bold text-2xl text-secondary-900 tracking-tight">{{ $t('dashboard_page.overview') }}</h2>
                     <p class="text-sm text-secondary-400 mt-0.5 flex items-center gap-1.5">
                         <Activity class="w-3.5 h-3.5" />
-                        {{ new Date().toLocaleDateString('fr-FR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }) }}
+                        {{ new Date().toLocaleDateString(locale === 'en' ? 'en-US' : 'fr-FR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }) }}
                     </p>
                 </div>
 
@@ -246,12 +256,12 @@ const patientsChartData = computed(() => ({
                 <div class="bg-white rounded-2xl shadow-sm border border-secondary-200 p-5">
                     <div class="flex items-center justify-between mb-5">
                         <div>
-                            <h3 class="text-base font-bold text-secondary-900">Évolution des Revenus</h3>
-                            <p class="text-xs text-secondary-400 mt-0.5">6 derniers mois</p>
+                            <h3 class="text-base font-bold text-secondary-900">{{ $t('dashboard_page.revenue_trend') }}</h3>
+                            <p class="text-xs text-secondary-400 mt-0.5">{{ $t('dashboard_page.last_6_months') }}</p>
                         </div>
                         <span class="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700">
                             <TrendingUp class="w-3 h-3" />
-                            Tendance
+                            {{ $t('dashboard_page.trend') }}
                         </span>
                     </div>
                     <div class="h-56">
@@ -263,12 +273,12 @@ const patientsChartData = computed(() => ({
                 <div class="bg-white rounded-2xl shadow-sm border border-secondary-200 p-5">
                     <div class="flex items-center justify-between mb-5">
                         <div>
-                            <h3 class="text-base font-bold text-secondary-900">Nouveaux Patients</h3>
-                            <p class="text-xs text-secondary-400 mt-0.5">6 derniers mois</p>
+                            <h3 class="text-base font-bold text-secondary-900">{{ $t('dashboard_page.new_patients') }}</h3>
+                            <p class="text-xs text-secondary-400 mt-0.5">{{ $t('dashboard_page.last_6_months') }}</p>
                         </div>
                         <span class="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full bg-primary-50 text-primary-700">
                             <Users class="w-3 h-3" />
-                            Inscrits
+                            {{ $t('dashboard_page.registered') }}
                         </span>
                     </div>
                     <div class="h-56">
@@ -284,11 +294,11 @@ const patientsChartData = computed(() => ({
                 <div class="bg-white rounded-2xl shadow-sm border border-secondary-200 overflow-hidden">
                     <div class="px-5 py-4 border-b border-secondary-100 flex justify-between items-center">
                         <div>
-                            <h3 class="text-base font-bold text-secondary-900">Dernières Factures</h3>
-                            <p class="text-xs text-secondary-400 mt-0.5">Transactions récentes</p>
+                            <h3 class="text-base font-bold text-secondary-900">{{ $t('dashboard_page.recent_invoices') }}</h3>
+                            <p class="text-xs text-secondary-400 mt-0.5">{{ $t('dashboard_page.recent_transactions') }}</p>
                         </div>
                         <Link :href="route('factures.index')" class="inline-flex items-center gap-1 text-sm text-primary-600 hover:text-primary-700 font-semibold transition-colors">
-                            Voir tout <ArrowRight class="w-3.5 h-3.5" />
+                            {{ $t('dashboard_page.view_all') }} <ArrowRight class="w-3.5 h-3.5" />
                         </Link>
                     </div>
                     <ul class="divide-y divide-secondary-50">
@@ -311,7 +321,7 @@ const patientsChartData = computed(() => ({
                             </div>
                         </li>
                         <li v-if="!recent_factures?.length" class="px-5 py-12 text-center">
-                            <p class="text-sm text-secondary-400">Aucune facture récente.</p>
+                            <p class="text-sm text-secondary-400">{{ $t('dashboard_page.no_recent_invoices') }}</p>
                         </li>
                     </ul>
                 </div>
@@ -320,11 +330,11 @@ const patientsChartData = computed(() => ({
                 <div class="bg-white rounded-2xl shadow-sm border border-secondary-200 overflow-hidden">
                     <div class="px-5 py-4 border-b border-secondary-100 flex justify-between items-center">
                         <div>
-                            <h3 class="text-base font-bold text-secondary-900">Nouveaux Patients</h3>
-                            <p class="text-xs text-secondary-400 mt-0.5">Inscriptions récentes</p>
+                            <h3 class="text-base font-bold text-secondary-900">{{ $t('dashboard_page.new_patients') }}</h3>
+                            <p class="text-xs text-secondary-400 mt-0.5">{{ $t('dashboard_page.recent_registrations') }}</p>
                         </div>
                         <Link :href="route('patients.index')" class="inline-flex items-center gap-1 text-sm text-primary-600 hover:text-primary-700 font-semibold transition-colors">
-                            Voir tout <ArrowRight class="w-3.5 h-3.5" />
+                            {{ $t('dashboard_page.view_all') }} <ArrowRight class="w-3.5 h-3.5" />
                         </Link>
                     </div>
                     <ul class="divide-y divide-secondary-50">
@@ -334,14 +344,14 @@ const patientsChartData = computed(() => ({
                             </div>
                             <div class="flex-1 min-w-0">
                                 <p class="text-sm font-semibold text-secondary-900 truncate">{{ patient.nom_patient }}</p>
-                                <p class="text-xs text-secondary-400 truncate">{{ patient.numero_telephone || 'Sans téléphone' }}</p>
+                                <p class="text-xs text-secondary-400 truncate">{{ patient.numero_telephone || $t('dashboard_page.no_phone') }}</p>
                             </div>
                             <span class="text-xs text-secondary-400 flex-shrink-0">
-                                {{ new Date(patient.created_at).toLocaleDateString('fr-FR') }}
+                                {{ new Date(patient.created_at).toLocaleDateString(locale === 'en' ? 'en-US' : 'fr-FR') }}
                             </span>
                         </li>
                         <li v-if="!recent_patients?.length" class="px-5 py-12 text-center">
-                            <p class="text-sm text-secondary-400">Aucun patient récent.</p>
+                            <p class="text-sm text-secondary-400">{{ $t('dashboard_page.no_recent_patients') }}</p>
                         </li>
                     </ul>
                 </div>

@@ -1,6 +1,8 @@
 <script setup>
 import { ref, onMounted, onBeforeUnmount, computed } from 'vue';
 import { Bell, X, Check, Calendar, Clock, AlertCircle } from 'lucide-vue-next';
+import { usePage } from '@inertiajs/vue3';
+import { useI18n } from 'vue-i18n';
 import axios from 'axios';
 
 const notifications = ref([]);
@@ -10,17 +12,28 @@ const isLoading = ref(false);
 const readIds = ref(new Set());
 let pollInterval = null;
 
+const { t, locale } = useI18n({ useScope: 'global' });
+
 const unreadNotifications = computed(() =>
     notifications.value.filter(n => !readIds.value.has(n.id))
 );
 const unreadCount = computed(() => unreadNotifications.value.length);
 
+const page = usePage();
+
 const fetchNotifications = async () => {
+    // Si SuperAdmin sans hôpital sélectionné, ne pas faire la requête
+    if (page.props.auth?.user?.is_super_admin && !page.props.auth?.tenant?.selected_id) {
+        notifications.value = [];
+        urgentCount.value = 0;
+        return;
+    }
+
     try {
         isLoading.value = true;
         const res = await axios.get(route('rendezvous.notifications'));
-        notifications.value = res.data.notifications;
-        urgentCount.value = res.data.count;
+        notifications.value = res.data.notifications || [];
+        urgentCount.value = res.data.count || 0;
     } catch (e) {
         // Silent fail
     } finally {
@@ -66,7 +79,7 @@ const getUrgencyClass = (n) => {
         <button
             @click.stop="showDropdown = !showDropdown; if(showDropdown) fetchNotifications()"
             class="relative flex items-center justify-center h-9 w-9 rounded-xl text-secondary-500 hover:bg-secondary-100 hover:text-secondary-700 transition-all"
-            title="Notifications"
+            :title="t('notifications.title')"
         >
             <Bell class="w-5 h-5" />
 
@@ -104,7 +117,7 @@ const getUrgencyClass = (n) => {
                 <div class="flex items-center justify-between px-4 py-3 border-b border-secondary-100 bg-secondary-50/50">
                     <div class="flex items-center gap-2">
                         <Bell class="w-4 h-4 text-primary-600" />
-                        <span class="text-sm font-bold text-secondary-900">Rendez-vous à venir</span>
+                        <span class="text-sm font-bold text-secondary-900">{{ t('notifications.upcoming_appointments') }}</span>
                         <span v-if="unreadCount > 0" class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-primary-100 text-primary-700">
                             {{ unreadCount }}
                         </span>
@@ -115,7 +128,7 @@ const getUrgencyClass = (n) => {
                             @click="markAllRead"
                             class="text-xs text-primary-600 hover:text-primary-800 font-semibold transition-colors"
                         >
-                            Tout lire
+                            {{ t('notifications.read_all') }}
                         </button>
                         <button @click="showDropdown = false" class="p-1 rounded-lg text-secondary-400 hover:text-secondary-600 hover:bg-secondary-100 transition-colors">
                             <X class="w-3.5 h-3.5" />
@@ -148,7 +161,7 @@ const getUrgencyClass = (n) => {
                                 <div class="flex items-center justify-between gap-2">
                                     <p class="text-sm font-semibold text-secondary-900 truncate">{{ n.patient }}</p>
                                     <span v-if="n.urgent" class="flex-shrink-0 text-[10px] font-bold text-danger-600 bg-danger-50 px-1.5 py-0.5 rounded-full">
-                                        URGENT
+                                        {{ t('common.urgent') }}
                                     </span>
                                 </div>
                                 <p class="text-xs text-secondary-500 mt-0.5 flex items-center gap-1">
@@ -173,8 +186,8 @@ const getUrgencyClass = (n) => {
                 <!-- Empty state -->
                 <div v-else class="flex flex-col items-center justify-center py-10 text-secondary-400">
                     <Calendar class="w-8 h-8 mb-2 text-secondary-200" />
-                    <p class="text-sm font-medium text-secondary-500">Aucun RDV dans les 24h</p>
-                    <p class="text-xs text-secondary-400 mt-0.5">Profitez de cette journée calme !</p>
+                    <p class="text-sm font-medium text-secondary-500">{{ t('notifications.no_appointments_24h') }}</p>
+                    <p class="text-xs text-secondary-400 mt-0.5">{{ t('notifications.quiet_day') }}</p>
                 </div>
 
                 <!-- Footer -->
@@ -184,7 +197,7 @@ const getUrgencyClass = (n) => {
                         class="flex items-center justify-center gap-1.5 text-xs font-semibold text-primary-600 hover:text-primary-800 transition-colors"
                     >
                         <Calendar class="w-3.5 h-3.5" />
-                        Voir le calendrier complet
+                        {{ t('notifications.view_full_calendar') }}
                     </a>
                 </div>
             </div>
