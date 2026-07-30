@@ -125,6 +125,7 @@ const menuCategories = computed(() => {
         systemItems.push({ name: t('nav.items.settings'), route: 'settings.index', icon: Settings, color: 'text-primary-500' });
         if (isSuperAdmin.value) {
             systemItems.push({ name: t('nav.items.hospitals'), route: 'platform.hospitals.index', icon: Building2, color: 'text-primary-500' });
+            systemItems.push({ name: t('nav.items.licenses_admin', 'Gestion des Licences'), route: 'platform.licenses.index', icon: KeyRound, color: 'text-primary-500' });
         }
         systemItems.push({ name: t('nav.items.subscription'), route: 'license.index', icon: KeyRound, color: 'text-primary-500' });
         if (showUsers.value) {

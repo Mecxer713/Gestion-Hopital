@@ -340,11 +340,11 @@ const patientsChartData = computed(() => ({
                     <ul class="divide-y divide-secondary-50">
                         <li v-for="patient in recent_patients" :key="patient.id" class="px-5 py-3.5 flex items-center gap-3 hover:bg-secondary-50/50 transition-colors">
                             <div class="flex-shrink-0 h-9 w-9 bg-gradient-to-br from-primary-100 to-primary-200 text-primary-700 rounded-xl flex items-center justify-center font-bold text-sm shadow-sm">
-                                {{ patient.nom_patient?.charAt(0)?.toUpperCase() }}
+                                {{ (patient.nom_pat || patient.nom_patient)?.charAt(0)?.toUpperCase() || 'P' }}
                             </div>
                             <div class="flex-1 min-w-0">
-                                <p class="text-sm font-semibold text-secondary-900 truncate">{{ patient.nom_patient }}</p>
-                                <p class="text-xs text-secondary-400 truncate">{{ patient.numero_telephone || $t('dashboard_page.no_phone') }}</p>
+                                <p class="text-sm font-semibold text-secondary-900 truncate">{{ patient.nom_pat || patient.nom_patient || 'Patient' }}</p>
+                                <p class="text-xs text-secondary-400 truncate">{{ patient.tel_pat || patient.numero_telephone || $t('dashboard_page.no_phone') }}</p>
                             </div>
                             <span class="text-xs text-secondary-400 flex-shrink-0">
                                 {{ new Date(patient.created_at).toLocaleDateString(locale === 'en' ? 'en-US' : 'fr-FR') }}

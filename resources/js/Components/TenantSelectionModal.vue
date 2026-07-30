@@ -29,7 +29,6 @@ const filteredHospitals = computed(() => {
 });
 
 const submit = () => {
-    if (!selectedId.value) return;
     
     router.post(route('platform.tenant.switch'), {
         hospital_id: selectedId.value
@@ -45,16 +44,36 @@ const submit = () => {
 };
 
 const selectHospital = (id) => {
-    selectedId.value = id;
+    if (selectedId.value === id) {
+        selectedId.value = null; // Désélection
+    } else {
+        selectedId.value = id;
+    }
     submit();
+};
+
+const getStatusConfig = (status) => {
+    switch(status) {
+        case 'active': return { label: t('license.status.active', 'Actif'), color: 'bg-emerald-500' };
+        case 'suspended': return { label: t('license.status.suspended', 'Suspendu'), color: 'bg-amber-500' };
+        case 'revoked': return { label: t('license.status.revoked', 'Révoqué'), color: 'bg-danger-500' };
+        case 'expired': return { label: t('license.status.expired', 'Expiré'), color: 'bg-danger-500' };
+        case 'none': 
+        default: return { label: t('license.status.none', 'Non licencié'), color: 'bg-secondary-400' };
+    }
 };
 </script>
 
 <template>
-    <Modal :show="show" maxWidth="md" :closeable="false">
-        <div class="p-6 bg-white text-secondary-900">
+    <Modal :show="show" maxWidth="md" :closeable="true" @close="emit('close')">
+        <div class="p-6 bg-white text-secondary-900 relative">
+            <!-- Close Button -->
+            <button @click="emit('close')" class="absolute top-4 right-4 p-2 text-secondary-400 hover:text-secondary-600 hover:bg-secondary-50 rounded-lg transition-colors">
+                <X class="w-5 h-5" />
+            </button>
+            
             <!-- Header -->
-            <div class="flex items-center gap-3.5 mb-5">
+            <div class="flex items-center gap-3.5 mb-5 pr-8">
                 <div class="w-12 h-12 rounded-2xl bg-primary-50 border border-primary-100 flex items-center justify-center flex-shrink-0">
                     <Building2 class="w-6 h-6 text-primary-600" />
                 </div>
@@ -109,8 +128,8 @@ const selectHospital = (id) => {
                                 {{ hospital.nom_firme }}
                             </div>
                             <div class="text-[11px] text-secondary-500 mt-0.5 flex items-center gap-1">
-                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span>
-                                {{ t('common.active') }}
+                                <span class="w-1.5 h-1.5 rounded-full inline-block" :class="getStatusConfig(hospital.status).color"></span>
+                                {{ getStatusConfig(hospital.status).label }}
                             </div>
                         </div>
                     </div>

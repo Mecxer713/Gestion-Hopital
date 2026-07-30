@@ -45,11 +45,12 @@ class HandleInertiaRequests extends Middleware
                 'tenant' => [
                     'selected_id' => session('selected_hospital_id'),
                     'hospitals' => ($user && $user->hasRole('SuperAdmin')) 
-                        ? \App\Models\Proprietaite::select('id', 'nom_firme', 'logo')->get()->map(function($h) {
+                        ? \App\Models\Proprietaite::with('latestLicense')->select('id', 'nom_firme', 'logo')->get()->map(function($h) {
                             return [
                                 'id' => $h->id,
                                 'nom_firme' => $h->nom_firme,
                                 'logo_url' => $h->logo_url,
+                                'status' => $h->latestLicense ? $h->latestLicense->status : 'none',
                             ];
                         }) 
                         : [],

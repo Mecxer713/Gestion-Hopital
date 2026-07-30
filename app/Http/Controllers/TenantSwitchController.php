@@ -18,12 +18,10 @@ class TenantSwitchController extends Controller
 
         if ($request->hospital_id) {
             session(['selected_hospital_id' => $request->hospital_id]);
+            return redirect()->back();
         } else {
             session()->forget('selected_hospital_id');
+            return redirect()->route('dashboard');
         }
-
-        // Si la requête provient d'une page nécessitant un contexte, rediriger vers le dashboard
-        // lors d'un dé-sélection. Mais ici, on va simplifier et juste rediriger vers le referer.
-        return redirect()->back();
     }
 }

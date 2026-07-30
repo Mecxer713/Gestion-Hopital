@@ -3,7 +3,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import DataTable from '@/Components/DataTable.vue';
 import { Head, useForm } from '@inertiajs/vue3';
 import { ref, onMounted, onBeforeUnmount } from 'vue';
-import { Building2, X, ShieldCheck, ShieldAlert, ShieldOff, KeyRound, Calendar, Users, UserCheck } from 'lucide-vue-next';
+import { Building2, X, ShieldCheck, ShieldAlert, ShieldOff, KeyRound, Calendar, Users, UserCheck, Plus, Mail, MapPin, Phone } from 'lucide-vue-next';
 
 const props = defineProps({
     hospitals: Object,
@@ -18,6 +18,14 @@ const form = useForm({
 
 const selectedHospital = ref(null);
 const showModal = ref(false);
+const showCreateModal = ref(false);
+
+const createForm = useForm({
+    nom_firme: '',
+    adresse: '',
+    telephone: '',
+    email: '',
+});
 
 const columns = [
     { key: 'nom_firme', label: 'Hôpital' },
@@ -60,6 +68,22 @@ const updateLicense = () => {
     });
 };
 
+const openCreateModal = () => {
+    createForm.reset();
+    createForm.clearErrors();
+    showCreateModal.value = true;
+};
+
+const closeCreateModal = () => {
+    showCreateModal.value = false;
+};
+
+const submitCreate = () => {
+    createForm.post(route('platform.hospitals.store'), {
+        onSuccess: () => closeCreateModal(),
+    });
+};
+
 // Close on ESC
 const handleKeydown = (e) => { if (e.key === 'Escape') closeModal(); };
 onMounted(() => document.addEventListener('keydown', handleKeydown));
@@ -71,14 +95,23 @@ onBeforeUnmount(() => document.removeEventListener('keydown', handleKeydown));
 
     <AuthenticatedLayout>
         <template #header>
-            <div class="flex items-center gap-3">
-                <div class="flex items-center justify-center w-10 h-10 rounded-xl bg-primary-100">
-                    <Building2 class="w-5 h-5 text-primary-600" />
+            <div class="flex items-center justify-between w-full">
+                <div class="flex items-center gap-3">
+                    <div class="flex items-center justify-center w-10 h-10 rounded-xl bg-primary-100">
+                        <Building2 class="w-5 h-5 text-primary-600" />
+                    </div>
+                    <div>
+                        <h2 class="font-bold text-2xl text-secondary-900 tracking-tight">Plateforme SaaS — Hôpitaux</h2>
+                        <p class="text-sm text-secondary-400 mt-0.5">Gestion des tenants et licences</p>
+                    </div>
                 </div>
-                <div>
-                    <h2 class="font-bold text-2xl text-secondary-900 tracking-tight">Plateforme SaaS — Hôpitaux</h2>
-                    <p class="text-sm text-secondary-400 mt-0.5">Gestion des tenants et licences</p>
-                </div>
+                <button
+                    @click="openCreateModal"
+                    class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-primary-600 to-primary-700 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all"
+                >
+                    <Plus class="w-4 h-4" />
+                    Nouvel Hôpital
+                </button>
             </div>
         </template>
 
@@ -261,6 +294,125 @@ onBeforeUnmount(() => document.removeEventListener('keydown', handleKeydown));
                                 >
                                     <ShieldCheck class="w-4 h-4" />
                                     {{ form.processing ? 'Enregistrement...' : 'Enregistrer' }}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </Transition>
+            </div>
+        </Transition>
+
+        <!-- Modal Création d'Hôpital -->
+        <Transition
+            enter-active-class="transition-all duration-300 ease-out"
+            enter-from-class="opacity-0"
+            enter-to-class="opacity-100"
+            leave-active-class="transition-all duration-200 ease-in"
+            leave-from-class="opacity-100"
+            leave-to-class="opacity-0"
+        >
+            <div v-if="showCreateModal" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+                <!-- Backdrop -->
+                <div
+                    class="absolute inset-0 bg-secondary-900/50 backdrop-blur-sm"
+                    @click="closeCreateModal"
+                ></div>
+
+                <!-- Modal panel -->
+                <Transition
+                    enter-active-class="transition-all duration-300 ease-out"
+                    enter-from-class="opacity-0 scale-95 translate-y-4"
+                    enter-to-class="opacity-100 scale-100 translate-y-0"
+                    leave-active-class="transition-all duration-200 ease-in"
+                    leave-from-class="opacity-100 scale-100"
+                    leave-to-class="opacity-0 scale-95"
+                >
+                    <div v-if="showCreateModal" class="relative bg-white rounded-2xl shadow-soft-lg w-full max-w-md overflow-hidden">
+                        <!-- Modal Header -->
+                        <div class="flex items-start justify-between px-6 py-5 border-b border-secondary-100 bg-gradient-to-br from-primary-50 to-white">
+                            <div class="flex items-center gap-3">
+                                <div class="h-10 w-10 rounded-xl bg-primary-100 flex items-center justify-center">
+                                    <Building2 class="w-5 h-5 text-primary-600" />
+                                </div>
+                                <div>
+                                    <h3 class="text-base font-bold text-secondary-900">Nouvel Hôpital</h3>
+                                    <p class="text-xs text-secondary-400 mt-0.5">Créer un nouveau locataire (tenant)</p>
+                                </div>
+                            </div>
+                            <button
+                                @click="closeCreateModal"
+                                class="h-8 w-8 rounded-lg flex items-center justify-center text-secondary-400 hover:text-secondary-600 hover:bg-secondary-100 transition-colors"
+                            >
+                                <X class="w-4 h-4" />
+                            </button>
+                        </div>
+
+                        <!-- Modal Body -->
+                        <form @submit.prevent="submitCreate" class="p-6 space-y-5">
+                            <div>
+                                <label class="block text-sm font-semibold text-secondary-700 mb-2">Nom de l'hôpital *</label>
+                                <input
+                                    type="text"
+                                    v-model="createForm.nom_firme"
+                                    class="block w-full rounded-xl border-secondary-300 bg-secondary-50 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 focus:bg-white transition-all"
+                                    required
+                                    placeholder="Ex: Hôpital Général"
+                                />
+                                <p v-if="createForm.errors.nom_firme" class="mt-1 text-xs text-danger-500">{{ createForm.errors.nom_firme }}</p>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold text-secondary-700 mb-2 flex items-center gap-1.5">
+                                    <Mail class="w-4 h-4 text-secondary-400" /> Email
+                                </label>
+                                <input
+                                    type="email"
+                                    v-model="createForm.email"
+                                    class="block w-full rounded-xl border-secondary-300 bg-secondary-50 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 focus:bg-white transition-all"
+                                    placeholder="contact@hopital.com"
+                                />
+                                <p v-if="createForm.errors.email" class="mt-1 text-xs text-danger-500">{{ createForm.errors.email }}</p>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold text-secondary-700 mb-2 flex items-center gap-1.5">
+                                    <Phone class="w-4 h-4 text-secondary-400" /> Téléphone
+                                </label>
+                                <input
+                                    type="text"
+                                    v-model="createForm.telephone"
+                                    class="block w-full rounded-xl border-secondary-300 bg-secondary-50 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 focus:bg-white transition-all"
+                                    placeholder="+243..."
+                                />
+                                <p v-if="createForm.errors.telephone" class="mt-1 text-xs text-danger-500">{{ createForm.errors.telephone }}</p>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold text-secondary-700 mb-2 flex items-center gap-1.5">
+                                    <MapPin class="w-4 h-4 text-secondary-400" /> Adresse
+                                </label>
+                                <input
+                                    type="text"
+                                    v-model="createForm.adresse"
+                                    class="block w-full rounded-xl border-secondary-300 bg-secondary-50 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 focus:bg-white transition-all"
+                                    placeholder="Adresse complète"
+                                />
+                                <p v-if="createForm.errors.adresse" class="mt-1 text-xs text-danger-500">{{ createForm.errors.adresse }}</p>
+                            </div>
+
+                            <!-- Actions -->
+                            <div class="flex items-center justify-end gap-3 pt-2 border-t border-secondary-100">
+                                <button
+                                    type="button"
+                                    @click="closeCreateModal"
+                                    class="px-4 py-2.5 rounded-xl border border-secondary-200 text-sm font-semibold text-secondary-600 hover:bg-secondary-50 transition-colors"
+                                >
+                                    Annuler
+                                </button>
+                                <button
+                                    type="submit"
+                                    :disabled="createForm.processing"
+                                    class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-primary-600 to-primary-700 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 disabled:opacity-50 disabled:transform-none"
+                                >
+                                    <Building2 class="w-4 h-4" />
+                                    {{ createForm.processing ? 'Création...' : 'Créer l\'hôpital' }}
                                 </button>
                             </div>
                         </form>

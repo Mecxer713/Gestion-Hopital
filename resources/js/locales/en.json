@@ -45,6 +45,7 @@
             "receptions": "Receptions",
             "settings": "Settings",
             "hospitals": "Hospitals",
+            "licenses_admin": "License Management",
             "subscription": "Subscription & License",
             "users": "Users",
             "audit": "Audit Log"
@@ -103,5 +104,14 @@
         "trend": "Trend",
         "registered": "Registered",
         "no_phone": "No phone"
+    },
+    "license": {
+        "status": {
+            "active": "Active",
+            "suspended": "Suspended",
+            "revoked": "Revoked",
+            "expired": "Expired",
+            "none": "Unlicensed"
+        }
     }
 }
