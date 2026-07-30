@@ -1,14 +1,22 @@
 <?php
 
 namespace App\Http\Controllers;
-
 use App\Models\Facture;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Barryvdh\DomPDF\Facade\Pdf;
+use App\Services\FacturationService;
+use Maatwebsite\Excel\Facades\Excel;
+use App\Exports\FacturesExport;
 
 class FactureController extends Controller
 {
+    protected FacturationService $facturationService;
+
+    public function __construct(FacturationService $facturationService)
+    {
+        $this->facturationService = $facturationService;
+    }
     public function index(Request $request)
     {
         $query = Facture::latest();
@@ -65,7 +73,7 @@ class FactureController extends Controller
             'statut' => 'required|string|in:En attente,Payée,Annulée',
         ]);
 
-        $facture = Facture::create($validated);
+        $facture = $this->facturationService->createFacture($validated);
 
         if ($facture->statut === 'En attente') {
             return redirect()->route('factures.checkout', $facture->id);
@@ -76,6 +84,11 @@ class FactureController extends Controller
 
     public function edit(Facture $facture)
     {
+        if ($facture->statut === 'Payée') {
+            return redirect()->route('factures.show', $facture->id)
+                ->with('error', 'Cette facture est déjà payée et ne peut plus être modifiée.');
+        }
+
         $fiches = \App\Models\Fiche::latest()->get(['id', 'numF', 'nomComplet']);
 
         return Inertia::render('Factures/Edit', [
@@ -86,6 +99,11 @@ class FactureController extends Controller
 
     public function update(Request $request, Facture $facture)
     {
+        if ($facture->statut === 'Payée') {
+            return redirect()->route('factures.show', $facture->id)
+                ->with('error', 'Cette facture est déjà payée et ne peut plus être modifiée.');
+        }
+
         $validated = $request->validate([
             'num_facture' => 'required|string|unique:factures,num_facture,' . $facture->id,
             'date_facture' => 'required|date',
@@ -95,20 +113,28 @@ class FactureController extends Controller
             'statut' => 'required|string|in:En attente,Payée,Annulée',
         ]);
 
-        $facture->update($validated);
+        $this->facturationService->updateFacture($facture, $validated);
 
         return redirect()->route('factures.index')->with('success', 'Facture mise à jour avec succès.');
     }
 
     public function destroy(Facture $facture)
     {
-        $facture->delete();
+        $this->facturationService->deleteFacture($facture);
         return redirect()->route('factures.index')->with('success', 'Facture supprimée avec succès.');
     }
 
     public function generatePdf(Facture $facture)
     {
-        $pdf = Pdf::loadView('pdf.facture', compact('facture'));
+        $pdfData = $this->facturationService->preparePdfData($facture);
+
+        $pdf = Pdf::loadView('pdf.facture', $pdfData);
+
         return $pdf->download('facture-' . $facture->num_facture . '.pdf');
+    }
+
+    public function export()
+    {
+        return Excel::download(new FacturesExport, 'factures.xlsx');
     }
 }

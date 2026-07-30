@@ -17,6 +17,8 @@ class Proprietaite extends Model
         'financial_settings' => 'array',
         'fiscal_settings'    => 'array',
         'document_settings'  => 'array',
+        'legal_settings'     => 'array',
+        'bank_settings'      => 'array',
     ];
 
     protected $appends = ['logo_url'];

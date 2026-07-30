@@ -38,7 +38,11 @@ Route::middleware(['auth', 'check.license'])->group(function () {
     Route::post('/settings/general', [\App\Http\Controllers\SettingController::class, 'updateGeneral'])->name('settings.general.update');
     Route::post('/settings/financial', [\App\Http\Controllers\SettingController::class, 'updateFinancial'])->name('settings.financial.update');
     Route::post('/settings/fiscal', [\App\Http\Controllers\SettingController::class, 'updateFiscal'])->name('settings.fiscal.update');
+    Route::post('/settings/legal', [\App\Http\Controllers\SettingController::class, 'updateLegal'])->name('settings.legal.update');
+    Route::post('/settings/bank', [\App\Http\Controllers\SettingController::class, 'updateBank'])->name('settings.bank.update');
     Route::post('/settings/document', [\App\Http\Controllers\SettingController::class, 'updateDocument'])->name('settings.document.update');
+    Route::post('/settings/logo', [\App\Http\Controllers\SettingController::class, 'uploadLogo'])->name('settings.logo.upload');
+    Route::delete('/settings/logo', [\App\Http\Controllers\SettingController::class, 'deleteLogo'])->name('settings.logo.delete');
 
     // ─── Hôpital : mise à jour infos + logo (Admin + SuperAdmin) ───────────────
     Route::post('/hospital/update', [\App\Http\Controllers\PlatformController::class, 'updateHospital'])->name('hospital.update');
@@ -80,12 +84,17 @@ Route::middleware(['auth', 'check.license'])->group(function () {
         Route::put('/{rendezvou}',      [\App\Http\Controllers\RendezVousController::class, 'update'])->name('update');
         Route::patch('/{rendezvou}/status', [\App\Http\Controllers\RendezVousController::class, 'updateStatus'])->name('status');
         Route::patch('/{rendezvou}/move',   [\App\Http\Controllers\RendezVousController::class, 'move'])->name('move');
+        Route::post('/{rendezvou}/remind',  [\App\Http\Controllers\RendezVousController::class, 'sendReminder'])->name('remind');
+        Route::post('/{rendezvou}/arrive',  [\App\Http\Controllers\RendezVousController::class, 'markArrived'])->name('arrive');
         Route::delete('/{rendezvou}',   [\App\Http\Controllers\RendezVousController::class, 'destroy'])->name('destroy');
     });
 
     // ─── Patients ──────────────────────────────────────────────────────────────
     Route::resource('patients', \App\Http\Controllers\PatientController::class)
         ->middleware('role:SuperAdmin|Admin|Médecin|Infirmier|Réceptionniste|Comptable');
+    Route::get('patients-export', [\App\Http\Controllers\PatientController::class, 'export'])
+        ->name('patients.export')
+        ->middleware('role:SuperAdmin|Admin');
 
     // ─── Médical ───────────────────────────────────────────────────────────────
     Route::resource('fiches', \App\Http\Controllers\FicheController::class)
@@ -96,6 +105,10 @@ Route::middleware(['auth', 'check.license'])->group(function () {
         ->middleware('role:SuperAdmin|Admin|Médecin|Infirmier');
     Route::get('ordonnances/{ordonnance}/pdf', [\App\Http\Controllers\OrdonnanceController::class, 'generatePdf'])
         ->name('ordonnances.pdf')
+        ->middleware('role:SuperAdmin|Admin|Médecin|Infirmier');
+
+    // ─── Laboratoire ───────────────────────────────────────────────────────────
+    Route::resource('labo', \App\Http\Controllers\LaboController::class)
         ->middleware('role:SuperAdmin|Admin|Médecin|Infirmier');
 
     // ─── Pharmacie & Stocks ────────────────────────────────────────────────────
@@ -120,6 +133,9 @@ Route::middleware(['auth', 'check.license'])->group(function () {
     Route::get('factures/{facture}/pdf', [\App\Http\Controllers\FactureController::class, 'generatePdf'])
         ->name('factures.pdf')
         ->middleware('role:SuperAdmin|Admin|Comptable|Réceptionniste');
+    Route::get('factures-export', [\App\Http\Controllers\FactureController::class, 'export'])
+        ->name('factures.export')
+        ->middleware('role:SuperAdmin|Admin|Comptable');
     // Paiement Routes
     Route::get('/factures/{facture}/checkout', [\App\Http\Controllers\PaymentController::class, 'checkout'])->name('factures.checkout');
     Route::post('/factures/{facture}/checkout', [\App\Http\Controllers\PaymentController::class, 'process'])->name('factures.checkout.process');

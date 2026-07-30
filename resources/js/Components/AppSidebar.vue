@@ -1,6 +1,7 @@
 <script setup>
 import { Link, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { 
     LayoutDashboard, 
     Users, 
@@ -23,6 +24,7 @@ import {
 } from 'lucide-vue-next';
 
 const page = usePage();
+const { t } = useI18n();
 const userRoles = computed(() => page.props.auth.user?.roles || []);
 const user = computed(() => page.props.auth.user);
 const isAdmin = computed(() => userRoles.value.includes('Admin'));
@@ -37,41 +39,6 @@ const isHovered = ref(false);
 
 const isVisible = computed(() => isExpanded.value || isHovered.value);
 
-const navItems = computed(() => {
-    const items = [
-        { name: 'Tableau de bord', route: 'dashboard', icon: LayoutDashboard, color: 'text-primary-500' },
-    ];
-
-    if (isSuperAdmin.value || isAdmin.value || isMedecin.value || isInfirmier.value || isReceptionniste.value || isComptable.value) {
-        items.push({ name: 'Patients', route: 'patients.index', icon: Users, color: 'text-emerald-500' });
-    }
-
-    if (isSuperAdmin.value || isAdmin.value || isMedecin.value || isInfirmier.value) {
-        items.push({ name: 'Consultations', route: 'consultations.index', icon: Calendar, color: 'text-blue-500' });
-        items.push({ name: 'Fiches Médicales', route: 'fiches.index', icon: FileText, color: 'text-indigo-500' });
-        items.push({ name: 'Ordonnances', route: 'ordonnances.index', icon: Pill, color: 'text-violet-500' });
-    }
-
-    if (isSuperAdmin.value || isAdmin.value || isMedecin.value || isInfirmier.value || isReceptionniste.value) {
-        items.push({ name: 'Chambres', route: 'chambres.index', icon: BedDouble, color: 'text-cyan-500' });
-        items.push({ name: 'Hospitalisations', route: 'hebergements.index', icon: BedDouble, color: 'text-teal-500' });
-    }
-
-    if (isSuperAdmin.value || isAdmin.value || isComptable.value || isReceptionniste.value) {
-        items.push({ name: 'Caisse / Factures', route: 'factures.index', icon: CreditCard, color: 'text-amber-500' });
-    }
-
-    if (isSuperAdmin.value || isAdmin.value) {
-        items.push({ name: 'Agents', route: 'agents.index', icon: UserCog, color: 'text-orange-500' });
-        items.push({ name: 'Produits / Pharmacie', route: 'produits.index', icon: Pill, color: 'text-rose-500' });
-        items.push({ name: 'Fournisseurs', route: 'fournisseurs.index', icon: Truck, color: 'text-secondary-500' });
-        items.push({ name: 'Commandes (Achats)', route: 'commandes.index', icon: ShoppingCart, color: 'text-secondary-500' });
-        items.push({ name: 'Réceptions (Entrées)', route: 'receptions.index', icon: ClipboardList, color: 'text-secondary-500' });
-    }
-
-    return items;
-});
-
 const showAgenda = computed(() =>
     userRoles.value.some(r => ['SuperAdmin', 'Admin', 'Médecin', 'Réceptionniste'].includes(r))
 );
@@ -81,6 +48,82 @@ const showSystem = computed(() =>
 const showUsers = computed(() =>
     userRoles.value.some(r => ['SuperAdmin', 'Admin'].includes(r))
 );
+
+const menuCategories = computed(() => {
+    const categories = [];
+
+    // 1. Général
+    categories.push({
+        name: t('general_category'),
+        items: [
+            { name: t('dashboard'), route: 'dashboard', icon: LayoutDashboard, color: 'text-primary-500' }
+        ]
+    });
+
+    // 2. Médical
+    const medicalItems = [];
+    if (isSuperAdmin.value || isAdmin.value || isMedecin.value || isInfirmier.value || isReceptionniste.value || isComptable.value) {
+        medicalItems.push({ name: t('patients'), route: 'patients.index', icon: Users, color: 'text-emerald-500' });
+    }
+    if (isSuperAdmin.value || isAdmin.value || isMedecin.value || isInfirmier.value) {
+        medicalItems.push({ name: t('consultations'), route: 'consultations.index', icon: Calendar, color: 'text-blue-500' });
+        medicalItems.push({ name: t('medical_files'), route: 'fiches.index', icon: FileText, color: 'text-indigo-500' });
+        medicalItems.push({ name: t('prescriptions'), route: 'ordonnances.index', icon: Pill, color: 'text-violet-500' });
+    }
+    if (showAgenda.value) {
+        medicalItems.push({ name: t('appointments'), route: 'rendezvous.index', icon: Calendar, color: 'text-blue-500' });
+    }
+    if (medicalItems.length > 0) {
+        categories.push({ name: t('medical_category'), items: medicalItems });
+    }
+
+    // 3. Hospitalisation
+    const hospItems = [];
+    if (isSuperAdmin.value || isAdmin.value || isMedecin.value || isInfirmier.value || isReceptionniste.value) {
+        hospItems.push({ name: t('rooms'), route: 'chambres.index', icon: BedDouble, color: 'text-cyan-500' });
+        hospItems.push({ name: t('hospitalizations'), route: 'hebergements.index', icon: BedDouble, color: 'text-teal-500' });
+    }
+    if (hospItems.length > 0) {
+        categories.push({ name: t('hospitalization_category'), items: hospItems });
+    }
+
+    // 4. Administration & Stocks
+    const adminItems = [];
+    if (isSuperAdmin.value || isAdmin.value || isComptable.value || isReceptionniste.value) {
+        adminItems.push({ name: t('billing'), route: 'factures.index', icon: CreditCard, color: 'text-amber-500' });
+    }
+    if (isSuperAdmin.value || isAdmin.value) {
+        adminItems.push({ name: t('staff'), route: 'agents.index', icon: UserCog, color: 'text-orange-500' });
+        adminItems.push({ name: t('pharmacy'), route: 'produits.index', icon: Pill, color: 'text-rose-500' });
+        adminItems.push({ name: t('suppliers'), route: 'fournisseurs.index', icon: Truck, color: 'text-secondary-500' });
+        adminItems.push({ name: t('purchases'), route: 'commandes.index', icon: ShoppingCart, color: 'text-secondary-500' });
+        adminItems.push({ name: t('receptions'), route: 'receptions.index', icon: ClipboardList, color: 'text-secondary-500' });
+    }
+    if (adminItems.length > 0) {
+        categories.push({ name: t('administration_category'), items: adminItems });
+    }
+
+    // 5. Système
+    const systemItems = [];
+    if (showSystem.value) {
+        systemItems.push({ name: t('settings'), route: 'settings.index', icon: Settings, color: 'text-primary-500' });
+        if (isSuperAdmin.value) {
+            systemItems.push({ name: t('hospitals'), route: 'platform.hospitals.index', icon: Building2, color: 'text-primary-500' });
+        }
+        systemItems.push({ name: t('subscription'), route: 'license.index', icon: KeyRound, color: 'text-primary-500' });
+        if (showUsers.value) {
+            systemItems.push({ name: t('users'), route: 'platform.users.index', icon: UserCheck, color: 'text-primary-500' });
+        }
+        if (isSuperAdmin.value || isAdmin.value) {
+            systemItems.push({ name: t('audit'), route: 'audit-logs.index', icon: ShieldCheck, color: 'text-primary-500' });
+        }
+    }
+    if (systemItems.length > 0) {
+        categories.push({ name: t('system'), items: systemItems });
+    }
+
+    return categories;
+});
 </script>
 
 <template>
@@ -148,23 +191,22 @@ const showUsers = computed(() =>
     <!-- Nav menu -->
     <div class="flex-1 flex flex-col overflow-y-auto overflow-x-hidden py-4 px-3 gap-1 scrollbar-thin">
       
-      <!-- Section: Menu Principal -->
-      <div>
+      <!-- Dynamic Categories -->
+      <div v-for="(category, idx) in menuCategories" :key="idx" :class="{'mt-4': idx > 0}">
         <p v-if="isVisible" class="px-2 mb-2 text-[10px] uppercase font-bold tracking-widest text-secondary-400">
-          Menu Principal
+          {{ category.name }}
         </p>
         <div v-else class="flex justify-center mb-2">
           <div class="w-6 h-px bg-secondary-200"></div>
         </div>
 
         <ul class="flex flex-col gap-0.5">
-          <!-- Dynamic nav items -->
-          <li v-for="item in navItems" :key="item.name" class="relative group/item">
+          <li v-for="item in category.items" :key="item.name" class="relative group/item">
             <Link
               :href="route(item.route)"
               :class="[
                 'relative flex items-center gap-3 px-2.5 py-2 rounded-xl text-sm font-medium transition-all duration-200',
-                route().current(item.route)
+                route().current(item.route.replace('.index', '.*').replace('dashboard', 'dashboard'))
                   ? 'bg-primary-50 text-primary-700 shadow-sm'
                   : 'text-secondary-600 hover:bg-secondary-50 hover:text-secondary-900',
                 !isExpanded && !isHovered ? 'lg:justify-center' : 'lg:justify-start'
@@ -172,7 +214,7 @@ const showUsers = computed(() =>
             >
               <!-- Active indicator bar -->
               <span
-                v-if="route().current(item.route)"
+                v-if="route().current(item.route.replace('.index', '.*').replace('dashboard', 'dashboard'))"
                 class="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 rounded-r-full bg-primary-500"
               ></span>
               
@@ -180,7 +222,7 @@ const showUsers = computed(() =>
                 :is="item.icon" 
                 :class="[
                     'w-[18px] h-[18px] flex-shrink-0 transition-colors duration-200',
-                    route().current(item.route) ? item.color : 'text-secondary-400 group-hover/item:text-secondary-600'
+                    route().current(item.route.replace('.index', '.*').replace('dashboard', 'dashboard')) ? item.color : 'text-secondary-400 group-hover/item:text-secondary-600'
                 ]"
               />
               <Transition
@@ -203,163 +245,6 @@ const showUsers = computed(() =>
               <div class="bg-secondary-900 text-white text-xs font-medium rounded-lg px-2.5 py-1.5 whitespace-nowrap shadow-lg opacity-0 group-hover/item:opacity-100 transition-opacity duration-200">
                 {{ item.name }}
               </div>
-            </div>
-          </li>
-
-          <!-- Agenda -->
-          <li v-if="showAgenda" class="relative group/item">
-            <Link
-              :href="route('rendezvous.index')"
-              :class="[
-                'relative flex items-center gap-3 px-2.5 py-2 rounded-xl text-sm font-medium transition-all duration-200',
-                route().current('rendezvous.*')
-                  ? 'bg-primary-50 text-primary-700 shadow-sm'
-                  : 'text-secondary-600 hover:bg-secondary-50 hover:text-secondary-900',
-                !isExpanded && !isHovered ? 'lg:justify-center' : 'lg:justify-start'
-              ]"
-            >
-              <span
-                v-if="route().current('rendezvous.*')"
-                class="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 rounded-r-full bg-primary-500"
-              ></span>
-              <Calendar :class="['w-[18px] h-[18px] flex-shrink-0', route().current('rendezvous.*') ? 'text-blue-500' : 'text-secondary-400 group-hover/item:text-secondary-600']" />
-              <Transition
-                enter-active-class="transition-all duration-200"
-                enter-from-class="opacity-0"
-                enter-to-class="opacity-100"
-              >
-                <span v-if="isVisible" class="truncate">Agenda</span>
-              </Transition>
-            </Link>
-            <div v-if="!isExpanded && !isHovered" class="pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-3 hidden lg:flex items-center z-50">
-              <div class="bg-secondary-900 text-white text-xs font-medium rounded-lg px-2.5 py-1.5 whitespace-nowrap shadow-lg opacity-0 group-hover/item:opacity-100 transition-opacity duration-200">Agenda</div>
-            </div>
-          </li>
-        </ul>
-      </div>
-
-      <!-- Section: Système -->
-      <div v-if="showSystem" class="mt-4">
-        <p v-if="isVisible" class="px-2 mb-2 text-[10px] uppercase font-bold tracking-widest text-secondary-400">
-          Système
-        </p>
-        <div v-else class="flex justify-center mb-2">
-          <div class="w-6 h-px bg-secondary-200"></div>
-        </div>
-
-        <ul class="flex flex-col gap-0.5">
-          <!-- Paramètres de l'hôpital -->
-          <li class="relative group/item">
-            <Link
-              :href="route('settings.index')"
-              :class="[
-                'relative flex items-center gap-3 px-2.5 py-2 rounded-xl text-sm font-medium transition-all duration-200',
-                route().current('settings.*')
-                  ? 'bg-primary-50 text-primary-700 shadow-sm'
-                  : 'text-secondary-600 hover:bg-secondary-50 hover:text-secondary-900',
-                !isExpanded && !isHovered ? 'lg:justify-center' : 'lg:justify-start'
-              ]"
-            >
-              <span v-if="route().current('settings.*')" class="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 rounded-r-full bg-primary-500"></span>
-              <Settings :class="['w-[18px] h-[18px] flex-shrink-0', route().current('settings.*') ? 'text-primary-500' : 'text-secondary-400 group-hover/item:text-secondary-600']" />
-              <Transition enter-active-class="transition-all duration-200" enter-from-class="opacity-0" enter-to-class="opacity-100">
-                <span v-if="isVisible" class="truncate">Paramètres</span>
-              </Transition>
-            </Link>
-            <div v-if="!isExpanded && !isHovered" class="pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-3 hidden lg:flex items-center z-50">
-              <div class="bg-secondary-900 text-white text-xs font-medium rounded-lg px-2.5 py-1.5 whitespace-nowrap shadow-lg opacity-0 group-hover/item:opacity-100 transition-opacity duration-200">Paramètres</div>
-            </div>
-          </li>
-
-          <!-- Hôpitaux (Tenants) -->
-          <li v-if="userRoles.includes('SuperAdmin')" class="relative group/item">
-            <Link
-              :href="route('platform.hospitals.index')"
-              :class="[
-                'relative flex items-center gap-3 px-2.5 py-2 rounded-xl text-sm font-medium transition-all duration-200',
-                route().current('platform.hospitals.*')
-                  ? 'bg-primary-50 text-primary-700 shadow-sm'
-                  : 'text-secondary-600 hover:bg-secondary-50 hover:text-secondary-900',
-                !isExpanded && !isHovered ? 'lg:justify-center' : 'lg:justify-start'
-              ]"
-            >
-              <span v-if="route().current('platform.hospitals.*')" class="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 rounded-r-full bg-primary-500"></span>
-              <Building2 :class="['w-[18px] h-[18px] flex-shrink-0', route().current('platform.hospitals.*') ? 'text-primary-500' : 'text-secondary-400 group-hover/item:text-secondary-600']" />
-              <Transition enter-active-class="transition-all duration-200" enter-from-class="opacity-0" enter-to-class="opacity-100">
-                <span v-if="isVisible" class="truncate">Hôpitaux (Tenants)</span>
-              </Transition>
-            </Link>
-            <div v-if="!isExpanded && !isHovered" class="pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-3 hidden lg:flex items-center z-50">
-              <div class="bg-secondary-900 text-white text-xs font-medium rounded-lg px-2.5 py-1.5 whitespace-nowrap shadow-lg opacity-0 group-hover/item:opacity-100 transition-opacity duration-200">Hôpitaux (Tenants)</div>
-            </div>
-          </li>
-
-          <!-- Licence -->
-          <li class="relative group/item">
-            <Link
-              :href="route('license.index')"
-              :class="[
-                'relative flex items-center gap-3 px-2.5 py-2 rounded-xl text-sm font-medium transition-all duration-200',
-                route().current('license.*')
-                  ? 'bg-primary-50 text-primary-700 shadow-sm'
-                  : 'text-secondary-600 hover:bg-secondary-50 hover:text-secondary-900',
-                !isExpanded && !isHovered ? 'lg:justify-center' : 'lg:justify-start'
-              ]"
-            >
-              <span v-if="route().current('license.*')" class="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 rounded-r-full bg-primary-500"></span>
-              <KeyRound :class="['w-[18px] h-[18px] flex-shrink-0', route().current('license.*') ? 'text-primary-500' : 'text-secondary-400 group-hover/item:text-secondary-600']" />
-              <Transition enter-active-class="transition-all duration-200" enter-from-class="opacity-0" enter-to-class="opacity-100">
-                <span v-if="isVisible" class="truncate">Abonnement & Licence</span>
-              </Transition>
-            </Link>
-            <div v-if="!isExpanded && !isHovered" class="pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-3 hidden lg:flex items-center z-50">
-              <div class="bg-secondary-900 text-white text-xs font-medium rounded-lg px-2.5 py-1.5 whitespace-nowrap shadow-lg opacity-0 group-hover/item:opacity-100 transition-opacity duration-200">Abonnement & Licence</div>
-            </div>
-          </li>
-
-          <!-- Gestion Utilisateurs -->
-          <li v-if="showUsers" class="relative group/item">
-            <Link
-              :href="route('platform.users.index')"
-              :class="[
-                'relative flex items-center gap-3 px-2.5 py-2 rounded-xl text-sm font-medium transition-all duration-200',
-                route().current('platform.users.*')
-                  ? 'bg-primary-50 text-primary-700 shadow-sm'
-                  : 'text-secondary-600 hover:bg-secondary-50 hover:text-secondary-900',
-                !isExpanded && !isHovered ? 'lg:justify-center' : 'lg:justify-start'
-              ]"
-            >
-              <span v-if="route().current('platform.users.*')" class="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 rounded-r-full bg-primary-500"></span>
-              <UserCheck :class="['w-[18px] h-[18px] flex-shrink-0', route().current('platform.users.*') ? 'text-primary-500' : 'text-secondary-400 group-hover/item:text-secondary-600']" />
-              <Transition enter-active-class="transition-all duration-200" enter-from-class="opacity-0" enter-to-class="opacity-100">
-                <span v-if="isVisible" class="truncate">Utilisateurs</span>
-              </Transition>
-            </Link>
-            <div v-if="!isExpanded && !isHovered" class="pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-3 hidden lg:flex items-center z-50">
-              <div class="bg-secondary-900 text-white text-xs font-medium rounded-lg px-2.5 py-1.5 whitespace-nowrap shadow-lg opacity-0 group-hover/item:opacity-100 transition-opacity duration-200">Utilisateurs</div>
-            </div>
-          </li>
-
-          <!-- Audit -->
-          <li v-if="userRoles.includes('SuperAdmin') || userRoles.includes('Admin')" class="relative group/item">
-            <Link
-              :href="route('audit-logs.index')"
-              :class="[
-                'relative flex items-center gap-3 px-2.5 py-2 rounded-xl text-sm font-medium transition-all duration-200',
-                route().current('audit-logs.*')
-                  ? 'bg-primary-50 text-primary-700 shadow-sm'
-                  : 'text-secondary-600 hover:bg-secondary-50 hover:text-secondary-900',
-                !isExpanded && !isHovered ? 'lg:justify-center' : 'lg:justify-start'
-              ]"
-            >
-              <span v-if="route().current('audit-logs.*')" class="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 rounded-r-full bg-primary-500"></span>
-              <ShieldCheck :class="['w-[18px] h-[18px] flex-shrink-0', route().current('audit-logs.*') ? 'text-primary-500' : 'text-secondary-400 group-hover/item:text-secondary-600']" />
-              <Transition enter-active-class="transition-all duration-200" enter-from-class="opacity-0" enter-to-class="opacity-100">
-                <span v-if="isVisible" class="truncate">Audit</span>
-              </Transition>
-            </Link>
-            <div v-if="!isExpanded && !isHovered" class="pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-3 hidden lg:flex items-center z-50">
-              <div class="bg-secondary-900 text-white text-xs font-medium rounded-lg px-2.5 py-1.5 whitespace-nowrap shadow-lg opacity-0 group-hover/item:opacity-100 transition-opacity duration-200">Audit</div>
             </div>
           </li>
         </ul>

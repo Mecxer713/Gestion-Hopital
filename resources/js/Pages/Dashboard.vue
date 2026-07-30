@@ -45,7 +45,7 @@ const occupationBarColor = computed(() => {
 const kpiCards = computed(() => [
     {
         title: 'Recettes Totales',
-        value: (props.stats?.revenus || 0) + ' $',
+        value: Number(props.stats?.revenus || 0).toFixed(2) + ' $',
         subtitle: 'Factures payées',
         icon: CreditCard,
         gradient: 'from-emerald-500 to-teal-600',

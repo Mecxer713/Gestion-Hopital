@@ -1,8 +1,9 @@
 <script setup>
 import { Link, router, usePage } from '@inertiajs/vue3';
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
-import { Search, Menu, LogOut, User, ChevronRight, Home, X } from 'lucide-vue-next';
+import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue';
+import { Search, Menu, LogOut, User, ChevronRight, Home, X, Moon, Sun, Globe } from 'lucide-vue-next';
 import NotificationCenter from '@/Components/NotificationCenter.vue';
+import { useI18n } from 'vue-i18n';
 
 const props = defineProps({
     user: Object,
@@ -13,6 +14,37 @@ const dropdownOpen = ref(false);
 const searchOpen = ref(false);
 const searchQuery = ref('');
 const dropdownRef = ref(null);
+const langDropdownRef = ref(null);
+const langDropdownOpen = ref(false);
+
+const { locale } = useI18n();
+
+const setLocale = (lang) => {
+    locale.value = lang;
+    localStorage.setItem('locale', lang);
+    langDropdownOpen.value = false;
+};
+
+// ---- Dark Mode ----
+const isDark = ref(false);
+
+onMounted(() => {
+    if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        isDark.value = true;
+        document.documentElement.classList.add('dark');
+    }
+});
+
+const toggleDarkMode = () => {
+    isDark.value = !isDark.value;
+    if (isDark.value) {
+        document.documentElement.classList.add('dark');
+        localStorage.setItem('theme', 'dark');
+    } else {
+        document.documentElement.classList.remove('dark');
+        localStorage.setItem('theme', 'light');
+    }
+};
 
 // ---- Breadcrumb ----
 const routeLabels = {
@@ -71,6 +103,9 @@ const toggleSearch = () => {
 const handleClickOutside = (event) => {
     if (dropdownRef.value && !dropdownRef.value.contains(event.target)) {
         dropdownOpen.value = false;
+    }
+    if (langDropdownRef.value && !langDropdownRef.value.contains(event.target)) {
+        langDropdownOpen.value = false;
     }
 };
 
@@ -135,6 +170,58 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', handleClickOutsi
         <!-- Notifications -->
         <NotificationCenter />
 
+        <!-- Language Dropdown -->
+        <div class="relative" ref="langDropdownRef">
+            <button
+                @click="langDropdownOpen = !langDropdownOpen"
+                class="p-2 rounded-xl text-secondary-500 hover:bg-secondary-50 transition-colors flex items-center gap-1"
+                title="Changer de langue"
+            >
+                <Globe class="w-5 h-5" />
+                <span class="text-xs font-semibold uppercase">{{ locale }}</span>
+            </button>
+            <Transition
+                enter-active-class="transition-all duration-200 ease-out"
+                enter-from-class="opacity-0 scale-95 translate-y-1"
+                enter-to-class="opacity-100 scale-100 translate-y-0"
+                leave-active-class="transition-all duration-150 ease-in"
+                leave-from-class="opacity-100 scale-100 translate-y-0"
+                leave-to-class="opacity-0 scale-95 translate-y-1"
+            >
+                <div
+                    v-if="langDropdownOpen"
+                    class="absolute right-0 mt-2 w-32 origin-top-right rounded-2xl border border-secondary-200 bg-white shadow-soft-lg overflow-hidden"
+                >
+                    <div class="py-1.5">
+                        <button
+                            @click="setLocale('fr')"
+                            class="flex w-full items-center px-4 py-2 text-sm text-secondary-700 hover:bg-secondary-50 transition-colors"
+                            :class="{'bg-primary-50 text-primary-700 font-semibold': locale === 'fr'}"
+                        >
+                            Français
+                        </button>
+                        <button
+                            @click="setLocale('en')"
+                            class="flex w-full items-center px-4 py-2 text-sm text-secondary-700 hover:bg-secondary-50 transition-colors"
+                            :class="{'bg-primary-50 text-primary-700 font-semibold': locale === 'en'}"
+                        >
+                            English
+                        </button>
+                    </div>
+                </div>
+            </Transition>
+        </div>
+
+        <!-- Dark Mode Toggle -->
+        <button
+          @click="toggleDarkMode"
+          class="p-2 rounded-xl text-secondary-500 hover:bg-secondary-50 transition-colors"
+          title="Basculer le thème"
+        >
+          <Sun v-if="isDark" class="w-5 h-5" />
+          <Moon v-else class="w-5 h-5" />
+        </button>
+
         <!-- Divider -->
         <div class="h-6 w-px bg-secondary-200 mx-1"></div>
 
@@ -183,7 +270,7 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', handleClickOutsi
                   class="flex items-center gap-3 px-4 py-2.5 text-sm text-secondary-700 hover:bg-secondary-50 hover:text-secondary-900 transition-colors"
                 >
                   <User class="w-4 h-4 text-secondary-400" />
-                  Mon Profil
+                  {{ t('profile') }}
                 </Link>
               </div>
 
@@ -196,7 +283,7 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', handleClickOutsi
                   class="flex w-full items-center gap-3 px-4 py-2.5 text-sm text-danger-600 hover:bg-danger-50 transition-colors"
                 >
                   <LogOut class="w-4 h-4" />
-                  Déconnexion
+                  {{ t('logout') }}
                 </Link>
               </div>
             </div>
