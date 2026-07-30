@@ -3,11 +3,21 @@ import { ref, computed } from 'vue';
 import AppSidebar from '@/Components/AppSidebar.vue';
 import AppHeader from '@/Components/AppHeader.vue';
 import ToastNotification from '@/Components/ToastNotification.vue';
+import TenantSelectionModal from '@/Components/TenantSelectionModal.vue';
 import { usePage, Link } from '@inertiajs/vue3';
 import { AlertTriangle, KeyRound, X } from 'lucide-vue-next';
+import { provide } from 'vue';
 
 const page = usePage();
 const bannerDismissed = ref(false);
+
+const localShowTenantModal = ref(false);
+const intendedTenantUrl = ref('');
+
+provide('requestTenantSelection', (url) => {
+    intendedTenantUrl.value = url;
+    localShowTenantModal.value = true;
+});
 
 const licenseInfo = computed(() => page.props.licenseInfo);
 const usagePercent = computed(() => {
@@ -153,5 +163,8 @@ const bannerColor = computed(() => {
 
         <!-- Toast Notification Global -->
         <ToastNotification />
+        
+        <!-- Tenant Selection Modal -->
+        <TenantSelectionModal :show="$page.props.show_tenant_modal || localShowTenantModal" :intended-url="intendedTenantUrl" @close="localShowTenantModal = false" />
     </div>
 </template>
