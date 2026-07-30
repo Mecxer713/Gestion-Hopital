@@ -35,9 +35,45 @@
         .status-Payée { background-color: #10b981; }
         .status-En { background-color: #f59e0b; }
         .status-Annulée { background-color: #ef4444; }
+
+        /* Tampon DUPLICATA */
+        .duplicata-stamp {
+            position: fixed;
+            top: 40%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(-30deg);
+            font-size: 80px;
+            font-weight: 900;
+            color: rgba(239, 68, 68, 0.18);
+            border: 8px solid rgba(239, 68, 68, 0.18);
+            padding: 10px 30px;
+            border-radius: 10px;
+            letter-spacing: 8px;
+            z-index: 1000;
+            pointer-events: none;
+            text-transform: uppercase;
+        }
+        .duplicata-banner {
+            background: #fef2f2;
+            border: 2px solid #ef4444;
+            border-radius: 8px;
+            padding: 8px 16px;
+            margin-bottom: 20px;
+            text-align: center;
+            font-weight: bold;
+            color: #dc2626;
+            font-size: 13px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
     </style>
 </head>
 <body>
+
+    @if(!empty($is_duplicate) && $is_duplicate)
+    <div class="duplicata-stamp">DUPLICATA</div>
+    <div class="duplicata-banner">⚠ Duplicata — Copie n° {{ $print_count ?? '' }} — Document non original</div>
+    @endif
 
     <div class="header">
         <table>

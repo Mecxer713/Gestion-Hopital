@@ -3,6 +3,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import UpdatePasswordForm from './Partials/UpdatePasswordForm.vue';
 import UpdateProfileInformationForm from './Partials/UpdateProfileInformationForm.vue';
 import HospitalSettingsForm from './Partials/HospitalSettingsForm.vue';
+import TwoFactorAuthenticationForm from './Partials/TwoFactorAuthenticationForm.vue';
 import { Head, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import { User, Shield, Building2 } from 'lucide-vue-next';
@@ -59,6 +60,13 @@ const isAdmin = computed(() => user.value?.roles?.some(r => ['SuperAdmin', 'Admi
             <div class="bg-white rounded-2xl shadow-sm border border-secondary-200 overflow-hidden">
                 <div class="p-6 sm:p-8">
                     <UpdatePasswordForm />
+                </div>
+            </div>
+
+            <!-- Two Factor Auth -->
+            <div class="bg-white rounded-2xl shadow-sm border border-secondary-200 overflow-hidden">
+                <div class="p-6 sm:p-8">
+                    <TwoFactorAuthenticationForm />
                 </div>
             </div>
 

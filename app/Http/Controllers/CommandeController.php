@@ -5,9 +5,16 @@ namespace App\Http\Controllers;
 use App\Models\Commande;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
+use App\Services\StockService;
 
 class CommandeController extends Controller
 {
+    protected StockService $stockService;
+
+    public function __construct(StockService $stockService)
+    {
+        $this->stockService = $stockService;
+    }
     public function index()
     {
         $commandes = \App\Models\Commande::latest()->paginate(10);
@@ -38,7 +45,7 @@ class CommandeController extends Controller
             'prix_total' => 'required|string',
         ]);
 
-        \App\Models\Commande::create($validated);
+        $this->stockService->createCommande($validated);
 
         return redirect()->route('commandes.index')->with('success', 'Commande créée avec succès.');
     }
@@ -66,14 +73,14 @@ class CommandeController extends Controller
             'prix_total' => 'required|string',
         ]);
 
-        $commande->update($validated);
+        $this->stockService->updateCommande($commande, $validated);
 
         return redirect()->route('commandes.index')->with('success', 'Commande mise à jour avec succès.');
     }
 
     public function destroy(\App\Models\Commande $commande)
     {
-        $commande->delete();
+        $this->stockService->deleteCommande($commande);
         return redirect()->route('commandes.index')->with('success', 'Commande supprimée avec succès.');
     }
 }

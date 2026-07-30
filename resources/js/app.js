@@ -5,6 +5,20 @@ import { createInertiaApp } from '@inertiajs/vue3';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createApp, h } from 'vue';
 import { ZiggyVue } from '../../vendor/tightenco/ziggy';
+import { createI18n } from 'vue-i18n';
+
+import fr from './locales/fr.json';
+import en from './locales/en.json';
+
+const i18n = createI18n({
+    legacy: false,
+    locale: localStorage.getItem('locale') || 'fr',
+    fallbackLocale: 'en',
+    messages: {
+        fr,
+        en
+    }
+});
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
@@ -19,6 +33,7 @@ createInertiaApp({
         return createApp({ render: () => h(App, props) })
             .use(plugin)
             .use(ZiggyVue)
+            .use(i18n)
             .mount(el);
     },
     progress: {

@@ -7,6 +7,8 @@ use App\Http\Requests\UpdatePatientRequest;
 use App\Models\Patient;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
+use Maatwebsite\Excel\Facades\Excel;
+use App\Exports\PatientsExport;
 
 class PatientController extends Controller
 {
@@ -79,5 +81,13 @@ class PatientController extends Controller
         $patient->delete();
 
         return redirect()->route('patients.index')->with('success', 'Patient supprimé avec succès.');
+    }
+
+    /**
+     * Export all patients to Excel.
+     */
+    public function export()
+    {
+        return Excel::download(new PatientsExport, 'patients.xlsx');
     }
 }

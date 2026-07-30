@@ -96,6 +96,17 @@ const deleteEvent = async () => {
     }
 };
 
+const markArrived = async () => {
+    if (!form.id) return;
+    try {
+        await axios.post(route('rendezvous.arrive', form.id));
+        emit('saved');
+        close();
+    } catch (e) {
+        console.error(e);
+    }
+};
+
 const close = () => {
     emit('close');
 };
@@ -223,6 +234,10 @@ const close = () => {
             <div class="px-6 py-4 border-t border-secondary-200 bg-secondary-50 flex items-center justify-end gap-3 shrink-0 rounded-b-lg">
                 <button type="button" @click="close" class="px-4 py-2 text-sm font-medium text-secondary-700 bg-white border border-secondary-300 rounded-xl hover:bg-secondary-50 transition-colors shadow-sm">
                     Annuler
+                </button>
+                <button v-if="form.id && form.statut !== 'En cours' && form.statut !== 'Terminé'" type="button" @click="markArrived" class="inline-flex items-center gap-2 px-5 py-2 text-sm font-semibold text-white bg-success-600 rounded-xl hover:bg-success-700 transition-colors shadow-sm">
+                    <CheckCircle class="w-4 h-4" />
+                    Marquer Arrivé
                 </button>
                 <button type="button" @click="submit" :disabled="form.processing" class="inline-flex items-center gap-2 px-5 py-2 text-sm font-semibold text-white bg-primary-600 rounded-xl hover:bg-primary-700 transition-colors shadow-sm disabled:opacity-50">
                     <CheckCircle class="w-4 h-4" />

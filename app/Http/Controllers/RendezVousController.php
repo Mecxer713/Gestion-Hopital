@@ -8,6 +8,8 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Carbon\Carbon;
+use App\Jobs\SendAppointmentReminderEmail;
+use App\Events\PatientArrived;
 
 class RendezVousController extends Controller
 {
@@ -257,6 +259,29 @@ class RendezVousController extends Controller
             'notifications' => $notifications,
             'count'         => $notifications->filter(fn($n) => $n['urgent'])->count(),
         ]);
+    }
+
+    public function sendReminder(RendezVous $rendezvou)
+    {
+        SendAppointmentReminderEmail::dispatch($rendezvou);
+
+        if (request()->wantsJson()) {
+            return response()->json(['success' => true]);
+        }
+
+        return redirect()->back()->with('success', 'Rappel envoyé !');
+    }
+
+    public function markArrived(RendezVous $rendezvou)
+    {
+        $rendezvou->update(['statut' => 'En cours']);
+        broadcast(new PatientArrived($rendezvou));
+
+        if (request()->wantsJson()) {
+            return response()->json(['success' => true]);
+        }
+
+        return redirect()->back()->with('success', 'Patient marqué comme arrivé !');
     }
 
     public function destroy(RendezVous $rendezvou)
