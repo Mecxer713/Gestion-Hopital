@@ -52,6 +52,11 @@ class Proprietaite extends Model
         return $this->hasOne(License::class)->where('status', 'active')->latest();
     }
 
+    public function latestLicense()
+    {
+        return $this->hasOne(License::class)->latestOfMany();
+    }
+
     public function consultations()
     {
         return $this->hasMany(Consultation::class);

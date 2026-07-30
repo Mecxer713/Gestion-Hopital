@@ -45,6 +45,7 @@
             "receptions": "Réceptions (Entrées)",
             "settings": "Paramètres",
             "hospitals": "Hôpitaux",
+            "licenses_admin": "Gestion des Licences",
             "subscription": "Abonnement & Licence",
             "users": "Utilisateurs",
             "audit": "Journal d'Audit"
@@ -103,5 +104,14 @@
         "trend": "Tendance",
         "registered": "Inscrits",
         "no_phone": "Sans téléphone"
+    },
+    "license": {
+        "status": {
+            "active": "Actif",
+            "suspended": "Suspendu",
+            "revoked": "Révoqué",
+            "expired": "Expiré",
+            "none": "Non licencié"
+        }
     }
 }

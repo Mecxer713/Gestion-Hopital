@@ -40,9 +40,35 @@ class LicenseService
         // Disable old active licenses
         $proprietaite->licenses()->update(['status' => 'expired']);
 
-        $license->update(['proprietaite_id' => $proprietaite->id]);
+        $license->update([
+            'proprietaite_id' => $proprietaite->id,
+            'activation_date' => now()
+        ]);
 
         return true;
+    }
+
+    /**
+     * Revoke a license
+     */
+    public function revokeLicense(License $license, string $reason)
+    {
+        return $license->update([
+            'status' => 'revoked',
+            'revocation_reason' => $reason
+        ]);
+    }
+
+    /**
+     * Renew a license
+     */
+    public function renewLicense(License $license, Carbon $newExpiryDate)
+    {
+        return $license->update([
+            'status' => 'active',
+            'expires_at' => $newExpiryDate,
+            'revocation_reason' => null
+        ]);
     }
 
     public function checkConsultationLimit(Proprietaite $proprietaite): array

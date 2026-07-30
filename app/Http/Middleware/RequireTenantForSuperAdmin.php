@@ -32,6 +32,10 @@ class RequireTenantForSuperAdmin
                 'platform.hospitals.license',
                 'platform.users.index',
                 'platform.users.role',
+                'platform.licenses.index',
+                'platform.licenses.store',
+                'platform.licenses.revoke',
+                'platform.licenses.renew',
                 'audit-logs.index',
             ];
 

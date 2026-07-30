@@ -14,6 +14,15 @@ const bannerDismissed = ref(false);
 const localShowTenantModal = ref(false);
 const intendedTenantUrl = ref('');
 
+const handleTenantModalClose = () => {
+    localShowTenantModal.value = false;
+    if (page.props.show_tenant_modal) {
+        import('@inertiajs/vue3').then(({ router }) => {
+            router.get(route('dashboard'));
+        });
+    }
+};
+
 provide('requestTenantSelection', (url) => {
     intendedTenantUrl.value = url;
     localShowTenantModal.value = true;
@@ -165,6 +174,6 @@ const bannerColor = computed(() => {
         <ToastNotification />
         
         <!-- Tenant Selection Modal -->
-        <TenantSelectionModal :show="$page.props.show_tenant_modal || localShowTenantModal" :intended-url="intendedTenantUrl" @close="localShowTenantModal = false" />
+        <TenantSelectionModal :show="$page.props.show_tenant_modal || localShowTenantModal" :intended-url="intendedTenantUrl" @close="handleTenantModalClose" />
     </div>
 </template>

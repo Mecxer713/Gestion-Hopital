@@ -58,6 +58,28 @@ class PlatformController extends Controller
     /**
      * Met à jour les informations d'un hôpital (Admin de l'hôpital + SuperAdmin).
      */
+    public function storeHospital(Request $request)
+    {
+        $user = $request->user();
+        abort_unless($user->hasRole('SuperAdmin'), 403);
+
+        $validated = $request->validate([
+            'nom_firme' => 'required|string|max:255',
+            'adresse'   => 'nullable|string|max:500',
+            'telephone' => 'nullable|string|max:50',
+            'email'     => 'nullable|email|max:255',
+        ]);
+
+        $validated['logo'] = 'default.png';
+        
+        Proprietaite::create($validated);
+
+        return redirect()->back()->with('success', 'Nouvel hôpital créé avec succès.');
+    }
+
+    /**
+     * Met à jour les informations d'un hôpital (Admin de l'hôpital + SuperAdmin).
+     */
     public function updateHospital(Request $request)
     {
         $user = $request->user();

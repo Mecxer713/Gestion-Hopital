@@ -56,8 +56,16 @@ Route::middleware(['auth', 'check.license'])->group(function () {
     Route::prefix('platform')->name('platform.')->middleware('role:SuperAdmin')->group(function () {
         Route::get('hospitals', [\App\Http\Controllers\PlatformController::class, 'index'])
             ->name('hospitals.index');
+        Route::post('hospitals', [\App\Http\Controllers\PlatformController::class, 'storeHospital'])
+            ->name('hospitals.store');
         Route::post('hospitals/{hospital}/license', [\App\Http\Controllers\PlatformController::class, 'generateLicense'])
             ->name('hospitals.license');
+            
+        // Gestion Globale des Licences
+        Route::get('licenses', [\App\Http\Controllers\Platform\LicenseManagerController::class, 'index'])->name('licenses.index');
+        Route::post('licenses', [\App\Http\Controllers\Platform\LicenseManagerController::class, 'store'])->name('licenses.store');
+        Route::put('licenses/{license}/revoke', [\App\Http\Controllers\Platform\LicenseManagerController::class, 'revoke'])->name('licenses.revoke');
+        Route::put('licenses/{license}/renew', [\App\Http\Controllers\Platform\LicenseManagerController::class, 'renew'])->name('licenses.renew');
             
         // Changement de contexte
         Route::post('tenant/switch', [\App\Http\Controllers\TenantSwitchController::class, 'switch'])
