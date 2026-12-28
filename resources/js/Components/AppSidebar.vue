@@ -1,37 +1,15 @@
+<!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
 import { Link, usePage } from '@inertiajs/vue3';
 import { computed, ref, inject } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { 
-    LayoutDashboard, 
-    Users, 
-    FileText, 
-    Calendar, 
-    Pill, 
-    ShoppingCart, 
-    BedDouble, 
-    CreditCard, 
-    UserCog, 
-    Truck,
-    KeyRound,
-    Building2,
-    ClipboardList,
-    ShieldCheck,
-    ChevronLeft,
-    ChevronRight,
-    UserCheck,
-    Settings
-} from 'lucide-vue-next';
+import { icones } from '@/icones';
+import { ChevronLeft, ChevronRight, LayoutDashboard } from 'lucide-vue-next';
 
 const page = usePage();
 const { t, locale } = useI18n({ useScope: 'global' });
 const userRoles = computed(() => page.props.auth.user?.roles || []);
 const user = computed(() => page.props.auth.user);
-const isAdmin = computed(() => userRoles.value.includes('Admin'));
-const isMedecin = computed(() => userRoles.value.includes('Médecin'));
-const isInfirmier = computed(() => userRoles.value.includes('Infirmier'));
-const isReceptionniste = computed(() => userRoles.value.includes('Réceptionniste'));
-const isComptable = computed(() => userRoles.value.includes('Comptable'));
 const isSuperAdmin = computed(() => userRoles.value.includes('SuperAdmin'));
 
 const isExpanded = ref(true);
@@ -54,21 +32,10 @@ const handleMenuClick = (e, item) => {
 
 const isVisible = computed(() => isExpanded.value || isHovered.value);
 
-const showAgenda = computed(() =>
-    userRoles.value.some(r => ['SuperAdmin', 'Admin', 'Médecin', 'Réceptionniste'].includes(r))
-);
-const showSystem = computed(() =>
-    userRoles.value.some(r => ['SuperAdmin', 'Admin'].includes(r))
-);
-const showUsers = computed(() =>
-    userRoles.value.some(r => ['SuperAdmin', 'Admin'].includes(r))
-);
-
 const menuCategories = computed(() => {
     const _lang = locale.value;
     const categories = [];
 
-    // 1. Général
     categories.push({
         name: t('nav.categories.general'),
         items: [
@@ -76,67 +43,12 @@ const menuCategories = computed(() => {
         ]
     });
 
-    // 2. Médical
-    const medicalItems = [];
-    if (isSuperAdmin.value || isAdmin.value || isMedecin.value || isInfirmier.value || isReceptionniste.value || isComptable.value) {
-        medicalItems.push({ name: t('nav.items.patients'), route: 'patients.index', icon: Users, color: 'text-emerald-500' });
-    }
-    if (isSuperAdmin.value || isAdmin.value || isMedecin.value || isInfirmier.value) {
-        medicalItems.push({ name: t('nav.items.consultations'), route: 'consultations.index', icon: Calendar, color: 'text-blue-500' });
-        medicalItems.push({ name: t('nav.items.medical_files'), route: 'fiches.index', icon: FileText, color: 'text-indigo-500' });
-        medicalItems.push({ name: t('nav.items.prescriptions'), route: 'ordonnances.index', icon: Pill, color: 'text-violet-500' });
-    }
-    if (showAgenda.value) {
-        medicalItems.push({ name: t('nav.items.appointments'), route: 'rendezvous.index', icon: Calendar, color: 'text-blue-500' });
-    }
-    if (medicalItems.length > 0) {
-        categories.push({ name: t('nav.categories.medical'), items: medicalItems });
-    }
-
-    // 3. Hospitalisation
-    const hospItems = [];
-    if (isSuperAdmin.value || isAdmin.value || isMedecin.value || isInfirmier.value || isReceptionniste.value) {
-        hospItems.push({ name: t('nav.items.rooms'), route: 'chambres.index', icon: BedDouble, color: 'text-cyan-500' });
-        hospItems.push({ name: t('nav.items.hospitalizations'), route: 'hebergements.index', icon: BedDouble, color: 'text-teal-500' });
-    }
-    if (hospItems.length > 0) {
-        categories.push({ name: t('nav.categories.hospitalization'), items: hospItems });
-    }
-
-    // 4. Administration & Stocks
-    const adminItems = [];
-    if (isSuperAdmin.value || isAdmin.value || isComptable.value || isReceptionniste.value) {
-        adminItems.push({ name: t('nav.items.billing'), route: 'factures.index', icon: CreditCard, color: 'text-amber-500' });
-    }
-    if (isSuperAdmin.value || isAdmin.value) {
-        adminItems.push({ name: t('nav.items.staff'), route: 'agents.index', icon: UserCog, color: 'text-orange-500' });
-        adminItems.push({ name: t('nav.items.pharmacy'), route: 'produits.index', icon: Pill, color: 'text-rose-500' });
-        adminItems.push({ name: t('nav.items.suppliers'), route: 'fournisseurs.index', icon: Truck, color: 'text-secondary-500' });
-        adminItems.push({ name: t('nav.items.purchases'), route: 'commandes.index', icon: ShoppingCart, color: 'text-secondary-500' });
-        adminItems.push({ name: t('nav.items.receptions'), route: 'receptions.index', icon: ClipboardList, color: 'text-secondary-500' });
-    }
-    if (adminItems.length > 0) {
-        categories.push({ name: t('nav.categories.administration'), items: adminItems });
-    }
-
-    // 5. Système
-    const systemItems = [];
-    if (showSystem.value) {
-        systemItems.push({ name: t('nav.items.settings'), route: 'settings.index', icon: Settings, color: 'text-primary-500' });
-        if (isSuperAdmin.value) {
-            systemItems.push({ name: t('nav.items.hospitals'), route: 'platform.hospitals.index', icon: Building2, color: 'text-primary-500' });
-            systemItems.push({ name: t('nav.items.licenses_admin', 'Gestion des Licences'), route: 'platform.licenses.index', icon: KeyRound, color: 'text-primary-500' });
-        }
-        systemItems.push({ name: t('nav.items.subscription'), route: 'license.index', icon: KeyRound, color: 'text-primary-500' });
-        if (showUsers.value) {
-            systemItems.push({ name: t('nav.items.users'), route: 'platform.users.index', icon: UserCheck, color: 'text-primary-500' });
-        }
-        if (isSuperAdmin.value || isAdmin.value) {
-            systemItems.push({ name: t('nav.items.audit'), route: 'audit-logs.index', icon: ShieldCheck, color: 'text-primary-500' });
-        }
-    }
-    if (systemItems.length > 0) {
-        categories.push({ name: t('nav.categories.system'), items: systemItems });
+    // Entrées déclarées par les modules (app/Modules/Module.php).
+    for (const entree of page.props.menu || []) {
+        const nom = t(`nav.categories.${entree.section}`);
+        let categorie = categories.find((c) => c.name === nom);
+        if (!categorie) categories.push((categorie = { name: nom, items: [] }));
+        categorie.items.push({ name: t(`nav.items.${entree.nom}`), route: entree.route, icon: icones[entree.icone], color: entree.couleur });
     }
 
     return categories;
@@ -300,7 +212,7 @@ const menuCategories = computed(() => {
       >
         <div class="flex-shrink-0 h-8 w-8 rounded-lg bg-gradient-to-br from-primary-100 to-primary-200 flex items-center justify-center text-primary-700 font-bold text-sm ring-2 ring-white shadow-sm overflow-hidden">
           <img
-            v-if="user?.avatar_url && !user?.avatar_url?.includes('ui-avatars')"
+            v-if="user?.avatar_url && !user?.avatar_url?.startsWith('data:')"
             :src="user.avatar_url"
             class="h-full w-full object-cover"
             alt="avatar"

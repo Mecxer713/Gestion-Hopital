@@ -1,86 +1,44 @@
 <?php
 
+/**
+ * Gestion Hôpital (MedicarePro)
+ *
+ * @author    Mecxer Inc.
+ * @copyright 2026 Mecxer Inc.
+ */
+
 namespace App\Http\Controllers;
 
+use App\Modules\Extensions;
+use App\Support\Devise;
+use App\Support\Tenant;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
-use App\Models\Patient;
-use App\Models\Consultation;
-use App\Models\Facture;
-use App\Models\Chambre;
-use App\Models\Hebergement;
 
 class DashboardController extends Controller
 {
-    public function index()
+    /** Chaque module actif apporte ses chiffres par le point d'extension « tableau ». */
+    public function index(Request $request)
     {
-        // KPIs
-        $totalPatients = Patient::count();
-        $totalConsultations = Consultation::count();
-        $revenusTotal = Facture::where('statut', 'Payée')->sum('montant_total');
-        
-        // Occupation des lits
-        $totalLits = Chambre::sum('nombreLit');
-        // Un hébergement est considéré en cours si dateSortie est nulle ou dans le futur
-        $litsOccupes = Hebergement::whereNull('dateSortie')->orWhere('dateSortie', '>=', now())->count();
+        $debut = now()->startOfMonth()->subMonths(5);
+        $mois = collect(range(0, 5))->map(fn (int $i) => $debut->copy()->addMonths($i));
+        $cles = $mois->map->format('Y-m')->all();
 
-        // Activité récente (les 5 dernières factures)
-        $recentFactures = Facture::latest()->take(5)->get();
+        $donnees = array_replace_recursive([
+            'stats' => ['patients' => 0, 'consultations' => 0, 'revenus' => [], 'devise' => Devise::parDefaut(Tenant::current()), 'lits_total' => 0, 'lits_occupes' => 0],
+            'alertes_stock' => null,
+            'recent_factures' => [],
+            'recent_patients' => [],
+            'chart_data' => ['revenus' => [], 'patients' => []],
+        ], ...array_values(Extensions::appeler('tableau', $cles, $request->user())));
 
-        // Les 5 derniers patients enregistrés
-        $recentPatients = Patient::latest()->take(5)->get();
+        $serie = fn (array $valeurs) => array_map(fn (string $cle) => $valeurs[$cle] ?? 0, $cles);
+        $donnees['chart_data'] = [
+            'labels' => $mois->map->translatedFormat('M Y')->all(),
+            'revenus' => $serie($donnees['chart_data']['revenus']),
+            'patients' => $serie($donnees['chart_data']['patients']),
+        ];
 
-        // Données pour les graphiques (6 derniers mois)
-        $sixMonthsAgo = now()->subMonths(5)->startOfMonth();
-
-        // Initialisation des tableaux avec les 6 derniers mois (Y-m)
-        $revenusParMois = [];
-        $patientsParMois = [];
-        $labelsMois = [];
-        for ($i = 5; $i >= 0; $i--) {
-            $date = now()->subMonths($i);
-            $monthKey = $date->format('Y-m');
-            $labelsMois[] = $date->translatedFormat('M Y'); // ex: Jan 2024
-            $revenusParMois[$monthKey] = 0;
-            $patientsParMois[$monthKey] = 0;
-        }
-
-        // Récupération des revenus
-        $factures = Facture::where('statut', 'Payée')
-            ->where('created_at', '>=', $sixMonthsAgo)
-            ->get();
-        foreach ($factures as $facture) {
-            $monthKey = $facture->created_at->format('Y-m');
-            if (isset($revenusParMois[$monthKey])) {
-                $revenusParMois[$monthKey] += $facture->montant_total;
-            }
-        }
-
-        // Récupération des patients
-        $patients = Patient::where('created_at', '>=', $sixMonthsAgo)
-            ->get();
-        foreach ($patients as $patient) {
-            $monthKey = $patient->created_at->format('Y-m');
-            if (isset($patientsParMois[$monthKey])) {
-                $patientsParMois[$monthKey]++;
-            }
-        }
-
-        return Inertia::render('Dashboard', [
-            'stats' => [
-                'patients' => $totalPatients,
-                'consultations' => $totalConsultations,
-                'revenus' => $revenusTotal,
-                'lits_total' => $totalLits,
-                'lits_occupes' => $litsOccupes,
-            ],
-            'recent_factures' => $recentFactures,
-            'recent_patients' => $recentPatients,
-            'chart_data' => [
-                'labels' => $labelsMois,
-                'revenus' => array_values($revenusParMois),
-                'patients' => array_values($patientsParMois),
-            ]
-        ]);
+        return Inertia::render('Dashboard', $donnees);
     }
 }

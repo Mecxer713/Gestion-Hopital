@@ -1,5 +1,12 @@
 <?php
 
+/**
+ * Gestion Hôpital (MedicarePro)
+ *
+ * @author    Mecxer Inc.
+ * @copyright 2026 Mecxer Inc.
+ */
+
 return [
     /*
     |--------------------------------------------------------------------------
@@ -19,8 +26,8 @@ return [
     | Keys required to initialize standard payments.
     |
     */
-    'api_key' => env('GOPAY_API_KEY'),
-    'secret_key' => env('GOPAY_SECRET_KEY'),
+    'api_key' => env('GOPAY_API_KEY', env('GOPAY_PAYMENT_API_KEY')),
+    'secret_key' => env('GOPAY_SECRET_KEY', env('GOPAY_PAYMENT_SECRET_KEY')),
 
     /*
     |--------------------------------------------------------------------------
