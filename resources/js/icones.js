@@ -4,10 +4,12 @@ import {
     Activity, ArrowRightLeft, Baby, BedDouble, Building2, Calendar, CalendarClock, ChartColumn, ClipboardList, CreditCard,
     FileHeart, FileText, FlaskConical, Handshake, KeyRound, LayoutDashboard, Network, PackageCheck, Pill, Scan, Settings,
     ShieldCheck, ShoppingCart, Siren, Stethoscope, Tags, Truck, UserCheck, UserCog, Users, Wallet,
+    DoorOpen, HeartPulse, Scissors, Wrench, Umbrella, CalendarOff, Printer, Tag, ClipboardPen, IdCard, Boxes,
 } from 'lucide-vue-next';
 
 export const icones = {
     Activity, ArrowRightLeft, Baby, BedDouble, Building2, Calendar, CalendarClock, ChartColumn, ClipboardList, CreditCard,
     FileHeart, FileText, FlaskConical, Handshake, KeyRound, LayoutDashboard, Network, PackageCheck, Pill, Scan, Settings,
     ShieldCheck, ShoppingCart, Siren, Stethoscope, Tags, Truck, UserCheck, UserCog, Users, Wallet,
+    DoorOpen, HeartPulse, Scissors, Wrench, Umbrella, CalendarOff, Printer, Tag, ClipboardPen, IdCard, Boxes,
 };
