@@ -28,10 +28,21 @@ class PortailModule extends Module
         return [PatientsModule::class, ConfidentialiteModule::class];
     }
 
+    public static function droits(): array
+    {
+        return [
+            'LIENS_PATIENT' => [
+                'libelle' => 'Documents envoyés au patient',
+                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Créer', 'DELETE' => 'Supprimer'],
+                'roles' => ['Médecin' => 'READ CREATE DELETE', 'Comptable' => 'READ CREATE DELETE', 'Réceptionniste' => 'READ CREATE DELETE'],
+            ],
+        ];
+    }
+
     protected function demarrer(): void
     {
         Extensions::ajouter('patient.rattachements', 'liens', fn () => [LienPatient::class, 'patient_id']);
-        Extensions::ajouter('patient.dossier', 'liens', fn (Patient $p, $user, ?int $limite = 50) => ! $user->hasAnyRole(['SuperAdmin', 'Admin', 'Médecin', 'Comptable', 'Réceptionniste']) ? null : [
+        Extensions::ajouter('patient.dossier', 'liens', fn (Patient $p, $user, ?int $limite = 50) => ! $user->can('LIENS_PATIENT:READ') ? null : [
             'titre' => 'Documents envoyés au patient', 'ordre' => 80, 'action' => ['texte' => 'Envoyer un document', 'url' => route('liens.index', $p)],
             'colonnes' => [['key' => 'date', 'label' => 'Créé le', 'type' => 'date'], ['key' => 'titre', 'label' => 'Document'], ['key' => 'envoi', 'label' => 'Envoi'], ['key' => 'etat', 'label' => 'État', 'type' => 'statut']],
             'lignes' => LienPatient::where('patient_id', $p->id)->latest('id')->limit($limite)->get()->map(fn (LienPatient $l) => [

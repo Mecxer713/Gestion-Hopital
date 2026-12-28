@@ -49,6 +49,8 @@
             "licenses_admin": "License Management",
             "subscription": "Subscription & License",
             "users": "Users",
+            "roles": "Roles and permissions",
+            "services": "Departments",
             "audit": "Audit Log",
             "cash": "Cash desk",
             "tariffs": "Price list",

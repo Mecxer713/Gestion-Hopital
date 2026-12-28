@@ -9,6 +9,7 @@
 
 namespace App\Providers;
 
+use App\Droits\Droits;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Support\Facades\Gate;
@@ -21,7 +22,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->singleton(Droits::class);
     }
 
     /**
@@ -35,8 +36,12 @@ class AppServiceProvider extends ServiceProvider
             TrustProxies::at($proxies === '*' ? '*' : array_map('trim', explode(',', $proxies)));
         }
 
-        // Implicitly grant "Admin" role all permissions
+        // Droit au format RESSOURCE:ACTION : la réponse vient toujours des droits de l'hôpital.
         Gate::before(function ($user, $ability) {
+            if (preg_match(Droits::FORMAT, $ability)) {
+                return app(Droits::class)->a($user, $ability);
+            }
+
             return $user->hasRole('Admin') ? true : null;
         });
     }

@@ -28,13 +28,33 @@ class DiagnosticsModule extends Module
         return [PatientsModule::class];
     }
 
+    public static function droits(): array
+    {
+        return [
+            'DIAGNOSTICS' => [
+                'libelle' => 'Diagnostics codés', 'clinique' => true, 'sauf_admin' => 'CREATE VALIDATE DELETE',
+                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Poser un diagnostic', 'VALIDATE' => 'Confirmer', 'DELETE' => 'Retirer'],
+                'roles' => ['Directeur médical' => 'READ', 'Médecin' => 'READ CREATE VALIDATE DELETE', 'Infirmier' => 'READ'],
+            ],
+            'RAPPORT_SANITAIRE' => [
+                'libelle' => 'Rapport pour les autorités sanitaires',
+                'actions' => ['READ' => 'Consulter', 'EXPORT' => 'Exporter'],
+                'roles' => ['Directeur médical' => 'READ EXPORT', 'Médecin' => 'READ EXPORT', 'Infirmier' => 'READ EXPORT'],
+            ],
+            'CODES_DIAGNOSTIC' => [
+                'libelle' => 'Liste des codes de diagnostic',
+                'actions' => ['READ' => 'Consulter', 'UPDATE' => 'Modifier'],
+                'roles' => ['Directeur médical' => 'READ'],
+            ],
+        ];
+    }
+
     public static function menu(): array
     {
-        $roles = ['SuperAdmin', 'Admin', 'Médecin', 'Infirmier'];
 
         return [
-            ['section' => 'medical', 'nom' => 'diagnoses', 'route' => 'diagnostics.index', 'icone' => 'Stethoscope', 'couleur' => 'text-indigo-500', 'roles' => $roles, 'ordre' => 115],
-            ['section' => 'administration', 'nom' => 'health_report', 'route' => 'diagnostics.rapport', 'icone' => 'Activity', 'couleur' => 'text-rose-500', 'roles' => $roles, 'ordre' => 311],
+            ['section' => 'medical', 'nom' => 'diagnoses', 'route' => 'diagnostics.index', 'icone' => 'Stethoscope', 'couleur' => 'text-indigo-500', 'ordre' => 115],
+            ['section' => 'administration', 'nom' => 'health_report', 'route' => 'diagnostics.rapport', 'icone' => 'Activity', 'couleur' => 'text-rose-500', 'ordre' => 311],
         ];
     }
 
@@ -42,9 +62,9 @@ class DiagnosticsModule extends Module
     {
         Extensions::ajouter('fhir', 'Condition:diagnostic', fn () => new DiagnosticFhir);
         Extensions::ajouter('patient.rattachements', 'diagnostics', fn () => [Diagnostic::class, 'patient_id']);
-        Extensions::ajouter('patient.dossier', 'diagnostics', fn (Patient $p, $user, ?int $limite = 50) => ! $user->estSoignant() ? null : [
+        Extensions::ajouter('patient.dossier', 'diagnostics', fn (Patient $p, $user, ?int $limite = 50) => ! $user->can('DIAGNOSTICS:READ') ? null : [
             'titre' => 'Diagnostics', 'ordre' => 5,
-            'action' => $user->hasRole('Médecin') ? ['texte' => 'Ajouter un diagnostic', 'url' => route('diagnostics.create', ['patient' => $p->id])] : null,
+            'action' => ['texte' => 'Ajouter un diagnostic', 'url' => route('diagnostics.create', ['patient' => $p->id])],
             'colonnes' => [['key' => 'date', 'label' => 'Date', 'type' => 'date'], ['key' => 'code', 'label' => 'Code'], ['key' => 'libelle', 'label' => 'Diagnostic'], ['key' => 'certitude', 'label' => 'Certitude', 'type' => 'statut'], ['key' => 'note', 'label' => 'Note']],
             'lignes' => Diagnostic::with('code')->where('patient_id', $p->id)->latest('date')->latest('id')->limit($limite)->get()->map(fn (Diagnostic $d) => [
                 'id' => $d->id, 'date' => $d->date->toDateString(), 'code' => $d->code->code, 'libelle' => $d->code->libelle . ($d->type === 'Associé' ? ' (associé)' : ''),

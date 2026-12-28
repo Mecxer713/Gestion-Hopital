@@ -49,6 +49,8 @@
             "licenses_admin": "Gestion des Licences",
             "subscription": "Abonnement & Licence",
             "users": "Utilisateurs",
+            "roles": "Rôles et droits",
+            "services": "Services",
             "audit": "Journal d'Audit",
             "cash": "Caisse",
             "tariffs": "Tarifs",

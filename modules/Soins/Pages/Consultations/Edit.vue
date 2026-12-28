@@ -6,9 +6,10 @@ import InputLabel from '@/Components/InputLabel.vue';
 import InputError from '@/Components/InputError.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
+import Validation from '@/Components/Validation.vue';
 import { Head, useForm, Link } from '@inertiajs/vue3';
 
-const props = defineProps({ item: Object, patients: Array });
+const props = defineProps({ item: Object, patients: Array, modifiable: Boolean });
 
 const form = useForm({
     numF: props.item.numF,
@@ -44,7 +45,7 @@ const submit = () => { form.put(route('consultations.update', props.item.id)); }
         <template #header>
             <div class="flex items-center justify-between">
                 <div>
-                    <h2 class="font-bold text-3xl text-secondary-900 tracking-tight">Modifier Consultation</h2>
+                    <h2 class="font-bold text-3xl text-secondary-900 tracking-tight">{{ modifiable ? 'Modifier la consultation' : 'Consultation' }}</h2>
                     <p class="mt-1 text-sm text-secondary-500">Mise à jour de la fiche N° {{ item.numF }} - Patient: {{ item.nomComplet }}</p>
                 </div>
                 <Link :href="route('consultations.index')">
@@ -60,7 +61,7 @@ const submit = () => { form.put(route('consultations.update', props.item.id)); }
                     <p class="mt-1 max-w-2xl text-sm leading-6 text-secondary-500">Mettez à jour les données cliniques et les observations du médecin.</p>
                 </div>
 
-                <form @submit.prevent="submit" class="p-8">
+                <form @submit.prevent="submit" class="p-8"><fieldset :disabled="!modifiable" class="contents">
                     <div class="grid grid-cols-1 gap-y-8 gap-x-6 sm:grid-cols-3">
                         
                         <!-- Informations de Base -->
@@ -161,8 +162,9 @@ const submit = () => { form.put(route('consultations.update', props.item.id)); }
                             Mettre à jour la Fiche
                         </PrimaryButton>
                     </div>
-                </form>
+                </fieldset></form>
             </div>
+            <Validation class="mt-6" :piece="item" valider="consultations.valider" avenant="consultations.avenant" />
         </div>
     </AuthenticatedLayout>
 </template>

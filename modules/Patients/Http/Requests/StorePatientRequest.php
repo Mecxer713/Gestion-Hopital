@@ -51,14 +51,15 @@ class StorePatientRequest extends FormRequest
         ];
 
         // Un champ médical envoyé par un autre rôle est ignoré, jamais enregistré.
-        if ($this->user()->estSoignant()) {
-            $regles += [
-                'groupe_sanguin' => ['nullable', Rule::in(Patient::GROUPES_SANGUINS)],
-                'allergies' => 'nullable|string|max:2000',
-                'antecedents' => 'nullable|string|max:5000',
-            ];
-        }
+        return $this->user()->can('ANTECEDENTS:UPDATE') ? $regles + self::reglesMedicales() : $regles;
+    }
 
-        return $regles;
+    public static function reglesMedicales(): array
+    {
+        return [
+            'groupe_sanguin' => ['nullable', Rule::in(Patient::GROUPES_SANGUINS)],
+            'allergies' => 'nullable|string|max:2000',
+            'antecedents' => 'nullable|string|max:5000',
+        ];
     }
 }

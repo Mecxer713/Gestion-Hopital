@@ -27,7 +27,7 @@ class RapportController extends Controller
 
         return Inertia::render('Rapports/Index', [
             'mois' => $mois->format('Y-m'),
-            'rapport' => $this->rapports->mois($mois),
+            'rapport' => $this->rapports->pour($request->user(), $mois),
         ]);
     }
 
@@ -35,7 +35,7 @@ class RapportController extends Controller
     {
         $mois = $this->mois($request);
 
-        return Excel::download(new RapportExport($this->rapports->mois($mois), $mois), "rapport-{$mois->format('Y-m')}.xlsx");
+        return Excel::download(new RapportExport($this->rapports->pour($request->user(), $mois), $mois), "rapport-{$mois->format('Y-m')}.xlsx");
     }
 
     private function mois(Request $request): Carbon

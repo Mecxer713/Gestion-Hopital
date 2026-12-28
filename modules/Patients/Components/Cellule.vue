@@ -17,7 +17,8 @@ defineProps({ colonne: Object, ligne: Object });
     </span>
     <template v-else-if="colonne.type === 'lien'">
         <a v-if="ligne[colonne.key]?.fichier" class="text-primary-600 hover:underline" :href="ligne[colonne.key].url" target="_blank" rel="noopener">{{ ligne[colonne.key].texte }}</a>
-        <Link v-else-if="ligne[colonne.key]" class="text-primary-600 hover:underline" :href="ligne[colonne.key].url">{{ ligne[colonne.key].texte }}</Link>
+        <Link v-else-if="ligne[colonne.key]?.url" class="text-primary-600 hover:underline" :href="ligne[colonne.key].url">{{ ligne[colonne.key].texte }}</Link>
+        <span v-else-if="ligne[colonne.key]">{{ ligne[colonne.key].texte }}</span>
     </template>
     <span v-else class="whitespace-pre-line">{{ ligne[colonne.key] }}</span>
 </template>

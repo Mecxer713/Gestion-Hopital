@@ -36,7 +36,7 @@ class PassageController extends Controller
             'en_cours' => $passages()->where('statut', Passage::EN_COURS)->parPriorite()->get(),
             'termines' => $passages()->where('statut', Passage::TERMINE)->where('sorti_le', '>=', now()->subDay())->latest('sorti_le')->limit(50)->get(),
             'niveaux' => config('urgences.niveaux'),
-            'soignant' => $request->user()->estSoignant(),
+            'soignant' => $request->user()->can('URGENCES:UPDATE'),
         ]);
     }
 
@@ -61,7 +61,7 @@ class PassageController extends Controller
 
     public function show(Request $request, Passage $passage)
     {
-        $soignant = $request->user()->estSoignant();
+        $soignant = $request->user()->can('DMI:READ');
 
         return Inertia::render('Urgences/Show', [
             'passage' => $passage->load('patient:id,nom_pat,num_dossier,sexe,date_naissance,age_pat', 'soignant:id,name')->makeVisible($soignant ? ['constantes', 'compte_rendu'] : []),
@@ -69,7 +69,7 @@ class PassageController extends Controller
             'niveaux' => config('urgences.niveaux'),
             'constantes' => Passage::CONSTANTES,
             'orientations' => Passage::ORIENTATIONS,
-            'soignant' => $soignant,
+            'soignant' => $request->user()->can('URGENCES:UPDATE'),
         ]);
     }
 

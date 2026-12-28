@@ -2,6 +2,7 @@
 <script setup>
 import { Link } from '@inertiajs/vue3';
 import { ref, computed } from 'vue';
+import { peutRoute } from '@/droits';
 import { Pencil, Trash2, ArrowUpDown, ArrowUp, ArrowDown, Inbox } from 'lucide-vue-next';
 
 const props = defineProps({
@@ -149,7 +150,7 @@ const toggleSort = (key) => {
 
                                 <!-- Default Edit button -->
                                 <Link
-                                    v-if="editRoute"
+                                    v-if="editRoute && peutRoute(editRoute)"
                                     :href="route(editRoute, item.id)"
                                     title="Modifier"
                                     class="inline-flex items-center justify-center p-2 rounded-lg text-primary-600 bg-primary-50 hover:bg-primary-100 hover:text-primary-700 transition-colors"
@@ -159,7 +160,7 @@ const toggleSort = (key) => {
 
                                 <!-- Default Delete button -->
                                 <button
-                                    v-if="deleteRoute"
+                                    v-if="deleteRoute && peutRoute(deleteRoute)"
                                     @click="$emit('delete', item.id)"
                                     title="Supprimer"
                                     class="inline-flex items-center justify-center p-2 rounded-lg text-danger-600 bg-danger-50 hover:bg-danger-100 hover:text-danger-700 transition-colors"

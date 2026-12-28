@@ -22,7 +22,7 @@ class JournalAcces
     {
         $ligne = [
             'proprietaite_id' => $patient->proprietaite_id, 'patient_id' => $patient->id, 'user_id' => $user?->id,
-            'acteur' => $acteur, 'action' => $action, 'objet' => $objet,
+            'acteur' => $acteur, 'role' => $user?->roles->map(fn ($r) => $r->libelle ?? $r->name)->join(', '), 'action' => $action, 'objet' => $objet,
         ];
         if ($action === 'Consultation' && AccesDossier::where($ligne)->where('le', '>', now()->subMinutes(self::MINUTES))->exists()) {
             return;

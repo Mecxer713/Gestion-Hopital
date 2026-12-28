@@ -12,6 +12,7 @@ const form = useForm({
     datedes: o.datedes.slice(0, 10),
     poids: o.poids ? Number(o.poids) : '',
     allergie_confirmee: false,
+    valider: false,
     lignes: o.lignes.map((l) => ({
         produit_id: l.produit_id, medicament: l.medicament, dose: l.dose || '', frequence: l.frequence || '',
         duree: l.duree || '', quantite: l.quantite ?? '', instructions: l.instructions || '',

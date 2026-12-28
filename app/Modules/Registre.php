@@ -9,6 +9,7 @@
 
 namespace App\Modules;
 
+use App\Droits\Droits;
 use App\Models\User;
 use LogicException;
 
@@ -56,9 +57,9 @@ class Registre
     public static function menu(User $user): array
     {
         return collect(self::actifs())->flatMap(fn ($m) => $m::menu())
-            ->filter(fn (array $e) => isset($e['si']) ? $e['si']($user) : $user->hasAnyRole($e['roles']))
+            ->filter(fn (array $e) => isset($e['si']) ? $e['si']($user) : app(Droits::class)->ouvreRoute($user, $e['route']))
             ->sortBy('ordre')
-            ->map(fn (array $e) => collect($e)->except('roles', 'si', 'ordre')->all())
+            ->map(fn (array $e) => collect($e)->except('si', 'ordre')->all())
             ->values()->all();
     }
 }

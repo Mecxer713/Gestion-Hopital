@@ -28,11 +28,21 @@ class UrgencesModule extends Module
         return [PatientsModule::class];
     }
 
+    public static function droits(): array
+    {
+        return [
+            'URGENCES' => [
+                'libelle' => 'Urgences et file d\'attente', 'clinique' => true, 'sauf_admin' => 'UPDATE VALIDATE',
+                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Enregistrer une arrivée', 'CALL' => 'Appeler un patient', 'UPDATE' => 'Trier et prendre en charge', 'VALIDATE' => 'Terminer le passage'],
+                'roles' => ['Directeur médical' => 'READ', 'Médecin' => 'READ CREATE CALL UPDATE VALIDATE', 'Infirmier' => 'READ CREATE CALL UPDATE', 'Réceptionniste' => 'READ CREATE CALL'],
+            ],
+        ];
+    }
+
     public static function menu(): array
     {
         return [[
-            'section' => 'medical', 'nom' => 'emergency', 'route' => 'urgences.index', 'icone' => 'Siren', 'couleur' => 'text-danger-500',
-            'roles' => ['SuperAdmin', 'Admin', 'Médecin', 'Infirmier', 'Réceptionniste'], 'ordre' => 101,
+            'section' => 'medical', 'nom' => 'emergency', 'route' => 'urgences.index', 'icone' => 'Siren', 'couleur' => 'text-danger-500', 'ordre' => 101,
         ]];
     }
 
@@ -40,7 +50,7 @@ class UrgencesModule extends Module
     {
         Extensions::ajouter('fhir', 'Encounter:passage', fn () => new PassageFhir);
         Extensions::ajouter('patient.rattachements', 'passages', fn () => [Passage::class, 'patient_id']);
-        Extensions::ajouter('patient.dossier', 'passages', fn (Patient $p, $user, ?int $limite = 50) => ! $user->estSoignant() ? null : [
+        Extensions::ajouter('patient.dossier', 'passages', fn (Patient $p, $user, ?int $limite = 50) => ! $user->can('URGENCES:READ') ? null : [
             'titre' => 'Passages aux urgences et en consultation', 'ordre' => 15,
             'colonnes' => [['key' => 'date', 'label' => 'Arrivée', 'type' => 'dateHeure'], ['key' => 'lien', 'label' => 'Motif', 'type' => 'lien'], ['key' => 'niveau', 'label' => 'Niveau'], ['key' => 'orientation', 'label' => 'Orientation', 'vide' => 'En cours']],
             'lignes' => Passage::where('patient_id', $p->id)->latest('arrive_le')->limit($limite)->get()->map(fn (Passage $x) => [

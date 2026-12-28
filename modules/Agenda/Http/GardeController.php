@@ -11,6 +11,7 @@ namespace Modules\Agenda\Http;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Notifications\Avis;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -29,10 +30,13 @@ class GardeController extends Controller
         $lundi = Carbon::parse($data['semaine'] ?? 'today')->startOfWeek(Carbon::MONDAY);
         $fin = $lundi->copy()->addWeek();
 
+        $tout = $request->user()->can('PLANNING:READ');
+
         return Inertia::render('Gardes/Index', [
+            'tout' => $tout,
             'lundi' => $lundi->toDateString(),
-            'gardes' => Garde::with('user:id,name')->pendant($lundi, $fin)->orderBy('debut')->get(),
-            'agents' => User::where('proprietaite_id', Tenant::id())->with('roles:id,name')->orderBy('name')->get(['id', 'name'])
+            'gardes' => Garde::with('user:id,name')->pendant($lundi, $fin)->when(! $tout, fn ($q) => $q->where('user_id', $request->user()->id))->orderBy('debut')->get(),
+            'agents' => ! $request->user()->can('PLANNING:CREATE') ? [] : User::where('proprietaite_id', Tenant::id())->with('roles:id,name')->orderBy('name')->get(['id', 'name'])
                 ->map(fn (User $u) => ['id' => $u->id, 'name' => $u->name, 'role' => $u->roles->first()?->name]),
             'types' => Garde::TYPES,
         ]);
@@ -69,6 +73,17 @@ class GardeController extends Controller
         return $touches
             ? redirect()->back()->with('warning', "Absence enregistrée. {$touches} rendez-vous prévu(s) pendant cette absence restent à déplacer.")
             : redirect()->back()->with('success', 'Planning enregistré.');
+    }
+
+    /** Le responsable valide la semaine : chaque personne est prévenue. */
+    public function valider(Request $request)
+    {
+        $lundi = Carbon::parse($request->validate(['semaine' => 'required|date'])['semaine'])->startOfWeek(Carbon::MONDAY);
+        $lignes = Garde::with('user')->pendant($lundi, $lundi->copy()->addWeek())->whereNull('valide_le')->get();
+        Garde::whereIn('id', $lignes->modelKeys())->update(['valide_le' => now(), 'valide_par_id' => $request->user()->id]);
+        Avis::envoyer($lignes->pluck('user'), 'Planning validé', "Votre planning de la semaine du {$lundi->format('d/m/Y')} est validé.", route('gardes.index', ['semaine' => $lundi->toDateString()], false));
+
+        return redirect()->back()->with('success', $lignes->count().' ligne(s) validée(s).');
     }
 
     public function destroy(Garde $garde)

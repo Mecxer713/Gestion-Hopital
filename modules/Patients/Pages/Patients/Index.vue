@@ -1,5 +1,6 @@
 <!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
+import { peut } from '@/droits';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import DataTable from '@/Components/DataTable.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
@@ -45,7 +46,7 @@ const deletePatient = (id) => {
                     Gestion des Patients
                 </h2>
                 <div class="flex space-x-3">
-                    <Link v-if="$page.props.auth.user.roles.some(r => ['SuperAdmin', 'Admin'].includes(r))" :href="route('patients.qualite')" class="inline-flex items-center justify-center px-4 py-2.5 border border-secondary-300 shadow-sm text-sm font-medium rounded-xl text-secondary-700 bg-white hover:bg-secondary-50 transition-colors">
+                    <Link v-if="peut('PATIENTS:MERGE')" :href="route('patients.qualite')" class="inline-flex items-center justify-center px-4 py-2.5 border border-secondary-300 shadow-sm text-sm font-medium rounded-xl text-secondary-700 bg-white hover:bg-secondary-50 transition-colors">
                         Doublons et liens
                     </Link>
                     <a :href="route('patients.export')" class="inline-flex items-center justify-center px-4 py-2.5 border border-secondary-300 shadow-sm text-sm font-medium rounded-xl text-secondary-700 bg-white hover:bg-secondary-50 transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
@@ -54,7 +55,7 @@ const deletePatient = (id) => {
                         </svg>
                         Exporter
                     </a>
-                    <Link :href="route('patients.create')" class="inline-flex items-center justify-center px-4 py-2.5 border border-transparent shadow-sm text-sm font-medium rounded-xl text-white bg-primary-600 hover:bg-primary-700 transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
+                    <Link v-peut="'patients.create'" :href="route('patients.create')" class="inline-flex items-center justify-center px-4 py-2.5 border border-transparent shadow-sm text-sm font-medium rounded-xl text-white bg-primary-600 hover:bg-primary-700 transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
                         <svg class="-ml-1 mr-2 h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
                         </svg>
@@ -69,7 +70,7 @@ const deletePatient = (id) => {
                 :columns="columns" 
                 :data="patients"
                 editRoute="patients.edit"
-                :deleteRoute="$page.props.auth.user.roles.some(r => ['SuperAdmin', 'Admin'].includes(r)) ? 'patients.destroy' : ''"
+                :deleteRoute="'patients.destroy'"
                 @delete="deletePatient"
             >
                 <template #toolbar>

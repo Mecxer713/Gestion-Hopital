@@ -1,6 +1,7 @@
 <!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
-import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
+import { peut } from '@/droits';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import Bouton from '@/Components/Bouton.vue';
@@ -21,17 +22,15 @@ const props = defineProps({
     documents: { type: Object, default: () => ({}) },
 });
 
-const admin = computed(() => usePage().props.auth.user.roles.some((r) => ['SuperAdmin', 'Admin'].includes(r)));
-const comptable = computed(() => usePage().props.auth.user.roles.some((r) => ['SuperAdmin', 'Admin', 'Comptable'].includes(r)));
 const estAvoir = computed(() => props.facture.type_piece === 'Avoir');
-const creditable = computed(() => comptable.value && !estAvoir.value && ['Payée', 'Partielle'].includes(props.facture.statut) && !annulable.value);
+const creditable = computed(() => peut('AVOIRS:CREATE') && !estAvoir.value && ['Payée', 'Partielle'].includes(props.facture.statut) && !annulable.value);
 const crediter = () => {
     const motif = prompt(`Établir un avoir qui annule toute la facture ${props.facture.num_facture}. Motif :`);
     if (motif) router.post(route('avoirs.store', props.facture.id), { motif });
 };
 const remboursement = useForm({ mode: 'Espèces', reference: '' });
 const payable = computed(() => ['En attente', 'Partielle'].includes(props.facture.statut));
-const annulable = computed(() => admin.value && props.facture.statut !== 'Annulée' && !Number(props.facture.montant_paye) && !props.facture.kongo_code_dgi && !props.releve && !estAvoir.value && props.facture.statut !== 'Créditée');
+const annulable = computed(() => peut('FACTURES:DELETE') && props.facture.statut !== 'Annulée' && !Number(props.facture.montant_paye) && !props.facture.kongo_code_dgi && !props.releve && !estAvoir.value && props.facture.statut !== 'Créditée');
 const montantDevise = (valeur) => montant(valeur, props.devise);
 
 const imprimer = () => window.print();
@@ -71,7 +70,7 @@ const colonnesPaiements = [
         <template v-if="facture.avoir">Cette facture est annulée par l'avoir <Link class="font-semibold underline" :href="route('factures.show', facture.avoir.id)">{{ facture.avoir.num_facture }}</Link>.</template>
         <template v-else>Cet avoir annule la facture <Link class="font-semibold underline" :href="route('factures.show', facture.origine.id)">{{ facture.origine.num_facture }}</Link>. Motif : {{ facture.motif_avoir }}</template>
     </p>
-    <Carte v-if="facture.statut === 'À rembourser' && comptable" class="no-print mx-auto mb-6 max-w-4xl" :titre="`À rembourser : ${montantDevise(facture.origine.montant_paye)}`">
+    <Carte v-if="facture.statut === 'À rembourser' && peut('AVOIRS:VALIDATE')" class="no-print mx-auto mb-6 max-w-4xl" :titre="`À rembourser : ${montantDevise(facture.origine.montant_paye)}`">
         <form class="flex flex-wrap items-start gap-4" @submit.prevent="remboursement.post(route('avoirs.rembourser', facture.id), { preserveScroll: true })">
             <Champ id="mode" v-model="remboursement.mode" type="select" label="Mode" :options="['Espèces', 'Virement', { value: 'GoPay', label: 'GoPay (déjà remboursé dans GoPay)' }]" />
             <Champ v-if="remboursement.mode !== 'Espèces'" id="reference" v-model="remboursement.reference" label="Référence" required :error="remboursement.errors.reference" />
@@ -87,7 +86,7 @@ const colonnesPaiements = [
             <template #user="{ ligne }">{{ ligne.user?.name }}</template>
             <template #montant="{ ligne }"><span :class="{ 'line-through': ligne.annule_le }">{{ montant(ligne.montant_recu, ligne.devise_recue) }}</span><span v-if="ligne.taux_change" class="block text-xs text-secondary-500">soit {{ montant(ligne.montant, ligne.devise) }}</span></template>
             <template #num_recu="{ ligne }"><a v-if="ligne.num_recu && !ligne.annule_le" class="text-primary-600 hover:underline" :href="route('paiements.recu', ligne.id)">{{ ligne.num_recu }}</a><span v-else>{{ ligne.num_recu }}</span></template>
-            <template #actions="{ ligne }"><button v-if="admin && !estAvoir && facture.statut !== 'Créditée' && !ligne.annule_le && ['Espèces', 'Virement'].includes(ligne.mode)" type="button" class="text-danger-600 hover:underline" @click="annulerPaiement(ligne)">Annuler</button></template>
+            <template #actions="{ ligne }"><button v-if="peut('PAIEMENTS:DELETE') && !estAvoir && facture.statut !== 'Créditée' && !ligne.annule_le && ['Espèces', 'Virement'].includes(ligne.mode)" type="button" class="text-danger-600 hover:underline" @click="annulerPaiement(ligne)">Annuler</button></template>
         </TableauSimple>
     </Carte>
 
