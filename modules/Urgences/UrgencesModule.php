@@ -45,7 +45,7 @@ class UrgencesModule extends Module
     public static function menu(): array
     {
         return [[
-            'section' => 'medical', 'nom' => 'emergency', 'route' => 'urgences.index', 'icone' => 'Siren', 'couleur' => 'text-danger-500', 'ordre' => 101,
+            'section' => 'patients', 'nom' => 'emergency', 'route' => 'urgences.index', 'icone' => 'Siren', 'ordre' => 101,
         ]];
     }
 

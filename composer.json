@@ -2,7 +2,7 @@
     "$schema": "https://getcomposer.org/schema.json",
     "name": "laravel/laravel",
     "type": "project",
-    "description": "MedicarePro, logiciel de gestion hospitalière multi-établissements.",
+    "description": "FAVORIX HEALTH, logiciel de gestion hospitalière multi-établissements.",
     "authors": [{ "name": "Mecxer Inc." }],
     "keywords": ["laravel", "framework"],
     "license": "MIT",

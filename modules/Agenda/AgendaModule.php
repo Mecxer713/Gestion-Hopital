@@ -48,8 +48,8 @@ class AgendaModule extends Module
     public static function menu(): array
     {
         return [
-            ['section' => 'medical', 'nom' => 'appointments', 'route' => 'rendezvous.index', 'icone' => 'Calendar', 'couleur' => 'text-blue-500', 'ordre' => 170],
-            ['section' => 'medical', 'nom' => 'duty', 'route' => 'gardes.index', 'icone' => 'CalendarClock', 'couleur' => 'text-blue-500', 'ordre' => 171],
+            ['section' => 'patients', 'nom' => 'appointments', 'route' => 'rendezvous.index', 'icone' => 'Calendar', 'ordre' => 102],
+            ['section' => 'administration', 'nom' => 'duty', 'route' => 'gardes.index', 'icone' => 'CalendarClock', 'ordre' => 321],
         ];
     }
 

@@ -94,7 +94,7 @@ const submitForm = () => {
                         alt="Logo hôpital"
                     />
                     <!-- Default placeholder -->
-                    <div v-else class="h-full w-full bg-gradient-to-br from-emerald-50 to-teal-100 flex flex-col items-center justify-center gap-1">
+                    <div v-else class="h-full w-full bg-gradient-to-br from-emerald-50 to-accent-100 flex flex-col items-center justify-center gap-1">
                         <Building2 class="w-8 h-8 text-emerald-400" />
                         <span class="text-[9px] text-emerald-500 font-semibold uppercase tracking-wide">Logo</span>
                     </div>
@@ -136,7 +136,7 @@ const submitForm = () => {
                 </div>
                 <p v-if="!currentLogoUrl" class="mt-2 text-xs text-secondary-400 flex items-center gap-1">
                     <AlertTriangle class="w-3 h-3 text-amber-400" />
-                    Le logo par défaut MediCare Pro sera utilisé.
+                    L'initiale de l'hôpital sera affichée.
                 </p>
             </div>
         </div>
@@ -203,7 +203,7 @@ const submitForm = () => {
                 <button
                     type="submit"
                     :disabled="form.processing"
-                    class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-emerald-600 to-teal-600 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 disabled:opacity-50 disabled:transform-none"
+                    class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-emerald-600 to-accent-600 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 disabled:opacity-50 disabled:transform-none"
                 >
                     <CheckCircle class="w-4 h-4" />
                     {{ form.processing ? 'Enregistrement...' : 'Mettre à jour l\'hôpital' }}

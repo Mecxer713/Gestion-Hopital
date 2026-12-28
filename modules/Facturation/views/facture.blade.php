@@ -6,10 +6,10 @@
     <title>{{ $facture->type_piece }} {{ $facture->num_facture }}</title>
     <style>
         body { font-family: 'DejaVu Sans', sans-serif; padding: 20px; color: #334155; font-size: 14px; }
-        .header { border-bottom: 2px solid #0ea5e9; padding-bottom: 20px; margin-bottom: 30px; }
+        .header { border-bottom: 2px solid #168acb; padding-bottom: 20px; margin-bottom: 30px; }
         .header table { width: 100%; }
-        .logo-text { font-size: 32px; font-weight: bold; color: #0f172a; }
-        .logo-text span { color: #0ea5e9; }
+        .logo-text { font-size: 32px; font-weight: bold; color: #101827; }
+        .logo-text span { color: #168acb; }
         .contact-info { text-align: right; font-size: 13px; color: #64748b; line-height: 1.6; }
         
         .info-section { margin-bottom: 30px; }
@@ -28,14 +28,14 @@
         .totals-box { width: 340px; float: right; margin-top: 20px; }
         .totals-box table { width: 100%; border-collapse: collapse; }
         .totals-box td { padding: 6px 0; font-size: 13px; color: #475569; }
-        .total-row td { font-weight: bold; font-size: 17px; color: #0ea5e9; border-top: 2px solid #cbd5e1; padding-top: 15px; }
+        .total-row td { font-weight: bold; font-size: 17px; color: #168acb; border-top: 2px solid #cbd5e1; padding-top: 15px; }
         
         .footer { padding-top: 40px; margin-top: 40px; text-align: center; color: #94a3b8; font-size: 11px; clear: both; border-top: 1px solid #e2e8f0; padding-top: 15px; }
         
         .status-badge { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: bold; color: white; text-transform: uppercase; }
         .status-payee { background-color: #10b981; }
         .status-en-attente { background-color: #f59e0b; }
-        .status-partielle { background-color: #3b82f6; }
+        .status-partielle { background-color: #168acb; }
         .status-annulee, .status-creditee { background-color: #ef4444; }
         .status-a-rembourser { background-color: #f59e0b; }
         .status-remboursee { background-color: #10b981; }
@@ -110,7 +110,7 @@
                 </td>
                 <td class="info-box">
                     <div class="title">Facturé à (Patient)</div>
-                    <div style="font-size: 18px; font-weight: bold; color: #0f172a; margin-bottom: 5px;">{{ $facture->nom_patient }}</div>
+                    <div style="font-size: 18px; font-weight: bold; color: #101827; margin-bottom: 5px;">{{ $facture->nom_patient }}</div>
                     <div style="color: #64748b; font-size: 13px;">{{ $facture->patient?->num_dossier ? 'Dossier ' . $facture->patient->num_dossier : '' }}</div>
                 </td>
             </tr>

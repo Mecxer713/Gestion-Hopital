@@ -79,11 +79,11 @@ class AdministrationModule extends Module
     public static function menu(): array
     {
         $systeme = fn (string $nom, string $route, string $icone, int $ordre) => [
-            'section' => 'system', 'nom' => $nom, 'route' => $route, 'icone' => $icone, 'couleur' => 'text-primary-500', 'ordre' => $ordre,
+            'section' => 'system', 'nom' => $nom, 'route' => $route, 'icone' => $icone, 'ordre' => $ordre,
         ];
 
         return [
-            ['section' => 'administration', 'nom' => 'staff', 'route' => 'agents.index', 'icone' => 'UserCog', 'couleur' => 'text-orange-500', 'ordre' => 320],
+            ['section' => 'administration', 'nom' => 'staff', 'route' => 'agents.index', 'icone' => 'UserCog', 'ordre' => 320],
             $systeme('settings', 'settings.index', 'Settings', 400),
             $systeme('hospitals', 'platform.hospitals.index', 'Building2', 401),
             $systeme('licenses_admin', 'platform.licenses.index', 'KeyRound', 402),

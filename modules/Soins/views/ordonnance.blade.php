@@ -6,8 +6,8 @@
     <title>Ordonnance {{ $ordonnance->num_ordonnance }}</title>
     <style>
         body { font-family: 'DejaVu Sans', sans-serif; padding: 0 20px; }
-        .header { text-align: center; border-bottom: 2px solid #10b981; padding-bottom: 20px; margin-bottom: 30px; }
-        .logo { font-size: 28px; font-weight: bold; color: #10b981; }
+        .header { text-align: center; border-bottom: 2px solid #168acb; padding-bottom: 20px; margin-bottom: 30px; }
+        .logo { font-size: 28px; font-weight: bold; color: #168acb; }
         .medecin-info { text-align: right; margin-bottom: 30px; font-weight: bold; }
         .patient-info { border: 1px solid #e2e8f0; padding: 15px; border-radius: 8px; margin-bottom: 30px; background-color: #f8fafc; }
         .prescription { margin-top: 30px; min-height: 180px; }

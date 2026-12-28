@@ -40,9 +40,9 @@ class ImpressionModule extends Module
     public static function menu(): array
     {
         return [
-            ['section' => 'administration', 'nom' => 'labels', 'route' => 'etiquettes.index', 'icone' => 'Tag', 'couleur' => 'text-orange-500', 'ordre' => 391],
-            ['section' => 'administration', 'nom' => 'printers', 'route' => 'imprimantes.index', 'icone' => 'Printer', 'couleur' => 'text-secondary-500', 'ordre' => 392],
-            ['section' => 'system', 'nom' => 'workstation', 'route' => 'postes.choisir', 'icone' => 'Printer', 'couleur' => 'text-secondary-500', 'ordre' => 905],
+            ['section' => 'administration', 'nom' => 'labels', 'route' => 'etiquettes.index', 'icone' => 'Tag', 'ordre' => 391],
+            ['section' => 'administration', 'nom' => 'printers', 'route' => 'imprimantes.index', 'icone' => 'Printer', 'ordre' => 392],
+            ['section' => 'system', 'nom' => 'workstation', 'route' => 'postes.choisir', 'icone' => 'Printer', 'ordre' => 905],
         ];
     }
 }

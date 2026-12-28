@@ -3,8 +3,9 @@
 import { Link, usePage } from '@inertiajs/vue3';
 import { computed, ref, inject } from 'vue';
 import { useI18n } from 'vue-i18n';
+import ApplicationLogo from '@/Components/ApplicationLogo.vue';
 import { icones } from '@/icones';
-import { ChevronLeft, ChevronRight, LayoutDashboard } from 'lucide-vue-next';
+import { Building2, ChevronLeft, ChevronRight, LayoutDashboard } from 'lucide-vue-next';
 
 const page = usePage();
 const { t, locale } = useI18n({ useScope: 'global' });
@@ -39,7 +40,7 @@ const menuCategories = computed(() => {
     categories.push({
         name: t('nav.categories.general'),
         items: [
-            { name: t('nav.items.dashboard'), route: 'dashboard', icon: LayoutDashboard, color: 'text-primary-500' }
+            { name: t('nav.items.dashboard'), route: 'dashboard', icon: LayoutDashboard }
         ]
     });
 
@@ -48,7 +49,7 @@ const menuCategories = computed(() => {
         const nom = t(`nav.categories.${entree.section}`);
         let categorie = categories.find((c) => c.name === nom);
         if (!categorie) categories.push((categorie = { name: nom, items: [] }));
-        categorie.items.push({ name: t(`nav.items.${entree.nom}`), route: entree.route, icon: icones[entree.icone], color: entree.couleur });
+        categorie.items.push({ name: t(`nav.items.${entree.nom}`), route: entree.route, icon: icones[entree.icone] });
     }
 
     return categories;
@@ -58,7 +59,7 @@ const menuCategories = computed(() => {
 <template>
   <aside
     :class="[
-      'fixed mt-16 flex flex-col lg:mt-0 top-0 left-0 bg-white text-secondary-900 h-screen transition-all duration-300 ease-in-out z-50 border-r border-secondary-200 shadow-sm',
+      'fixed mt-16 flex flex-col lg:mt-0 top-0 left-0 w-[272px] bg-white text-secondary-900 h-[calc(100dvh-4rem)] lg:h-screen transition-all duration-300 ease-in-out z-50 border-r border-secondary-200 shadow-sm',
       {
         'lg:w-[272px]': isExpanded || isHovered,
         'lg:w-[72px]': !isExpanded && !isHovered,
@@ -75,9 +76,7 @@ const menuCategories = computed(() => {
       ]"
     >
       <Link :href="route('dashboard')" class="flex items-center gap-2.5 min-w-0">
-        <div class="h-9 w-9 flex-shrink-0 bg-gradient-to-br from-primary-500 to-primary-700 text-white rounded-xl flex items-center justify-center font-bold text-lg shadow-medical">
-          M
-        </div>
+        <ApplicationLogo variante="symbole" class="h-10 w-10 flex-shrink-0" />
         <Transition
           enter-active-class="transition-all duration-200 ease-out"
           enter-from-class="opacity-0 -translate-x-2"
@@ -86,9 +85,7 @@ const menuCategories = computed(() => {
           leave-from-class="opacity-100"
           leave-to-class="opacity-0"
         >
-          <span v-if="isVisible" class="text-xl font-bold text-secondary-900 tracking-tight whitespace-nowrap overflow-hidden">
-            Medicare<span class="text-primary-600">Pro</span>
-          </span>
+          <ApplicationLogo v-if="isVisible" variante="wordmark" class="h-9 w-auto" />
         </Transition>
       </Link>
 
@@ -152,7 +149,7 @@ const menuCategories = computed(() => {
                 :is="item.icon" 
                 :class="[
                     'w-[18px] h-[18px] flex-shrink-0 transition-colors duration-200',
-                    route().current(item.route.replace('.index', '.*').replace('dashboard', 'dashboard')) ? item.color : 'text-secondary-400 group-hover/item:text-secondary-600'
+                    route().current(item.route.replace('.index', '.*').replace('dashboard', 'dashboard')) ? 'text-primary-600' : 'text-secondary-400 group-hover/item:text-secondary-600'
                 ]"
               />
               <Transition

@@ -49,10 +49,10 @@ const ouvrir = (u) => {
 const enregistrer = () => form.put(route('platform.users.role', choisi.value.id), { preserveScroll: true, onSuccess: () => { choisi.value = null; } });
 
 const roleColors = {
-    'SuperAdmin':     'bg-violet-50 text-violet-700 border border-violet-200',
+    'SuperAdmin':     'bg-accent-50 text-accent-700 border border-accent-200',
     'Admin':          'bg-primary-50 text-primary-700 border border-primary-200',
-    'Médecin':        'bg-blue-50 text-blue-700 border border-blue-200',
-    'Infirmier':      'bg-teal-50 text-teal-700 border border-teal-200',
+    'Médecin':        'bg-primary-50 text-primary-700 border border-primary-200',
+    'Infirmier':      'bg-accent-50 text-accent-700 border border-accent-200',
     'Réceptionniste': 'bg-amber-50 text-amber-700 border border-amber-200',
     'Pharmacien':     'bg-rose-50 text-rose-700 border border-rose-200',
     'Comptable':      'bg-emerald-50 text-emerald-700 border border-emerald-200',

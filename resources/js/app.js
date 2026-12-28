@@ -35,7 +35,7 @@ const i18n = createI18n({
     }
 });
 
-const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+const appName = 'FAVORIX HEALTH';
 
 createInertiaApp({
     title: (title) => `${title} - ${appName}`,
@@ -54,6 +54,6 @@ createInertiaApp({
             .mount(el);
     },
     progress: {
-        color: '#4B5563',
+        color: '#24b8b0',
     },
 });

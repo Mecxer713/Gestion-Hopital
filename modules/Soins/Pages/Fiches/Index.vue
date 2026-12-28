@@ -80,7 +80,7 @@ const deleteItem = (id) => {
                 <template #col-nomComplet="{ item }">
                     <div class="flex items-center">
                         <div class="flex-shrink-0 h-10 w-10">
-                            <div class="h-10 w-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-bold">
+                            <div class="h-10 w-10 rounded-full bg-primary-100 flex items-center justify-center text-primary-600 font-bold">
                                 {{ item.nomComplet ? item.nomComplet.charAt(0) : '?' }}
                             </div>
                         </div>

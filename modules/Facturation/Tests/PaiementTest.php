@@ -101,6 +101,7 @@ class PaiementTest extends HospitalTestCase
         $this->assertStringContainsString('100.00 CDF', $html);
         $this->assertStringContainsString('16.00 CDF', $html);
         $this->assertStringNotContainsString('MediCare', $html);
+        $this->assertStringNotContainsString('FAVORIX', $html);
         $this->get("/factures/{$facture->id}/pdf")->assertOk()->assertHeader('content-type', 'application/pdf');
     }
 }
