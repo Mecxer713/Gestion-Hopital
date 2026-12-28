@@ -4,6 +4,7 @@ Envoi du dossier d'un patient à un autre hôpital de la plateforme, avec son ac
 
 - **Dépend de** : [Patients](../Patients/README.md), [Confidentialite](../Confidentialite/README.md).
 - **Désactivable** : oui, avec `MODULES_DESACTIVES=Transferts` dans `.env`. Ses données restent en base.
+- **Droits** : `TRANSFERTS`.
 - **Modèles** : `Transfert`.
 - **Services** : `TransfertService`.
 - **Points d'extension ouverts** : `patient.dossier`, `acces.tracer`.

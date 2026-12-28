@@ -10,6 +10,8 @@
 namespace Modules\Urgences\Http;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Extensions;
+use App\Support\Constantes;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -55,6 +57,9 @@ class PassageController extends Controller
             }
         }
         $passage = $this->files->accueillir($data, Tenant::id());
+        if ($passage->patient) {
+            Extensions::appeler('patient.arrive', $passage->patient, ['type' => $data['file'] === 'Urgences' ? 'Urgence' : 'Consultation', 'motif' => mb_substr($data['motif'], 0, 500)]);
+        }
 
         return redirect()->back()->with('success', "Arrivée enregistrée, numéro {$passage->numero}.");
     }
@@ -85,16 +90,11 @@ class PassageController extends Controller
     public function trier(Request $request, Passage $passage)
     {
         $this->exigerOuvert($passage);
-        $regles = ['niveau' => ['required', Rule::in(array_keys(config('urgences.niveaux')))], 'constantes' => 'nullable|array:' . implode(',', array_keys(Passage::CONSTANTES))];
-        $noms = [];
-        foreach (Passage::CONSTANTES as $cle => [$nom, , $minimum, $maximum]) {
-            $regles["constantes.{$cle}"] = "nullable|numeric|between:{$minimum},{$maximum}";
-            $noms["constantes.{$cle}"] = $nom;
-        }
-        $data = $request->validate($regles, [], $noms);
+        [$regles, $noms] = Constantes::regles('constantes');
+        $data = $request->validate(['niveau' => ['required', Rule::in(array_keys(config('urgences.niveaux')))], ...$regles], [], $noms);
         $passage->update([
             'niveau' => (int) $data['niveau'],
-            'constantes' => array_map(floatval(...), array_filter($data['constantes'] ?? [], fn ($v) => $v !== null)) ?: null,
+            'constantes' => Constantes::nettoyer($data['constantes'] ?? null) ?: null,
             'trie_le' => $passage->trie_le ?? now(),
         ]);
 
