@@ -1,5 +1,12 @@
 <?php
 
+/**
+ * Gestion Hôpital (MedicarePro)
+ *
+ * @author    Mecxer Inc.
+ * @copyright 2026 Mecxer Inc.
+ */
+
 namespace App\Http\Middleware;
 
 use Closure;
@@ -21,6 +28,11 @@ class CheckLicense
             if ($proprietaite) {
                 $licenseService = app(\App\Services\LicenseService::class);
                 $limitInfo = $licenseService->checkConsultationLimit($proprietaite);
+
+                // Les administrateurs sont prévenus avant d'atteindre les limites de leur licence.
+                if (auth()->user()->hasRole('Admin') && $request->isMethod('GET')) {
+                    $limitInfo['usage'] = $licenseService->usage($proprietaite);
+                }
 
                 // Share info via request attributes so HandleInertiaRequests can pick it up
                 $request->attributes->set('licenseInfo', $limitInfo);

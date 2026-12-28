@@ -52,6 +52,9 @@ return [
     |
     */
 
+    // Serveurs placés devant l'application (HTTPS) : adresses séparées par des virgules, ou * si elle n'est jamais jointe en direct.
+    'proxies' => env('TRUSTED_PROXIES'),
+
     'url' => env('APP_URL', 'http://localhost'),
 
     /*
@@ -65,7 +68,7 @@ return [
     |
     */
 
-    'timezone' => 'UTC',
+    'timezone' => env('APP_TIMEZONE', 'UTC'),
 
     /*
     |--------------------------------------------------------------------------

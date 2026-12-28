@@ -1,5 +1,12 @@
 <?php
 
+/**
+ * Gestion Hôpital (MedicarePro)
+ *
+ * @author    Mecxer Inc.
+ * @copyright 2026 Mecxer Inc.
+ */
+
 namespace Database\Seeders;
 
 use App\Models\User;
@@ -18,6 +25,7 @@ use Illuminate\Support\Str;
  *  - 1 Infirmier
  *  - 1 Réceptionniste
  *  - 1 Comptable
+ *  - 1 Pharmacien
  * 
  * Le SuperAdmin n'appartient à aucun hôpital.
  */
@@ -87,6 +95,7 @@ class DemoDataSeeder extends Seeder
                 ['infirmier@sainte-marie.com', 'password', 'Infirmier', 'Clinique Sainte-Marie'],
                 ['reception@sainte-marie.com', 'password', 'Réceptionniste', 'Clinique Sainte-Marie'],
                 ['comptable@sainte-marie.com', 'password', 'Comptable', 'Clinique Sainte-Marie'],
+                ['pharmacien@sainte-marie.com', 'password', 'Pharmacien', 'Clinique Sainte-Marie'],
                 // Hôpital 2
                 ['admin@polymoderne.com', 'password', 'Admin', 'Polyclinique Moderne (freemium)'],
                 ['medecin@polymoderne.com', 'password', 'Médecin', 'Polyclinique Moderne'],
@@ -109,6 +118,7 @@ class DemoDataSeeder extends Seeder
             ['name' => 'Inf. Sophie Tshimanga',  'email' => "infirmier@{$slug}.com",  'role' => 'Infirmier'],
             ['name' => 'Marie Lukusa',           'email' => "reception@{$slug}.com",  'role' => 'Réceptionniste'],
             ['name' => 'Paul Mutombo',           'email' => "comptable@{$slug}.com",  'role' => 'Comptable'],
+            ['name' => 'Grâce Ilunga',           'email' => "pharmacien@{$slug}.com", 'role' => 'Pharmacien'],
         ];
 
         foreach ($users as $userData) {

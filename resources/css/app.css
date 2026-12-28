@@ -1,4 +1,6 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+/*! @author Mecxer Inc. | © 2026 Mecxer Inc. */
+/* Police servie par le logiciel : l'hôpital peut travailler sans Internet. */
+@import '@fontsource-variable/outfit';
 
 @tailwind base;
 @tailwind components;
@@ -7,5 +9,12 @@
 @layer base {
     body {
         @apply bg-secondary-50 text-secondary-900 antialiased;
+    }
+
+    /* Tailwind retire les bordures : un champ avec une couleur de bordure doit rester visible. */
+    input[class*='border-secondary'],
+    select[class*='border-secondary'],
+    textarea[class*='border-secondary'] {
+        border-width: 1px;
     }
 }

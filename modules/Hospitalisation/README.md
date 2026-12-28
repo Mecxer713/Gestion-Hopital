@@ -1,0 +1,12 @@
+# Hospitalisation
+
+Chambres, admissions, transferts, sorties et facturation du séjour.
+
+- **Dépend de** : [Patients](../Patients/README.md), [Soins](../Soins/README.md), [Facturation](../Facturation/README.md).
+- **Désactivable** : oui, avec `MODULES_DESACTIVES=Hospitalisation` dans `.env`. Ses données restent en base.
+- **Modèles** : `Chambre`, `Hebergement`, `SejourChambre`.
+- **Services** : `HebergementService`.
+- **Points d'extension ouverts** : aucun.
+- **Points d'extension utilisés** : `fhir`, `patient.rattachements`, `patient.fusion.refus`, `patient.dossier`, `tableau`, `rapport.activite`, `rapport.sanitaire`, `rapport.occupation`.
+
+Tests du module : `php artisan test modules/Hospitalisation/Tests`

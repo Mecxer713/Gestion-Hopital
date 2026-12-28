@@ -1,3 +1,4 @@
+<!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
 import { ref, onMounted, onBeforeUnmount, computed } from 'vue';
 import { Bell, X, Check, Calendar, Clock, AlertCircle } from 'lucide-vue-next';
@@ -22,6 +23,9 @@ const unreadCount = computed(() => unreadNotifications.value.length);
 const page = usePage();
 
 const fetchNotifications = async () => {
+    // Module Agenda désactivé : rien à demander.
+    if (!route().has('rendezvous.notifications')) return;
+
     // Si SuperAdmin sans hôpital sélectionné, ne pas faire la requête
     if (page.props.auth?.user?.is_super_admin && !page.props.auth?.tenant?.selected_id) {
         notifications.value = [];

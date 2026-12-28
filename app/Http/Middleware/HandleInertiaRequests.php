@@ -1,5 +1,12 @@
 <?php
 
+/**
+ * Gestion Hôpital (MedicarePro)
+ *
+ * @author    Mecxer Inc.
+ * @copyright 2026 Mecxer Inc.
+ */
+
 namespace App\Http\Middleware;
 
 use Illuminate\Http\Request;
@@ -33,6 +40,7 @@ class HandleInertiaRequests extends Middleware
                     'avatar_url'    => $user->avatar_url,
                     'roles'         => $user->getRoleNames(),
                     'is_super_admin'=> $user->hasRole('SuperAdmin'),
+                    'two_factor_enabled' => $user->hasEnabledTwoFactorAuthentication(),
                     'proprietaite'  => $proprietaite ? [
                         'id'        => $proprietaite->id,
                         'nom_firme' => $proprietaite->nom_firme,
@@ -59,18 +67,22 @@ class HandleInertiaRequests extends Middleware
 
             'show_tenant_modal' => $request->session()->get('show_tenant_modal', false),
 
-            'licenseInfo' => $request->attributes->get('licenseInfo', [
+            // Évalué au rendu : CheckLicense s'exécute après ce middleware.
+            'licenseInfo' => fn () => $request->attributes->get('licenseInfo', [
                 'has_license'   => true,
                 'limit_reached' => false,
                 'used'          => 0,
                 'limit'         => 0,
             ]),
 
+            'menu' => fn () => $request->user() ? \App\Modules\Registre::menu($request->user()) : [],
+
             'flash' => [
                 'success' => $request->session()->get('success'),
                 'error'   => $request->session()->get('error'),
                 'warning' => $request->session()->get('warning'),
                 'info'    => $request->session()->get('info'),
+                'identifiants' => $request->session()->get('identifiants'),
             ],
         ];
     }

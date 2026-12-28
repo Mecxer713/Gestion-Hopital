@@ -1,3 +1,4 @@
+<!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
 import { ref } from 'vue';
 import { Link, router } from '@inertiajs/vue3';
