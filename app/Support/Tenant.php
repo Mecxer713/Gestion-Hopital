@@ -22,8 +22,34 @@ use Illuminate\Validation\Rules\Unique;
  */
 class Tenant
 {
+    private static ?int $impose = null;
+
+    /**
+     * Exécute une tâche pour un hôpital précis, sans utilisateur connecté : API, lien d'un
+     * patient, tâche planifiée. Les lectures et les écritures sont limitées à cet hôpital.
+     */
+    public static function pour(int $hopital, callable $tache): mixed
+    {
+        $avant = self::$impose;
+        self::$impose = $hopital;
+        try {
+            return $tache();
+        } finally {
+            self::$impose = $avant;
+        }
+    }
+
+    public static function estImpose(): bool
+    {
+        return self::$impose !== null;
+    }
+
     public static function id(): ?int
     {
+        if (self::$impose !== null) {
+            return self::$impose;
+        }
+
         $user = auth()->user();
 
         if (! $user) {

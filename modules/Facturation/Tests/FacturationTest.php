@@ -10,14 +10,14 @@
 namespace Modules\Facturation\Tests;
 
 use App\Models\User;
-use KongoConnect\Sdk\Models\FiscalTransactionRequest;
-use Modules\Facturation\Services\DeclarationFiscaleService;
 use Inertia\Testing\AssertableInertia as Assert;
+use KongoConnect\Sdk\Models\FiscalTransactionRequest;
 use Modules\Facturation\Models\Facture;
 use Modules\Facturation\Models\Paiement;
 use Modules\Facturation\Models\ReleveEntreprise;
 use Modules\Facturation\Models\SessionCaisse;
 use Modules\Facturation\Models\Tarif;
+use Modules\Facturation\Services\DeclarationFiscaleService;
 use Modules\Patients\Models\Entreprise;
 use Modules\Patients\Models\Patient;
 use Tests\Feature\HospitalTestCase;

@@ -138,6 +138,7 @@ class PatientController extends Controller
         return Patient::query()->when($terme !== '', fn ($q) => $q->where(fn ($q) => $q
             ->whereLike('nom_pat', "%{$terme}%")
             ->orWhereLike('num_dossier', "%{$terme}%")
+            ->orWhereLike('ins', "%{$terme}%")
             ->orWhereLike('tel_pat', "%{$terme}%")));
     }
 

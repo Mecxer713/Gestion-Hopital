@@ -11,6 +11,7 @@ namespace Modules\Patients\Http\Requests;
 
 use App\Support\Tenant;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Modules\Patients\Models\Patient;
 
@@ -21,6 +22,14 @@ class StorePatientRequest extends FormRequest
         return true;
     }
 
+    /** Espaces, tirets et minuscules ne créent pas deux identifiants différents. */
+    protected function prepareForValidation(): void
+    {
+        if (filled($this->ins)) {
+            $this->merge(['ins' => Str::upper(preg_replace('/[\s\-.\/]+/', '', (string) $this->ins))]);
+        }
+    }
+
     /** @return array<string, mixed> */
     public function rules(): array
     {
@@ -28,6 +37,8 @@ class StorePatientRequest extends FormRequest
             'nom_pat' => 'required|string|max:255',
             'date_naissance' => 'nullable|date|before_or_equal:today|after:1880-01-01',
             'age_pat' => 'required_without:date_naissance|nullable|integer|min:0|max:150',
+            'ins' => ['nullable', 'string', 'max:40', 'regex:/^[A-Z0-9]+$/', Tenant::unique('patients', 'ins')->withoutTrashed()->ignore($this->route('patient'))],
+            'ins_verifie_le' => 'nullable|date|before_or_equal:today',
             'sexe' => ['nullable', Rule::in(['M', 'F'])],
             'adresse_pat' => 'required|string|max:255',
             'tel_pat' => 'required|string|max:255',

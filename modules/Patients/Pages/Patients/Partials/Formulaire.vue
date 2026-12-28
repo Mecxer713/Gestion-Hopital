@@ -22,6 +22,8 @@ const soignant = computed(() => usePage().props.auth.user.roles.some((r) => ['Su
                 <Champ id="sexe" v-model="form.sexe" type="select" label="Sexe" :options="[{ value: null, label: 'Non précisé' }, { value: 'F', label: 'Féminin' }, { value: 'M', label: 'Masculin' }]" :error="form.errors.sexe" />
                 <Champ id="tel_pat" v-model="form.tel_pat" type="tel" label="Téléphone" required placeholder="+243..." :error="form.errors.tel_pat" />
                 <Champ id="email" v-model="form.email" type="email" label="E-mail" placeholder="Facultatif" :error="form.errors.email" />
+                <Champ id="ins" v-model="form.ins" label="Identifiant national de santé" placeholder="Si le patient en a un" :error="form.errors.ins" />
+                <Champ v-if="form.ins" id="ins_verifie_le" v-model="form.ins_verifie_le" type="date" label="Vérifié sur sa pièce le" aide="Laissez vide si la pièce n'a pas été vue." :error="form.errors.ins_verifie_le" />
                 <Champ id="adresse_pat" v-model="form.adresse_pat" label="Adresse" required :error="form.errors.adresse_pat" />
             </div>
         </Carte>
