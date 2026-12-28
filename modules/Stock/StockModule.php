@@ -13,6 +13,7 @@ use App\Modules\Extensions;
 use App\Modules\Module;
 use App\Support\Etiquette;
 use Modules\Stock\Models\Produit;
+use Modules\Stock\Services\StatistiquesStock;
 
 class StockModule extends Module
 {
@@ -63,6 +64,7 @@ class StockModule extends Module
 
     protected function demarrer(): void
     {
+        Extensions::ajouter('statistiques', 'stock', fn () => new StatistiquesStock);
         Extensions::ajouter('tableau', 'stock', function (array $mois, $user) {
             if (! $user->can('PRODUITS:READ')) {
                 return null;

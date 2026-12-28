@@ -45,7 +45,7 @@ Montserrat pour les titres (`font-heading`, appliquée à `h1`, `h2` et `h3`), I
 | Hospitalisation | Chambres, Hospitalisations, Soins infirmiers, Bloc opératoire |
 | Pharmacie | Délivrance, Médicaments et stock, Fournisseurs, Commandes, Réceptions |
 | Facturation | Actes à facturer, Facturation, Caisse, Tarifs, Payeurs, Assurances |
-| Rapports | Rapports, Rapport sanitaire, Tableau du groupe |
+| Rapports | Rapports, Rapport sanitaire, Rapports médicaux, Tableau du groupe |
 | Administration | Personnel, planning, congés, contrats, matériel, fiches patient, impression |
 | Système | Paramètres, licences, rôles et droits, journaux |
 

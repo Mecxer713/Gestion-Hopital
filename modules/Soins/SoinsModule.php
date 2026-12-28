@@ -19,6 +19,7 @@ use Modules\Soins\Http\OrdonnanceController;
 use Modules\Soins\Models\Consultation;
 use Modules\Soins\Models\Fiche;
 use Modules\Soins\Models\Ordonnance;
+use Modules\Soins\Services\StatistiquesConsultations;
 use Modules\Stock\StockModule;
 
 class SoinsModule extends Module
@@ -69,6 +70,7 @@ class SoinsModule extends Module
 
     protected function demarrer(): void
     {
+        Extensions::ajouter('statistiques', 'consultations', fn () => new StatistiquesConsultations);
         Extensions::ajouter('facturation.declencheurs', 'consultation', fn () => ['consultation' => 'Consultation validée']);
         Extensions::ajouter('fhir', 'Encounter:consultation', fn () => new ConsultationFhir);
         Extensions::ajouter('fhir', 'MedicationRequest:ligne', fn () => new PrescriptionFhir);
@@ -107,7 +109,7 @@ class SoinsModule extends Module
             'lignes' => $p->fiches()->latest('dateCreation')->limit($limite)->get()->map(fn ($f) => ['id' => $f->id, 'date' => $f->dateCreation, 'numero' => $f->numF, 'constantes' => $constantes($f)]),
         ]);
 
-        Extensions::ajouter('tableau', 'soins', fn (array $mois, $user) => ! $user->can('PATIENTS:READ') ? null : ['stats' => ['consultations' => Consultation::count()]]);
+        Extensions::ajouter('tableau', 'soins', fn (array $mois, $user) => ! $user->can('PATIENTS:READ') ? null : ['stats' => ['consultations' => Consultation::where('dateCreation', '>=', now()->startOfMonth()->toDateString())->count()]]);
         Extensions::ajouter('recherche', 'consultations', fn (string $terme, $user) => ! $user->can('DMI:READ') ? null
             : Consultation::where(fn ($q) => $q->whereLike('nomComplet', "%{$terme}%")->orWhereLike('numF', "%{$terme}%"))->take(5)->get()->map(fn ($c) => [
                 'id' => $c->id, 'type' => 'Consultation', 'title' => $c->nomComplet, 'subtitle' => "Fiche No: {$c->numF}", 'url' => route('consultations.edit', $c),

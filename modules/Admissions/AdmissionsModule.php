@@ -15,6 +15,7 @@ use App\Modules\Module;
 use App\Support\Etiquette;
 use Modules\Admissions\Models\Visite;
 use Modules\Admissions\Services\AdmissionService;
+use Modules\Admissions\Services\StatistiquesVisites;
 use Modules\Facturation\FacturationModule;
 use Modules\Patients\Models\Patient;
 use Modules\Patients\PatientsModule;
@@ -49,6 +50,7 @@ class AdmissionsModule extends Module
 
     protected function demarrer(): void
     {
+        Extensions::ajouter('statistiques', 'visites', fn () => new StatistiquesVisites);
         // Un patient signalé présent par un autre module (rendez-vous, urgences) reçoit sa visite.
         Extensions::ajouter('patient.arrive', 'admissions', fn (Patient $p, array $visite) => app(AdmissionService::class)->arrivee($p, $visite));
         Extensions::ajouter('patient.rattache', 'admissions', fn (User $user, Patient $p, array $services) => Visite::enCours()->where('patient_id', $p->id)

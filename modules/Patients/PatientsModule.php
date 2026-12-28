@@ -14,6 +14,7 @@ use App\Modules\Module;
 use App\Support\Etiquette;
 use Modules\Patients\Fhir\PatientFhir;
 use Modules\Patients\Models\Patient;
+use Modules\Patients\Services\StatistiquesPatients;
 
 class PatientsModule extends Module
 {
@@ -52,6 +53,7 @@ class PatientsModule extends Module
 
     protected function demarrer(): void
     {
+        Extensions::ajouter('statistiques', 'patients', fn () => new StatistiquesPatients);
         Extensions::ajouter('fhir', 'Patient:dossier', fn () => new PatientFhir);
 
         Extensions::ajouter('licence.patients', 'patients', fn (int $hopital) => Patient::where('proprietaite_id', $hopital)->count());

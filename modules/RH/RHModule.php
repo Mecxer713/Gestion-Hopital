@@ -10,9 +10,11 @@
 namespace Modules\RH;
 
 use App\Droits\Droits;
+use App\Modules\Extensions;
 use App\Modules\Module;
 use Modules\Administration\AdministrationModule;
 use Modules\Agenda\AgendaModule;
+use Modules\RH\Services\StatistiquesPersonnel;
 
 class RHModule extends Module
 {
@@ -50,5 +52,10 @@ class RHModule extends Module
             ['section' => 'administration', 'nom' => 'leaves', 'route' => 'conges.index', 'icone' => 'Umbrella', 'ordre' => 322],
             ['section' => 'administration', 'nom' => 'contracts', 'route' => 'contrats.index', 'icone' => 'IdCard', 'ordre' => 323],
         ];
+    }
+
+    protected function demarrer(): void
+    {
+        Extensions::ajouter('statistiques', 'personnel', fn () => new StatistiquesPersonnel);
     }
 }

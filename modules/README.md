@@ -66,6 +66,7 @@ Extensions::ajouter('patient.dossier', 'exemple', fn (Patient $p, $user, ?int $l
 | `fhir` | Publier une ressource dans l'API |
 | `portail` | Proposer un document au patient |
 | `tableau`, `recherche` | Tableau de bord et recherche générale |
+| `statistiques` | Ajouter un rapport médical et ses graphiques au tableau de bord : une classe qui étend `App\Modules\Statistiques` |
 | `acces.tracer` | Noter un accès hors d'une page du dossier |
 | `sauvegarde.dossiers` | Copier un dossier de fichiers hors du serveur |
 | `licence.patients`, `licence.consultations` | Compter l'usage pour la licence |

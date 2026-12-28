@@ -17,6 +17,7 @@ use Modules\Patients\PatientsModule;
 use Modules\Soins\SoinsModule;
 use Modules\SoinsInfirmiers\Models\ReleveConstantes;
 use Modules\SoinsInfirmiers\Models\SoinPlanifie;
+use Modules\SoinsInfirmiers\Services\StatistiquesSoins;
 
 class SoinsInfirmiersModule extends Module
 {
@@ -49,6 +50,7 @@ class SoinsInfirmiersModule extends Module
 
     protected function demarrer(): void
     {
+        Extensions::ajouter('statistiques', 'soins', fn () => new StatistiquesSoins);
         Extensions::ajouter('facturation.declencheurs', 'soins', fn () => [
             'soin' => 'Tout soin infirmier', ...collect(SoinPlanifie::TYPES)->mapWithKeys(fn ($t) => ["soin:{$t}" => "Soin infirmier : {$t}"]),
         ]);
