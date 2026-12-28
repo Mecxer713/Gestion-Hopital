@@ -20,6 +20,11 @@ class Entreprise extends Model
     use BelongsToProprietaite, LogsActivity;
     use SoftDeletes;
 
+    const TYPES = ['Entreprise', 'Assurance', 'Mutuelle', 'Caisse publique', 'Programme public'];
+
+    /** Payeurs publics qui peuvent couvrir une prestation entière (gratuité). */
+    const PROGRAMMES = ['Caisse publique', 'Programme public'];
+
     protected $table = 'entreprises';
 
     protected $guarded = [];

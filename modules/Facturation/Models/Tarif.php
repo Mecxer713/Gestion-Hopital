@@ -12,6 +12,7 @@ namespace Modules\Facturation\Models;
 use App\Models\Traits\BelongsToProprietaite;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Modules\Patients\Models\Entreprise;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
@@ -35,4 +36,10 @@ class Tarif extends Model
     const CATEGORIES = ['Consultation', 'Hospitalisation', 'Laboratoire', 'Pharmacie', 'Acte', 'Autre'];
 
     protected $casts = ['actif' => 'boolean'];
+
+    /** Programme public qui paie cette prestation en entier. */
+    public function programme()
+    {
+        return $this->belongsTo(Entreprise::class, 'programme_id')->withTrashed();
+    }
 }

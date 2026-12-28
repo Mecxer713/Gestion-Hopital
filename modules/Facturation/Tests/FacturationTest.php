@@ -10,6 +10,8 @@
 namespace Modules\Facturation\Tests;
 
 use App\Models\User;
+use KongoConnect\Sdk\Models\FiscalTransactionRequest;
+use Modules\Facturation\Services\DeclarationFiscaleService;
 use Inertia\Testing\AssertableInertia as Assert;
 use Modules\Facturation\Models\Facture;
 use Modules\Facturation\Models\Paiement;
@@ -116,7 +118,7 @@ class FacturationTest extends HospitalTestCase
     public function test_convention_et_releve_mensuel(): void
     {
         $this->agent('Comptable');
-        $this->post('/entreprises', ['nom_entrep' => 'Mines SA', 'taux_prise_en_charge' => 80, 'actif' => true])->assertSessionHasNoErrors();
+        $this->post('/entreprises', ['nom_entrep' => 'Mines SA', 'type' => 'Entreprise', 'taux_prise_en_charge' => 80, 'actif' => true])->assertSessionHasNoErrors();
         $entreprise = Entreprise::first();
         $patient = $this->patient(['type_pat' => 'Abonné', 'entreprise_id' => $entreprise->id]);
         $this->assertSame('Mines SA', $patient->entreprise);
@@ -130,7 +132,7 @@ class FacturationTest extends HospitalTestCase
 
         $this->post("/entreprises/{$entreprise->id}/releves", ['mois' => now()->format('Y-m')])->assertSessionHasNoErrors();
         $releve = ReleveEntreprise::first();
-        $this->assertEquals([8, 1], [$releve->montant, $releve->factures()->count()]);
+        $this->assertEquals([8, 1], [$releve->montant, $releve->lignes()->count()]);
         $this->post("/entreprises/{$entreprise->id}/releves", ['mois' => now()->format('Y-m')])->assertSessionHasErrors('mois');
         $this->get("/entreprises/{$entreprise->id}")->assertOk();
         $this->get("/releves/{$releve->id}/pdf")->assertOk();
@@ -139,5 +141,112 @@ class FacturationTest extends HospitalTestCase
         $this->assertSame('Payé', $releve->fresh()->statut);
         $this->delete("/releves/{$releve->id}")->assertSessionHasErrors('releve');
         $this->get('/dashboard')->assertInertia(fn (Assert $p) => $p->where('stats.revenus.USD', 10));
+    }
+
+    public function test_programme_gratuit_puis_deux_couvertures(): void
+    {
+        $this->agent('Comptable');
+        $payeur = fn (string $nom, string $type, float $taux) => Entreprise::create(['nom_entrep' => $nom, 'type' => $type, 'taux_prise_en_charge' => $taux, 'telephone' => '', 'adresse' => '']);
+        $programme = $payeur('Programme maternité', 'Programme public', 0);
+        $mutuelle = $payeur('Mutuelle', 'Mutuelle', 50);
+        $assurance = $payeur('Assurance', 'Assurance', 80);
+        $patient = $this->patient(['type_pat' => 'Abonné', 'entreprise_id' => $mutuelle->id]);
+        $this->post("/patients/{$patient->id}/couvertures", ['entreprise_id' => $assurance->id, 'num_affilie' => 'A-77', 'ordre' => 2])->assertSessionHasNoErrors();
+        $this->post("/patients/{$patient->id}/couvertures", ['entreprise_id' => $payeur('Expirée', 'Assurance', 100)->id, 'ordre' => 1, 'fin' => now()->subDay()->toDateString()]);
+
+        $this->post('/tarifs', ['libelle' => 'Accouchement', 'categorie' => 'Acte', 'prix' => 100, 'devise' => 'USD', 'programme_id' => $programme->id])->assertSessionHasNoErrors();
+        $facture = $this->facturer($patient, [['tarif_id' => Tarif::first()->id, 'quantite' => 1], self::LIBRE]);
+
+        // 100 au programme ; sur les 10 restants : 5 à la mutuelle, puis l'assurance limitée au reste.
+        $this->assertSame([100.0, 5.0, 5.0], $facture->payeurs->pluck('montant')->all());
+        $this->assertSame('A-77', $facture->payeurs->last()->num_affilie);
+        $this->assertSame([0.0, 'Payée'], [$facture->solde, $facture->statut]);
+        $this->get("/patients/{$patient->id}/couvertures")->assertOk();
+        $this->post("/entreprises/{$assurance->id}/releves", ['mois' => now()->format('Y-m')])->assertSessionHasNoErrors();
+        $this->assertEquals(5, ReleveEntreprise::first()->montant);
+        $this->get('/releves/' . ReleveEntreprise::first()->id . '/pdf')->assertOk();
+    }
+
+    public function test_avoir_et_remboursement(): void
+    {
+        $this->agent('Comptable', ['USD' => 5]);
+        $entreprise = Entreprise::create(['nom_entrep' => 'Mines', 'taux_prise_en_charge' => 50, 'telephone' => '', 'adresse' => '']);
+        $facture = $this->facturer($this->patient(['type_pat' => 'Abonné', 'entreprise_id' => $entreprise->id]), [self::LIBRE]);
+        $this->post("/factures/{$facture->id}/avoir", ['motif' => 'Erreur'])->assertSessionHasErrors('facture');
+        $this->post("/factures/{$facture->id}/checkout", ['payment_method' => 'cash']);
+        $this->post("/entreprises/{$entreprise->id}/releves", ['mois' => now()->format('Y-m')])->assertSessionHasNoErrors();
+
+        $this->post("/factures/{$facture->id}/avoir", ['motif' => 'Erreur de patient'])->assertSessionHasNoErrors();
+        $avoir = $facture->fresh()->avoir;
+        $this->assertSame(['AV-000001', 'À rembourser', -10.0, 'Créditée'], [$avoir->num_facture, $avoir->statut, (float) $avoir->montant_total, $facture->fresh()->statut]);
+        $this->post("/factures/{$facture->id}/avoir", ['motif' => 'Encore'])->assertSessionHasErrors('facture');
+        $this->get("/factures/{$avoir->id}")->assertOk();
+        $this->get("/factures/{$avoir->id}/pdf")->assertOk();
+
+        $this->post("/factures/{$avoir->id}/rembourser", ['mode' => 'Espèces'])->assertSessionHasNoErrors();
+        $this->post("/factures/{$avoir->id}/rembourser", ['mode' => 'Espèces'])->assertSessionHasErrors('facture');
+        $this->assertSame('Remboursée', $avoir->fresh()->statut);
+        $this->post('/caisse/fermer', ['compte' => ['USD' => 5]])->assertSessionHasNoErrors(); // 5 + 5 - 5
+
+        // La part déjà relevée est déduite du relevé suivant.
+        $this->post("/entreprises/{$entreprise->id}/releves", ['mois' => now()->format('Y-m')])->assertSessionHasErrors('mois');
+        $this->facturer(Patient::first(), [['categorie' => 'Autre', 'libelle' => 'Acte', 'quantite' => 1, 'prix_unitaire' => 40]]);
+        $this->post("/entreprises/{$entreprise->id}/releves", ['mois' => now()->format('Y-m')])->assertSessionHasNoErrors();
+        $this->assertEquals(15, ReleveEntreprise::latest('id')->first()->montant);
+    }
+
+    public function test_payer_en_francs_une_facture_en_dollars(): void
+    {
+        $this->agent('Comptable');
+        $facture = $this->facturer($this->patient(), [['categorie' => 'Autre', 'libelle' => 'Acte', 'quantite' => 1, 'prix_unitaire' => 3.33]]);
+        $payer = fn (float $montant) => $this->post("/factures/{$facture->id}/checkout", ['payment_method' => 'cash', 'montant' => $montant, 'devise_recue' => 'CDF']);
+        $payer(1000)->assertSessionHasErrors('devise_recue');
+
+        $this->post('/caisse/taux', ['de' => 'USD', 'vers' => 'CDF', 'taux' => 2850])->assertSessionHasNoErrors();
+        $this->get("/factures/{$facture->id}/checkout")->assertInertia(fn (Assert $p) => $p->where('equivalents.CDF.montant', 9491));
+        $payer(9492)->assertSessionHasErrors('montant');
+        $payer(2850)->assertSessionHasNoErrors();
+        $this->assertSame(2.33, $facture->fresh()->solde);
+        $payer(6641)->assertSessionHasNoErrors();
+        $this->assertSame([0.0, 'Payée'], [$facture->fresh()->solde, $facture->fresh()->statut]);
+        $this->get('/paiements/' . $facture->paiements()->first()->id . '/recu')->assertOk();
+        $this->post('/caisse/fermer', ['compte' => ['CDF' => 9491]])->assertSessionHasNoErrors();
+    }
+
+    public function test_groupes_de_taxe_et_nouvel_essai_de_declaration(): void
+    {
+        $this->hopitalA->update(['fiscal_settings' => ['nif' => 'A1', 'tva_enabled' => false, 'groupe_defaut' => 'A', 'groupes_taxe' => [['code' => 'B', 'libelle' => 'Taxable', 'taux' => 16]]]]);
+        $client = new class extends DeclarationFiscaleService
+        {
+            public array $envois = [];
+
+            public bool $panne = true;
+
+            protected function envoyer(FiscalTransactionRequest $demande): mixed
+            {
+                $this->envois[] = $demande->payload;
+
+                return $this->panne ? throw new \RuntimeException('panne') : ['code_dgi' => 'DGI-' . count($this->envois)];
+            }
+        };
+        $this->app->instance(DeclarationFiscaleService::class, $client);
+        $this->agent('Comptable');
+        $this->post('/tarifs', ['libelle' => 'Chambre VIP', 'categorie' => 'Autre', 'prix' => 116, 'devise' => 'USD', 'groupe_taxe' => 'B'])->assertSessionHasNoErrors();
+        $facture = $this->facturer($this->patient(), [['tarif_id' => Tarif::first()->id, 'quantite' => 1], self::LIBRE]);
+
+        $taxes = $client->taxes($facture->fresh());
+        $this->assertSame([['A', 0.0], ['B', 16.0]], array_map(fn ($d) => [$d['groupe'], $d['taxe']], $taxes['detail']));
+
+        $this->post("/factures/{$facture->id}/checkout", ['payment_method' => 'cash'])->assertSessionHasNoErrors();
+        $this->assertNotNull($facture->fresh()->declaration_echec_le);
+
+        $client->panne = false;
+        $this->artisan('factures:declarer')->assertSuccessful();
+        $this->assertSame(['DGI-2', null], [$facture->fresh()->kongo_code_dgi, $facture->fresh()->declaration_echec_le]);
+        $this->assertSame(['B', 'A'], array_column($client->envois[1]['items'], 'taxGroup'));
+
+        $this->post("/factures/{$facture->id}/avoir", ['motif' => 'Erreur'])->assertSessionHasNoErrors();
+        $this->assertSame(['FA', 'DGI-2'], [$client->envois[2]['type'], $client->envois[2]['reference']]);
+        $this->assertSame('DGI-3', $facture->fresh()->avoir->kongo_code_dgi);
     }
 }

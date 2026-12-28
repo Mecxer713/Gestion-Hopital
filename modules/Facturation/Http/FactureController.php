@@ -10,6 +10,7 @@
 namespace Modules\Facturation\Http;
 
 use App\Http\Controllers\Controller;
+use App\Support\Devise;
 use App\Support\Tenant;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
@@ -21,6 +22,7 @@ use Modules\Facturation\Models\Facture;
 use Modules\Facturation\Models\Tarif;
 use Modules\Facturation\Services\DeclarationFiscaleService;
 use Modules\Facturation\Services\FacturationService;
+use Modules\Facturation\Services\PayeurService;
 use Modules\Patients\Models\Patient;
 
 class FactureController extends Controller
@@ -31,7 +33,7 @@ class FactureController extends Controller
     {
         $filtres = $request->validate([
             'search' => 'nullable|string|max:255',
-            'statut' => 'nullable|in:En attente,Partielle,Payée,Annulée',
+            'statut' => 'nullable|in:En attente,Partielle,Payée,Annulée,Créditée,À rembourser,Remboursée',
         ]);
 
         $factures = Facture::latest()->latest('id')
@@ -44,7 +46,7 @@ class FactureController extends Controller
 
         return Inertia::render('Factures/Index', [
             'factures' => $factures,
-            'devise_defaut' => $this->facturation->deviseParDefaut(Tenant::current()),
+            'devise_defaut' => Devise::parDefaut(Tenant::current()),
             'filters' => $filtres,
         ]);
     }
@@ -66,18 +68,19 @@ class FactureController extends Controller
 
         return $facture->estPayable()
             ? redirect()->route('factures.checkout', $facture)
-            : redirect()->route('factures.show', $facture)->with('success', 'Facture créée, prise en charge à 100 % par l\'entreprise.');
+            : redirect()->route('factures.show', $facture)->with('success', 'Facture créée, entièrement prise en charge.');
     }
 
     public function show(Request $request, Facture $facture, DeclarationFiscaleService $fiscal)
     {
         $hopital = $facture->proprietaite;
-        $facture->load('lignes', 'entreprise:id,nom_entrep', 'paiements.user:id,name', 'patient:id,nom_pat,num_dossier');
+        $facture->load('lignes', 'payeurs.entreprise:id,nom_entrep', 'avoir:id,num_facture,avoir_de_id', 'origine:id,num_facture,montant_paye', 'paiements.user:id,name', 'patient:id,nom_pat,num_dossier');
 
         return Inertia::render('Factures/Show', [
             'facture' => $facture,
             'devise' => $this->facturation->devise($facture),
             'taxes' => $fiscal->taxes($facture),
+            'releve' => $facture->estRelevee(),
             'modifiable' => $facture->estModifiable(),
             'gopay_en_attente' => $facture->transactionsGoPay()->whereNull('confirmee_le')->exists(),
             'hopital' => $hopital?->only(['nom_firme', 'slogan', 'adresse', 'ville', 'telephone', 'email']),
@@ -129,8 +132,8 @@ class FactureController extends Controller
     private function options(): array
     {
         return [
-            'devises' => $this->facturation->devisesAutorisees(Tenant::current()),
-            'tarifs' => Tarif::where('actif', true)->orderBy('categorie')->orderBy('libelle')->get(['id', 'libelle', 'categorie', 'prix', 'devise']),
+            'devises' => Devise::autorisees(Tenant::current()),
+            'tarifs' => Tarif::where('actif', true)->orderBy('categorie')->orderBy('libelle')->with('programme:id,nom_entrep')->get(['id', 'libelle', 'categorie', 'prix', 'devise', 'programme_id']),
             'categories' => Tarif::CATEGORIES,
         ];
     }
@@ -140,7 +143,7 @@ class FactureController extends Controller
         return [
             ...$patient->only(['id', 'num_dossier', 'nom_pat', 'tel_pat']),
             'age' => $patient->ageTexte(),
-            'convention' => $patient->conventionActive(),
+            'payeurs' => app(PayeurService::class)->pour($patient),
         ];
     }
 }

@@ -9,15 +9,15 @@ import PageModule from '@/Components/PageModule.vue';
 import TableauSimple from '@/Components/TableauSimple.vue';
 import { montant } from '@/format';
 
-const props = defineProps({ tarifs: Array, categories: Array, devises: Array });
-const vide = () => ({ libelle: '', categorie: 'Consultation', prix: '', devise: props.devises[0], actif: true });
+const props = defineProps({ tarifs: Array, categories: Array, devises: Array, groupes: Object, programmes: Array });
+const vide = () => ({ libelle: '', categorie: 'Consultation', prix: '', devise: props.devises[0], actif: true, groupe_taxe: null, programme_id: null });
 const enCours = ref(null);
 const form = useForm(vide());
 
 const modifier = (t) => {
     enCours.value = t;
     form.clearErrors();
-    Object.assign(form, { libelle: t.libelle, categorie: t.categorie, prix: Number(t.prix), devise: t.devise, actif: t.actif });
+    Object.assign(form, { libelle: t.libelle, categorie: t.categorie, prix: Number(t.prix), devise: t.devise, actif: t.actif, groupe_taxe: t.groupe_taxe, programme_id: t.programme_id });
     window.scrollTo({ top: 0, behavior: 'smooth' });
 };
 const fermer = () => {
@@ -47,6 +47,8 @@ const colonnes = [
                 <Champ id="prix" v-model="form.prix" type="number" min="0.01" step="0.01" label="Prix" required :error="form.errors.prix" />
                 <Champ id="devise" v-model="form.devise" type="select" label="Devise" :options="devises" :error="form.errors.devise" />
                 <Champ id="actif" v-model="form.actif" type="select" label="État" :options="[{ value: true, label: 'Actif' }, { value: false, label: 'Désactivé' }]" />
+                <Champ v-if="Object.keys(groupes).length > 1" id="groupe_taxe" v-model="form.groupe_taxe" class="sm:col-span-3" type="select" label="Groupe de taxe" :options="[{ value: null, label: 'Groupe habituel' }, ...Object.entries(groupes).map(([code, taux]) => ({ value: code, label: `${code} (${taux} %)` }))]" :error="form.errors.groupe_taxe" />
+                <Champ v-if="programmes.length" id="programme_id" v-model="form.programme_id" class="sm:col-span-3" type="select" label="Prise en charge entière par" aide="Pour une prestation gratuite pour le patient." :options="[{ value: null, label: 'Aucun programme' }, ...programmes.map((p) => ({ value: p.id, label: p.nom_entrep }))]" :error="form.errors.programme_id" />
                 <div class="flex justify-end gap-2 sm:col-span-6">
                     <Bouton v-if="enCours" variante="neutre" @click="fermer">Annuler</Bouton>
                     <Bouton type="submit" :disabled="form.processing">{{ enCours ? 'Enregistrer' : 'Ajouter' }}</Bouton>

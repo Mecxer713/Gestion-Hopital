@@ -7,21 +7,23 @@
     <p><strong>{{ $releve->entreprise->nom_entrep }}</strong><br>{{ $releve->entreprise->adresse }}<br>{{ $releve->entreprise->telephone }}</p>
     <table class="lignes">
         <thead>
-            <tr><th>Date</th><th>Facture</th><th>Patient</th><th class="droite">Total</th><th class="droite">Taux</th><th class="droite">À charge de l'entreprise</th></tr>
+            <tr><th>Date</th><th>Facture</th><th>Patient</th><th>N° d'affilié</th><th class="droite">Total</th><th class="droite">Taux</th><th class="droite">À votre charge</th></tr>
         </thead>
         <tbody>
-            @foreach($releve->factures->sortBy('date_facture') as $f)
+            @foreach($releve->lignes->sortBy('facture.date_facture') as $l)
+                @php($f = $l->facture)
                 <tr>
                     <td>{{ \Carbon\Carbon::parse($f->date_facture)->format('d/m/Y') }}</td>
                     <td>{{ $f->num_facture }}</td>
                     {{-- Aucun détail des soins : l'employeur n'a pas à connaître le motif médical. --}}
                     <td>{{ $f->nom_patient }}</td>
+                    <td>{{ $l->num_affilie }}</td>
                     <td class="droite">{{ number_format($f->montant_total, 2, ',', ' ') }}</td>
-                    <td class="droite">{{ (float) $f->taux_prise_en_charge }} %</td>
-                    <td class="droite">{{ number_format($f->part_entreprise, 2, ',', ' ') }}</td>
+                    <td class="droite">{{ $l->taux === null ? 'Programme' : $l->taux . ' %' }}</td>
+                    <td class="droite">{{ number_format($l->montant, 2, ',', ' ') }}</td>
                 </tr>
             @endforeach
-            <tr class="total"><td colspan="5">Total dû ({{ $releve->devise }})</td><td class="droite">{{ number_format($releve->montant, 2, ',', ' ') }}</td></tr>
+            <tr class="total"><td colspan="6">Total dû ({{ $releve->devise }})</td><td class="droite">{{ number_format($releve->montant, 2, ',', ' ') }}</td></tr>
         </tbody>
     </table>
 @endsection

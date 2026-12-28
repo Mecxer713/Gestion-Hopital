@@ -38,8 +38,8 @@ class ReleveEntreprise extends Model
         return $this->belongsTo(Entreprise::class)->withTrashed();
     }
 
-    public function factures()
+    public function lignes()
     {
-        return $this->hasMany(Facture::class);
+        return $this->hasMany(FacturePayeur::class);
     }
 }

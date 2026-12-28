@@ -34,8 +34,8 @@ class RapportService
 
             // « Reprise » : factures déjà payées avant le suivi des paiements.
             'encaisse_par_mode' => Paiement::valides()->whereBetween('recu_le', $heures)
-                ->groupBy('mode', 'devise')->orderBy('devise')->orderBy('mode')
-                ->selectRaw('mode, devise, sum(montant) as total, count(*) as nombre')->toBase()->get()
+                ->groupBy('mode', 'devise_recue')->orderBy('devise_recue')->orderBy('mode')
+                ->selectRaw('mode, devise_recue as devise, sum(montant_recu) as total, count(*) as nombre')->toBase()->get()
                 ->map(fn ($l) => ['mode' => $l->mode, 'devise' => $l->devise, 'total' => (float) $l->total, 'nombre' => (int) $l->nombre])->all(),
 
             // Chaque module actif ajoute ses chiffres.

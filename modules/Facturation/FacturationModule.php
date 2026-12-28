@@ -13,8 +13,11 @@ use App\Modules\Extensions;
 use App\Modules\Module;
 use App\Support\Devise;
 use App\Support\Tenant;
+use Illuminate\Console\Scheduling\Schedule;
+use Modules\Facturation\Models\Couverture;
 use Modules\Facturation\Models\Facture;
 use Modules\Facturation\Models\Paiement;
+use Modules\Facturation\Services\PayeurService;
 use Modules\Patients\Models\Patient;
 use Modules\Patients\PatientsModule;
 
@@ -50,13 +53,24 @@ class FacturationModule extends Module
 
     protected function demarrer(): void
     {
+        $this->callAfterResolving(Schedule::class, fn (Schedule $schedule) => $schedule->command('factures:declarer')->hourly()->withoutOverlapping());
+
         Patient::resolveRelationUsing('factures', fn (Patient $p) => $p->hasMany(Facture::class));
         Extensions::ajouter('patient.rattachements', 'factures', fn () => [Facture::class, 'patient_id']);
+        Extensions::ajouter('patient.rattachements', 'couvertures', fn () => [Couverture::class, 'patient_id']);
+        Extensions::ajouter('patient.resume', 'payeurs', fn (Patient $p) => ['payeurs' => app(PayeurService::class)->pour($p)]);
+        Extensions::ajouter('patient.dossier', 'couvertures', fn (Patient $p, $user, ?int $limite = 50) => ! $user->gereFinances() ? null : [
+            'titre' => 'Couvertures', 'ordre' => 65, 'action' => ['texte' => 'Gérer les couvertures', 'url' => route('couvertures.index', $p)],
+            'colonnes' => [['key' => 'payeur', 'label' => 'Payeur'], ['key' => 'num_affilie', 'label' => 'N° d\'affilié'], ['key' => 'taux', 'label' => 'Taux'], ['key' => 'fin', 'label' => 'Valable jusqu\'au', 'type' => 'date', 'vide' => 'Sans limite']],
+            'lignes' => Couverture::with('entreprise')->where('patient_id', $p->id)->orderBy('ordre')->get()->map(fn (Couverture $c) => [
+                'id' => $c->id, 'payeur' => $c->entreprise->nom_entrep, 'num_affilie' => $c->num_affilie, 'taux' => ($c->taux ?? $c->entreprise->taux_prise_en_charge) . ' %', 'fin' => $c->fin?->toDateString(),
+            ]),
+        ]);
         Extensions::ajouter('patient.documents', 'facture', fn () => [Facture::class, 'num_facture', 'nom_patient', 'date_facture']);
-        Extensions::ajouter('patient.dossier', 'factures', fn (Patient $p, $user) => ! $user->gereFinances() ? null : [
-            'titre' => 'Factures', 'ordre' => 60, 'action' => ['texte' => 'Facturer', 'url' => route('factures.create', ['patient' => $p->id]), 'principale' => true],
+        Extensions::ajouter('patient.dossier', 'factures', fn (Patient $p, $user, ?int $limite = 50) => ! $user->gereFinances() ? null : [
+            'titre' => 'Factures', 'ordre' => 60, 'action' => ['texte' => 'Facturer', 'url' => route('factures.create', ['patient' => $p->id]), 'principale' => true, 'entete' => true],
             'colonnes' => [['key' => 'date', 'label' => 'Date', 'type' => 'date'], ['key' => 'lien', 'label' => 'Numéro', 'type' => 'lien'], ['key' => 'motif', 'label' => 'Motif'], ['key' => 'montant', 'label' => 'Montant', 'type' => 'montant', 'droite' => true], ['key' => 'statut', 'label' => 'Statut', 'type' => 'statut']],
-            'lignes' => $p->factures()->latest('date_facture')->limit(50)->get()->map(fn ($f) => [
+            'lignes' => $p->factures()->latest('date_facture')->limit($limite)->get()->map(fn ($f) => [
                 'id' => $f->id, 'date' => $f->date_facture, 'motif' => $f->motif, 'montant' => $f->montant_total, 'devise' => $f->devise, 'statut' => $f->statut,
                 'lien' => ['texte' => $f->num_facture, 'url' => route('factures.show', $f)],
             ]),
@@ -67,11 +81,11 @@ class FacturationModule extends Module
 
             return [
                 // Un total par devise : additionner des USD et des CDF n'a pas de sens.
-                'stats' => ['devise' => $devise, 'revenus' => Paiement::valides()->groupBy('devise')->selectRaw('devise, sum(montant) as total')
+                'stats' => ['devise' => $devise, 'revenus' => Paiement::valides()->groupBy('devise_recue')->selectRaw('devise_recue as devise, sum(montant_recu) as total')
                     ->toBase()->pluck('total', 'devise')->map(fn ($total) => (float) $total)->all()],
                 'recent_factures' => Facture::latest()->take(5)->get(),
-                'chart_data' => ['revenus' => Paiement::valides()->where('devise', $devise)->where('recu_le', '>=', $mois[0] . '-01')->get(['id', 'recu_le', 'montant'])
-                    ->groupBy(fn (Paiement $p) => $p->recu_le->format('Y-m'))->map(fn ($lot) => (float) $lot->sum('montant'))->all()],
+                'chart_data' => ['revenus' => Paiement::valides()->where('devise_recue', $devise)->where('recu_le', '>=', $mois[0] . '-01')->get(['id', 'recu_le', 'montant_recu'])
+                    ->groupBy(fn (Paiement $p) => $p->recu_le->format('Y-m'))->map(fn ($lot) => (float) $lot->sum('montant_recu'))->all()],
             ];
         });
     }

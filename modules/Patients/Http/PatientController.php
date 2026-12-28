@@ -42,7 +42,7 @@ class PatientController extends Controller
 
         return $this->filtrer((string) $request->input('q'))
             ->with('societe')->orderBy('nom_pat')->limit(15)->get()
-            ->map(fn (Patient $p) => [...$this->resume($p, $soignant), 'convention' => $p->conventionActive()]);
+            ->map(fn (Patient $p) => [...$this->resume($p, $soignant), ...array_merge(...array_values(Extensions::appeler('patient.resume', $p)), ...[[]])]);
     }
 
     /** Dossier complet : chaque rôle n'y voit que ce que ses modules lui montrent déjà. */
