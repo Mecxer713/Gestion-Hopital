@@ -39,7 +39,7 @@ class ConfidentialiteController extends Controller
 
     public function show(Request $request, Patient $patient)
     {
-        $admin = $request->user()->hasAnyRole(['SuperAdmin', 'Admin']);
+        $admin = $request->user()->can('ACCES:READ');
 
         return Inertia::render('Confidentialite/Patient', [
             'patient' => $patient->only(['id', 'nom_pat', 'num_dossier']),
@@ -47,7 +47,7 @@ class ConfidentialiteController extends Controller
             'modes' => Consentement::MODES,
             'historique' => Consentement::with('user:id,name')->where('patient_id', $patient->id)->latest('id')->limit(100)->get(),
             'acces' => $admin ? AccesDossier::where('patient_id', $patient->id)->latest('le')->latest('id')->limit(200)->get() : null,
-            'copie' => $this->peutCopier($request),
+            'copie' => $request->user()->can('COPIE_DOSSIER:EXPORT'),
         ]);
     }
 
@@ -66,7 +66,6 @@ class ConfidentialiteController extends Controller
     /** Copie complète à remettre au patient qui la demande : PDF à lire, JSON à réutiliser ailleurs. */
     public function copie(Request $request, Patient $patient)
     {
-        abort_unless($this->peutCopier($request), 403);
         $request->validate(['format' => 'nullable|in:pdf,json']);
 
         $user = $request->user();
@@ -85,11 +84,5 @@ class ConfidentialiteController extends Controller
 
         return Pdf::loadView('confidentialite::dossier', ['patient' => $patient, 'rubriques' => $rubriques, 'hopital' => $patient->proprietaite])
             ->setPaper('a4', 'landscape')->download("{$nom}.pdf");
-    }
-
-    /** Un médecin copie la partie médicale ; un administrateur, le dossier entier. */
-    private function peutCopier(Request $request): bool
-    {
-        return $request->user()->hasAnyRole(['SuperAdmin', 'Admin', 'Médecin']);
     }
 }

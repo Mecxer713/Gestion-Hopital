@@ -1,5 +1,6 @@
 <!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
+import Validation from '@/Components/Validation.vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import TextInput from '@/Components/TextInput.vue';
 import InputLabel from '@/Components/InputLabel.vue';
@@ -62,7 +63,7 @@ const submit = () => {
         <div class="py-12">
             <div class="max-w-4xl mx-auto sm:px-6 lg:px-8">
                 <div class="bg-white overflow-hidden shadow-soft rounded-3xl border border-secondary-200">
-                    <form @submit.prevent="submit" class="p-8">
+                    <form @submit.prevent="submit" class="p-8"><fieldset :disabled="!!fiche.valide_le" class="contents">
                         <div class="space-y-10">
                             
                             <!-- Identification -->
@@ -158,8 +159,9 @@ const submit = () => {
                                 Mettre à jour la Fiche
                             </PrimaryButton>
                         </div>
-                    </form>
+                    </fieldset></form>
                 </div>
+            <Validation class="mt-6" :piece="fiche" valider="fiches.valider" aide="Après la validation, cette fiche ne se modifie plus." />
             </div>
         </div>
     </AuthenticatedLayout>

@@ -1,7 +1,6 @@
 <!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
-import { usePage } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { peut } from '@/droits';
 import Bouton from '@/Components/Bouton.vue';
 import Carte from '@/Components/Carte.vue';
 import Champ from '@/Components/Champ.vue';
@@ -9,7 +8,7 @@ import Champ from '@/Components/Champ.vue';
 defineProps({ form: Object, groupesSanguins: Array, entreprises: { type: Array, default: () => [] }, annuler: String });
 defineEmits(['envoyer']);
 
-const soignant = computed(() => usePage().props.auth.user.roles.some((r) => ['SuperAdmin', 'Admin', 'Médecin', 'Infirmier'].includes(r)));
+const soignant = peut('ANTECEDENTS:UPDATE');
 </script>
 
 <template>

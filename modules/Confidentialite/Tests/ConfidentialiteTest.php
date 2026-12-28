@@ -9,6 +9,7 @@
 
 namespace Modules\Confidentialite\Tests;
 
+use App\Models\Service;
 use Inertia\Testing\AssertableInertia as Assert;
 use LogicException;
 use Modules\Confidentialite\Models\AccesDossier;
@@ -60,5 +61,30 @@ class ConfidentialiteTest extends HospitalTestCase
         $this->actingAs($this->utilisateur('Médecin', $this->hopitalA));
         $this->get("/patients/{$patient->id}/copie")->assertOk()->assertHeader('content-type', 'application/pdf');
         $this->get("/patients/{$patient->id}/copie?format=json")->assertOk()->assertJsonPath('patient.allergies', 'Pénicilline')->assertJsonPath('patient.ins', 'CD1234')->assertJsonMissingPath('rubriques.factures');
+    }
+
+    public function test_hors_de_son_service_un_soignant_passe_par_l_acces_d_urgence(): void
+    {
+        $patient = Patient::factory()->create(['proprietaite_id' => $this->hopitalA->id]);
+        $directeur = $this->utilisateur('Directeur médical', $this->hopitalA);
+        $medecin = $this->utilisateur('Médecin', $this->hopitalA);
+        $prescrire = fn () => $this->actingAs($medecin)->post('/imagerie', ['patient_id' => $patient->id, 'modalite' => 'Radiographie', 'region' => 'Thorax', 'indication' => 'Toux', 'prescripteur' => 'Dr A', 'urgent' => false]);
+        $prescrire()->assertSessionHasNoErrors();
+
+        // Affecté à un service, il ne modifie plus que les patients de ce service.
+        $medecin->services()->attach(Service::create(['proprietaite_id' => $this->hopitalA->id, 'nom' => 'Chirurgie']));
+        $prescrire()->assertRedirect("/patients/{$patient->id}/acces-urgence");
+        $this->assertDatabaseCount('demandes_imagerie', 1);
+        $this->get("/patients/{$patient->id}")->assertOk();
+
+        $this->post("/patients/{$patient->id}/acces-urgence", ['motif' => 'court'])->assertSessionHasErrors('motif');
+        $this->post("/patients/{$patient->id}/acces-urgence", ['motif' => 'Détresse respiratoire, seul médecin présent'])->assertSessionHasNoErrors();
+        $prescrire()->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('demandes_imagerie', 2);
+        $this->assertSame('Accès d\'urgence à un dossier', $directeur->unreadNotifications()->sole()->data['titre']);
+        $this->actingAs($directeur)->get('/acces-urgence')->assertInertia(fn (Assert $p) => $p->where('acces.data.0.user.name', $medecin->name));
+
+        $this->travel(5)->hours();
+        $prescrire()->assertRedirect("/patients/{$patient->id}/acces-urgence");
     }
 }

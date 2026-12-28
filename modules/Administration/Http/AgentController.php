@@ -19,17 +19,13 @@ use Inertia\Inertia;
 use Modules\Administration\Http\Requests\StoreAgentRequest;
 use Modules\Administration\Http\Requests\UpdateAgentRequest;
 use Modules\Administration\Models\Agent;
+use Modules\Administration\Services\AttributionService;
+use Spatie\Permission\Models\Role;
 
 class AgentController extends Controller
 {
-    /** Catégorie professionnelle => rôle applicatif. */
-    private const ROLES = [
-        'Médecin' => 'Médecin',
-        'Infirmier' => 'Infirmier',
-        'Réceptionniste' => 'Réceptionniste',
-        'Comptable' => 'Comptable',
-        'Pharmacien' => 'Pharmacien',
-    ];
+    /** Catégories professionnelles. Toutes, sauf « Autre », portent le nom d'un rôle. */
+    private const CATEGORIES = ['Médecin', 'Infirmier', 'Réceptionniste', 'Comptable', 'Pharmacien', 'Technicien de laboratoire', 'Radiologue', 'Responsable RH', 'Autre'];
 
     public function index()
     {
@@ -39,7 +35,7 @@ class AgentController extends Controller
 
     public function create()
     {
-        return Inertia::render('Agents/Create');
+        return Inertia::render('Agents/Create', ['categories' => self::CATEGORIES]);
     }
 
     public function store(StoreAgentRequest $request, LicenseService $licences)
@@ -58,7 +54,9 @@ class AgentController extends Controller
                 'proprietaite_id' => $agent->proprietaite_id,
             ]);
 
-            if ($role = self::ROLES[$agent->categorie] ?? null) {
+            // Le rôle se donne avec le droit de donner des rôles : créer une fiche ne suffit pas.
+            $role = Role::where('name', $agent->categorie)->whereNull('proprietaite_id')->whereNotIn('name', ['SuperAdmin', 'Admin'])->first();
+            if ($role && $request->user()->can('UTILISATEURS:UPDATE') && app(AttributionService::class)->peutDonner($request->user(), $role, $agent->proprietaite_id)) {
                 $user->assignRole($role);
             }
 
@@ -69,14 +67,14 @@ class AgentController extends Controller
 
         return redirect()->route('agents.index')
             ->with('success', $user->roles->isEmpty()
-                ? 'Agent créé. Attribuez-lui un rôle dans « Utilisateurs ».'
+                ? 'Agent créé. Un administrateur doit lui attribuer un rôle dans « Utilisateurs ».'
                 : 'Agent créé avec succès.')
             ->with('identifiants', ['email' => $user->email, 'mot_de_passe' => $motDePasse]);
     }
 
     public function edit(Agent $agent)
     {
-        return Inertia::render('Agents/Edit', ['item' => $agent]);
+        return Inertia::render('Agents/Edit', ['item' => $agent, 'categories' => self::CATEGORIES]);
     }
 
     public function update(UpdateAgentRequest $request, Agent $agent)

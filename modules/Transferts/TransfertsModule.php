@@ -29,11 +29,21 @@ class TransfertsModule extends Module
         return [PatientsModule::class, ConfidentialiteModule::class];
     }
 
+    public static function droits(): array
+    {
+        return [
+            'TRANSFERTS' => [
+                'libelle' => 'Transferts entre hôpitaux', 'clinique' => true, 'sauf_admin' => 'CREATE VALIDATE',
+                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Envoyer un dossier', 'VALIDATE' => 'Accepter ou refuser'],
+                'roles' => ['Directeur médical' => 'READ', 'Médecin' => 'READ CREATE VALIDATE', 'Infirmier' => 'READ'],
+            ],
+        ];
+    }
+
     public static function menu(): array
     {
         return [[
-            'section' => 'medical', 'nom' => 'transfers', 'route' => 'transferts.index', 'icone' => 'ArrowRightLeft', 'couleur' => 'text-teal-500',
-            'roles' => ['SuperAdmin', 'Admin', 'Médecin', 'Infirmier'], 'ordre' => 160,
+            'section' => 'medical', 'nom' => 'transfers', 'route' => 'transferts.index', 'icone' => 'ArrowRightLeft', 'couleur' => 'text-teal-500', 'ordre' => 160,
         ]];
     }
 
@@ -45,8 +55,8 @@ class TransfertsModule extends Module
             'Envoyés' => Transfert::where('proprietaite_id', Tenant::id())->where('statut', '!=', Transfert::ANNULE)->whereBetween('created_at', [$debut, $fin])->count(),
             'Reçus' => Transfert::where('destination_id', Tenant::id())->whereBetween('created_at', [$debut, $fin])->count(),
         ]]);
-        Extensions::ajouter('patient.dossier', 'transferts', fn (Patient $p, $user, ?int $limite = 50) => ! $user->estSoignant() ? null : [
-            'titre' => 'Transferts', 'ordre' => 55, 'action' => $user->hasRole('Médecin') ? ['texte' => 'Transférer vers un autre hôpital', 'url' => route('transferts.create', $p)] : null,
+        Extensions::ajouter('patient.dossier', 'transferts', fn (Patient $p, $user, ?int $limite = 50) => ! $user->can('TRANSFERTS:READ') ? null : [
+            'titre' => 'Transferts', 'ordre' => 55, 'action' => ['texte' => 'Transférer vers un autre hôpital', 'url' => route('transferts.create', $p)],
             'colonnes' => [['key' => 'date', 'label' => 'Date', 'type' => 'date'], ['key' => 'lien', 'label' => 'Hôpital', 'type' => 'lien'], ['key' => 'motif', 'label' => 'Motif'], ['key' => 'statut', 'label' => 'Statut', 'type' => 'statut']],
             'lignes' => Transfert::with('proprietaite:id,nom_firme', 'destination:id,nom_firme')->where(fn ($q) => $q->where('patient_id', $p->id)->orWhere('patient_destination_id', $p->id))
                 ->latest('id')->limit($limite)->get()->map(fn (Transfert $t) => [

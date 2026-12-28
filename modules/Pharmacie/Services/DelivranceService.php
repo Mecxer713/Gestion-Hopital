@@ -39,6 +39,13 @@ class DelivranceService
     {
         return DB::transaction(function () use ($ordonnance, $demandes, $allergieConfirmee, $user) {
             $ordonnance = Ordonnance::lockForUpdate()->findOrFail($ordonnance->id);
+            if (! $ordonnance->estValide()) {
+                throw ValidationException::withMessages(['lignes' => 'Le médecin n\'a pas encore validé cette ordonnance.']);
+            }
+            // Séparation des pouvoirs : celui qui prescrit ne sort pas les médicaments.
+            if (in_array($user->id, [$ordonnance->prescripteur_id, $ordonnance->valide_par_id], true)) {
+                throw ValidationException::withMessages(['lignes' => 'Le prescripteur ne peut pas délivrer sa propre ordonnance.']);
+            }
             $lignes = $ordonnance->lignes()->get()->keyBy('id');
             $produits = Produit::whereIn('id', array_column($demandes, 'produit_id'))->get()->keyBy('id');
 

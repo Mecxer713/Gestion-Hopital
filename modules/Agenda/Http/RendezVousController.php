@@ -11,14 +11,13 @@ namespace Modules\Agenda\Http;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\Disponibilite;
 use App\Support\Tenant;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Modules\Agenda\Events\PatientArrived;
 use Modules\Agenda\Jobs\SendAppointmentReminderEmail;
-use Modules\Agenda\Models\Garde;
 use Modules\Agenda\Models\RendezVous;
 use Modules\Patients\Models\Patient;
 
@@ -98,6 +97,7 @@ class RendezVousController extends Controller
     private function formatEvent(RendezVous $rdv): array
     {
         $color = RendezVous::STATUT_COLORS[$rdv->statut] ?? RendezVous::STATUT_COLORS['Planifié'];
+        $clinique = ! auth()->user()->hasRole('SuperAdmin');
 
         return [
             'id'               => $rdv->id,
@@ -112,10 +112,11 @@ class RendezVousController extends Controller
                                   ?? $rdv->date_heure->copy()->addMinutes(30)->format('Y-m-d\TH:i:s'),
             'date_heure'       => $rdv->date_heure->format('Y-m-d\TH:i'),
             'date_heure_fin'   => $rdv->date_heure_fin?->format('Y-m-d\TH:i'),
-            'motif'            => $rdv->motif,
+            // La plateforme voit l'agenda, pas les raisons médicales.
+            'motif'            => $clinique ? $rdv->motif : null,
             'type_consultation'=> $rdv->type_consultation,
             'salle'            => $rdv->salle,
-            'notes'            => $rdv->notes,
+            'notes'            => $clinique ? $rdv->notes : null,
             'statut'           => $rdv->statut,
             'color'            => $color,
             'duration_minutes' => $rdv->duration_minutes,
@@ -164,18 +165,12 @@ class RendezVousController extends Controller
             ->with('success', 'Rendez-vous créé avec succès.');
     }
 
-    /** Pas de rendez-vous pendant une absence du médecin. */
-    private function verifierPresence(array $rdv): void
+    /** Le médecin et la salle doivent être libres : pas d'absence, de congé, d'opération ni d'autre rendez-vous. */
+    private function verifierPresence(array $rdv, ?int $sauf = null): void
     {
         $debut = Carbon::parse($rdv['date_heure']);
         $fin = isset($rdv['date_heure_fin']) ? Carbon::parse($rdv['date_heure_fin']) : $debut->copy()->addMinutes(30);
-
-        $absence = Garde::where('user_id', $rdv['medecin_id'])->where('type', Garde::ABSENCE)->pendant($debut, $fin)->first();
-        if ($absence) {
-            throw ValidationException::withMessages([
-                'date_heure' => "Ce médecin est absent du {$absence->debut->format('d/m H:i')} au {$absence->fin->format('d/m H:i')}.",
-            ]);
-        }
+        Disponibilite::exiger('date_heure', (int) $rdv['medecin_id'], $rdv['salle'] ?? null, $debut, $fin, $sauf ? ['rendezvous', $sauf] : null);
     }
 
     public function show(RendezVous $rendezvou)
@@ -199,8 +194,8 @@ class RendezVousController extends Controller
 
         // Clôturer un ancien rendez-vous reste possible, même pendant une absence.
         $rendezvou->fill($validated);
-        if ($rendezvou->isDirty(['medecin_id', 'date_heure', 'date_heure_fin'])) {
-            $this->verifierPresence($validated);
+        if ($rendezvou->isDirty(['medecin_id', 'date_heure', 'date_heure_fin', 'salle'])) {
+            $this->verifierPresence($validated, $rendezvou->id);
         }
         $rendezvou->save();
 
@@ -243,7 +238,7 @@ class RendezVousController extends Controller
             ? Carbon::parse($request->date_heure_fin)
             : $debut->copy()->addMinutes($rendezvou->duration_minutes);
 
-        $this->verifierPresence(['medecin_id' => $rendezvou->medecin_id, 'date_heure' => $debut, 'date_heure_fin' => $fin]);
+        $this->verifierPresence(['medecin_id' => $rendezvou->medecin_id, 'salle' => $rendezvou->salle, 'date_heure' => $debut, 'date_heure_fin' => $fin], $rendezvou->id);
         $rendezvou->update(['date_heure' => $debut, 'date_heure_fin' => $fin]);
 
         return response()->json($this->formatEvent($rendezvou->fresh(['patient', 'medecin'])));
@@ -257,7 +252,7 @@ class RendezVousController extends Controller
         $user  = $request->user();
 
         // Appelé depuis l'en-tête de toutes les pages, quel que soit le rôle.
-        if (! $user->hasAnyRole(['SuperAdmin', 'Admin', 'Médecin', 'Infirmier', 'Réceptionniste'])) {
+        if (! $user->can('RENDEZVOUS:READ')) {
             return response()->json(['notifications' => [], 'count' => 0]);
         }
 

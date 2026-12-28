@@ -10,10 +10,9 @@
 namespace Modules\Confidentialite\Http\Middleware;
 
 use Closure;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Modules\Confidentialite\Services\JournalAcces;
-use Modules\Patients\Models\Patient;
+use Modules\Confidentialite\Services\PatientDeLaRequete;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -26,6 +25,8 @@ class TracerAcces
         'patients' => 'Dossier', 'consultations' => 'Consultation médicale', 'fiches' => 'Fiche', 'ordonnances' => 'Ordonnance', 'labo' => 'Examen de laboratoire',
         'imagerie' => 'Imagerie', 'factures' => 'Facture', 'paiements' => 'Paiement', 'hebergements' => 'Séjour', 'rendezvous' => 'Rendez-vous', 'delivrances' => 'Délivrance',
         'couvertures' => 'Couverture', 'confidentialite' => 'Confidentialité', 'urgences' => 'Urgences', 'maternite' => 'Maternité', 'diagnostics' => 'Diagnostic', 'transferts' => 'Transfert',
+        'admissions' => 'Admission', 'soins' => 'Soins infirmiers', 'constantes' => 'Constantes', 'bloc' => 'Bloc opératoire', 'formulaires' => 'Fiche personnalisée', 'compte' => 'Compte du patient',
+        'prises-en-charge' => 'Prise en charge', 'acces-urgence' => 'Accès d\'urgence', 'etiquettes' => 'Étiquette',
     ];
 
     public function __construct(private JournalAcces $journal) {}
@@ -35,7 +36,7 @@ class TracerAcces
         $response = $next($request);
 
         $user = $request->user();
-        if ($user && $response->getStatusCode() < 400 && ($patient = $this->patient($request))) {
+        if ($user && $response->getStatusCode() < 400 && ($patient = PatientDeLaRequete::trouver($request))) {
             $nom = (string) $request->route()->getName();
             $prefixe = strtok($nom, '.');
             $this->journal->noter($patient, $request->isMethodSafe() ? 'Consultation' : 'Modification',
@@ -43,19 +44,5 @@ class TracerAcces
         }
 
         return $response;
-    }
-
-    private function patient(Request $request): ?Patient
-    {
-        foreach ($request->route()?->parameters() ?? [] as $parametre) {
-            if ($parametre instanceof Patient) {
-                return $parametre;
-            }
-            if ($parametre instanceof Model && $id = $parametre->getAttribute('patient_id') ?? $parametre->getAttribute('numP')) {
-                return Patient::withTrashed()->find($id);
-            }
-        }
-
-        return null;
     }
 }

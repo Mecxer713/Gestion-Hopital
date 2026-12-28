@@ -13,8 +13,10 @@ use App\Models\User;
 use App\Modules\Extensions;
 use App\Modules\Module;
 use Illuminate\Support\Facades\Route;
+use Modules\Confidentialite\Http\Middleware\LimiterAuService;
 use Modules\Confidentialite\Http\Middleware\TracerAcces;
 use Modules\Confidentialite\Models\AccesDossier;
+use Modules\Confidentialite\Models\AccesUrgence;
 use Modules\Confidentialite\Models\Consentement;
 use Modules\Confidentialite\Services\JournalAcces;
 use Modules\Patients\Models\Patient;
@@ -32,12 +34,38 @@ class ConfidentialiteModule extends Module
         return [PatientsModule::class];
     }
 
+    public static function droits(): array
+    {
+        return [
+            'ACCES' => [
+                'libelle' => 'Journal des accès aux dossiers',
+                'actions' => ['READ' => 'Consulter'],
+                'roles' => ['SuperAdmin' => 'READ', 'Directeur médical' => 'READ'],
+            ],
+            'CONSENTEMENTS' => [
+                'libelle' => 'Consentements du patient',
+                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Créer'],
+                'roles' => ['Directeur médical' => 'READ', 'Médecin' => 'READ CREATE', 'Infirmier' => 'READ CREATE', 'Réceptionniste' => 'READ CREATE'],
+            ],
+            'COPIE_DOSSIER' => [
+                'libelle' => 'Copie complète du dossier', 'clinique' => true,
+                'actions' => ['EXPORT' => 'Exporter'],
+                'roles' => ['Médecin' => 'EXPORT'],
+            ],
+            'BRIS_DE_GLACE' => [
+                'libelle' => 'Accès d\'urgence hors de son service', 'clinique' => true, 'sauf_admin' => 'CREATE',
+                'actions' => ['CREATE' => 'Ouvrir un accès d\'urgence', 'READ' => 'Contrôler les accès d\'urgence'],
+                'roles' => ['Directeur médical' => 'READ', 'Médecin' => 'CREATE', 'Infirmier' => 'CREATE'],
+            ],
+        ];
+    }
+
     public static function menu(): array
     {
-        return [[
-            'section' => 'system', 'nom' => 'access_log', 'route' => 'confidentialite.index', 'icone' => 'FileHeart', 'couleur' => 'text-primary-500',
-            'roles' => ['SuperAdmin', 'Admin'], 'ordre' => 406,
-        ]];
+        return [
+            ['section' => 'system', 'nom' => 'access_log', 'route' => 'confidentialite.index', 'icone' => 'FileHeart', 'couleur' => 'text-primary-500', 'ordre' => 406],
+            ['section' => 'system', 'nom' => 'emergency_access', 'route' => 'acces-urgence.index', 'icone' => 'Siren', 'couleur' => 'text-primary-500', 'ordre' => 407],
+        ];
     }
 
     protected function demarrer(): void
@@ -46,6 +74,7 @@ class ConfidentialiteModule extends Module
         Extensions::ajouter('patients.refus', 'consentements', fn (string $objet) => Consentement::query()->select('patient_id')->where(['objet' => $objet, 'accorde' => false])
             ->whereIn('id', Consentement::query()->where('objet', $objet)->groupBy('patient_id')->selectRaw('max(id)')));
 
+        Route::pushMiddlewareToGroup('web', LimiterAuService::class);
         Route::pushMiddlewareToGroup('web', TracerAcces::class);
 
         // Pour les accès sans page : API, transfert, lien envoyé au patient.
@@ -53,8 +82,9 @@ class ConfidentialiteModule extends Module
             ->noter($p, $action, $objet, $acteur, $user, request()->ip()));
         Extensions::ajouter('patient.consentement', 'consentements', fn (Patient $p, string $objet) => Consentement::where(['patient_id' => $p->id, 'objet' => $objet])->latest('id')->first()?->accorde);
         Extensions::ajouter('patient.rattachements', 'consentements', fn () => [Consentement::class, 'patient_id']);
+        Extensions::ajouter('patient.rattachements', 'acces-urgence', fn () => [AccesUrgence::class, 'patient_id']);
         Extensions::ajouter('patient.rattachements', 'acces', fn () => [AccesDossier::class, 'patient_id']);
-        Extensions::ajouter('patient.dossier', 'consentements', fn (Patient $p, $user, ?int $limite = 50) => ! $user->hasAnyRole(['SuperAdmin', 'Admin', 'Médecin', 'Infirmier', 'Réceptionniste']) ? null : [
+        Extensions::ajouter('patient.dossier', 'consentements', fn (Patient $p, $user, ?int $limite = 50) => ! $user->can('CONSENTEMENTS:READ') ? null : [
             'titre' => 'Consentements', 'ordre' => 95, 'action' => ['texte' => 'Consentements, accès et copie du dossier', 'url' => route('confidentialite.show', $p)],
             'colonnes' => [['key' => 'date', 'label' => 'Date', 'type' => 'dateHeure'], ['key' => 'objet', 'label' => 'Objet'], ['key' => 'choix', 'label' => 'Choix'], ['key' => 'mode', 'label' => 'Recueil']],
             'lignes' => Consentement::where('patient_id', $p->id)->latest('id')->limit($limite)->get()->map(fn (Consentement $c) => [

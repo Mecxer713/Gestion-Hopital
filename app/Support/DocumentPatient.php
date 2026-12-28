@@ -19,7 +19,7 @@ use Symfony\Component\HttpFoundation\Response;
 abstract class DocumentPatient
 {
     /** Rôles autorisés à envoyer ce type de document. */
-    abstract public function roles(): array;
+    abstract public function droit(): string;
 
     /** Documents du patient qui peuvent partir. @return array<int, array{id: int, titre: string}> */
     abstract public function lister(int $patient): array;

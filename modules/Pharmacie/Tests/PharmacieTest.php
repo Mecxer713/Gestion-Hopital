@@ -46,7 +46,7 @@ class PharmacieTest extends HospitalTestCase
         $this->assertEquals(64, $produit->fresh()->quantite);
 
         $this->actingAs($this->utilisateur('Médecin', $this->hopitalA));
-        $this->post('/ordonnances', $this->prescription($this->patient(), [['produit_id' => $produit->id]]))->assertSessionHasNoErrors();
+        $this->post('/ordonnances', $this->prescription($this->patient(), [['produit_id' => $produit->id]], ['valider' => true]))->assertSessionHasNoErrors();
         $ordonnance = Ordonnance::first();
         $ligne = $ordonnance->lignes->first();
         $this->assertSame('18.00', $ordonnance->prix_tot);

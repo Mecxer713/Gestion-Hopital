@@ -3,6 +3,7 @@
 import { computed, ref } from 'vue';
 import { AlertTriangle, Plus, Trash2 } from 'lucide-vue-next';
 import Bouton from '@/Components/Bouton.vue';
+import { peut } from '@/droits';
 import Carte from '@/Components/Carte.vue';
 import Champ from '@/Components/Champ.vue';
 import InputError from '@/Components/InputError.vue';
@@ -18,15 +19,16 @@ const options = computed(() => [
 ]);
 const ajouter = () => props.form.lignes.push({ produit_id: null, medicament: '', dose: '', frequence: '', duree: '', quantite: '', instructions: '' });
 const erreur = (i, champ) => props.form.errors[`lignes.${i}.${champ}`];
-const envoyer = (confirmee) => {
+const envoyer = (confirmee, valider = props.form.valider) => {
     props.form.allergie_confirmee = confirmee;
+    props.form.valider = valider;
     emit('envoyer');
 };
 if (!props.form.lignes.length) ajouter();
 </script>
 
 <template>
-    <form class="space-y-6" @submit.prevent="envoyer(false)">
+    <form class="space-y-6" @submit.prevent="envoyer(false, peut('ORDONNANCES:VALIDATE'))">
         <Carte titre="Patient et prescripteur">
             <div class="grid gap-5 sm:grid-cols-3">
                 <PatientSelect v-model="form.patient_id" class="sm:col-span-3" :initial="patient" :error="form.errors.patient_id" @choisi="(p) => (allergies = p?.allergies || '')" />
@@ -61,7 +63,8 @@ if (!props.form.lignes.length) ajouter();
 
         <div class="flex justify-end gap-3">
             <Bouton variante="neutre" :href="route('ordonnances.index')">Annuler</Bouton>
-            <Bouton type="submit" :disabled="form.processing">Enregistrer l'ordonnance</Bouton>
+            <Bouton v-if="peut('ORDONNANCES:VALIDATE')" variante="neutre" :disabled="form.processing" @click="$event.target.closest('form').reportValidity() && envoyer(false, false)">Garder en brouillon</Bouton>
+            <Bouton type="submit" :disabled="form.processing">{{ peut('ORDONNANCES:VALIDATE') ? 'Valider et transmettre à la pharmacie' : 'Enregistrer le brouillon' }}</Bouton>
         </div>
     </form>
 </template>

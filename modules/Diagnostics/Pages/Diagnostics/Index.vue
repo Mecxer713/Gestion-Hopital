@@ -1,5 +1,6 @@
 <!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
+import { peut } from '@/droits';
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import Bouton from '@/Components/Bouton.vue';
@@ -11,9 +12,8 @@ import TableauSimple from '@/Components/TableauSimple.vue';
 import { date, teinte } from '@/format';
 
 const props = defineProps({ diagnostics: Object, filters: Object });
-const roles = computed(() => usePage().props.auth.user?.roles || []);
-const medecin = computed(() => roles.value.includes('Médecin'));
-const admin = computed(() => roles.value.some((r) => ['SuperAdmin', 'Admin'].includes(r)));
+const medecin = peut('DIAGNOSTICS:CREATE');
+const admin = peut('CODES_DIAGNOSTIC:READ');
 const search = ref(props.filters.search || '');
 const retirer = (d) => {
     if (confirm(`Retirer « ${d.code.libelle} » du dossier de ${d.patient?.nom_pat} ?`)) router.delete(route('diagnostics.destroy', d.id), { preserveScroll: true });

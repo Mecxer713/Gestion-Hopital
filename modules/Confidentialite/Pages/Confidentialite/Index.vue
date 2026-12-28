@@ -13,7 +13,7 @@ import { dateHeure } from '@/format';
 const props = defineProps({ acces: Object, filters: Object });
 const filtre = reactive({ search: props.filters.search || '', du: props.filters.du || '', au: props.filters.au || '' });
 const filtrer = () => router.get(route('confidentialite.index'), Object.fromEntries(Object.entries(filtre).filter(([, v]) => v)), { preserveState: true });
-const colonnes = [{ key: 'le', label: 'Date' }, { key: 'acteur', label: 'Qui' }, { key: 'action', label: 'Action' }, { key: 'objet', label: 'Sur' }, { key: 'patient', label: 'Patient' }, { key: 'ip', label: 'Adresse IP' }];
+const colonnes = [{ key: 'le', label: 'Date' }, { key: 'acteur', label: 'Qui' }, { key: 'role', label: 'Rôle' }, { key: 'action', label: 'Action' }, { key: 'objet', label: 'Sur' }, { key: 'patient', label: 'Patient' }, { key: 'ip', label: 'Adresse IP' }];
 </script>
 
 <template>

@@ -33,7 +33,7 @@ class ResultatFhir extends Ressource
         $borne = fn ($v) => $v === null ? null : ['value' => (float) $v, 'unit' => $r->unite];
 
         return [
-            'status' => $r->statut === 'Terminé' ? 'final' : 'preliminary',
+            'status' => $r->valide_le !== null ? 'final' : 'preliminary',
             'category' => [['coding' => [$this->code('http://terminology.hl7.org/CodeSystem/observation-category', 'laboratory', 'Laboratory')]]],
             'code' => ['text' => $r->parametre],
             'subject' => $this->patient($r->patient_id),

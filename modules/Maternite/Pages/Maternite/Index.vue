@@ -1,5 +1,6 @@
 <!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
+import { peut } from '@/droits';
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { reactive } from 'vue';
 import Bouton from '@/Components/Bouton.vue';
@@ -11,7 +12,7 @@ import TableauSimple from '@/Components/TableauSimple.vue';
 import { aujourdhui, date } from '@/format';
 
 const props = defineProps({ grossesses: Object, filters: Object });
-const soignant = usePage().props.auth.user.roles.some((r) => ['Médecin', 'Infirmier'].includes(r));
+const soignant = peut('MATERNITE:CREATE');
 const filtre = reactive({ search: props.filters.search || '', statut: props.filters.statut || 'En cours' });
 const filtrer = () => router.get(route('maternite.index'), Object.fromEntries(Object.entries(filtre).filter(([, v]) => v)), { preserveState: true });
 const enRetard = (jour) => jour && jour < aujourdhui();

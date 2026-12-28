@@ -26,7 +26,7 @@ class PortailService
     /** @return array<string, DocumentPatient> */
     public function types(?User $user = null): array
     {
-        return array_filter(Extensions::appeler('portail'), fn (DocumentPatient $d) => ! $user || $user->hasAnyRole($d->roles()));
+        return array_filter(Extensions::appeler('portail'), fn (DocumentPatient $d) => ! $user || $user->can($d->droit()));
     }
 
     /** @return array{0: LienPatient, 1: string, 2: bool} le lien, son adresse, et si le SMS est parti */

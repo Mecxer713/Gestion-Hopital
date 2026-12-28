@@ -18,9 +18,9 @@ use Symfony\Component\HttpFoundation\Response;
 class ExamenPortail extends DocumentPatient
 {
     /** Un médecin décide si un résultat peut être lu sans lui. */
-    public function roles(): array
+    public function droit(): string
     {
-        return ['Médecin'];
+        return 'LABO:PRINT';
     }
 
     public function lister(int $patient): array
@@ -51,6 +51,6 @@ class ExamenPortail extends DocumentPatient
 
     private function visibles(int $patient)
     {
-        return ExamenLabo::where(['patient_id' => $patient, 'statut' => 'Terminé']);
+        return ExamenLabo::where('patient_id', $patient)->whereNotNull('valide_le');
     }
 }

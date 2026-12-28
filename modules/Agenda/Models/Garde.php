@@ -20,11 +20,11 @@ class Garde extends Model
 
     const ABSENCE = 'Absence';
 
-    const TYPES = ['Service', 'Garde', self::ABSENCE];
+    const TYPES = ['Service', 'Garde', 'Astreinte', self::ABSENCE];
 
     protected $guarded = [];
 
-    protected $casts = ['debut' => 'datetime:Y-m-d H:i', 'fin' => 'datetime:Y-m-d H:i'];
+    protected $casts = ['debut' => 'datetime:Y-m-d H:i', 'fin' => 'datetime:Y-m-d H:i', 'valide_le' => 'datetime:Y-m-d H:i'];
 
     public function scopePendant(Builder $query, mixed $debut, mixed $fin): Builder
     {
