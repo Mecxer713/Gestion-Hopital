@@ -7,7 +7,7 @@ Dossier unique du patient, recherche, doublons et entreprises de rattachement.
 - **Droits** : `PATIENTS`, `ANTECEDENTS`.
 - **Modèles** : `Entreprise`, `Patient`.
 - **Services** : `PatientService`.
-- **Points d'extension ouverts** : `patient.consentement`, `patient.fusion.refus`, `patient.rattachements`, `patient.documents`, `patient.resume`, `patient.dossier`, `patient.avis`.
+- **Points d'extension ouverts** : `patient.consentement`, `patient.fusion.refus`, `patient.rattachements`, `patient.documents`, `patient.resume`, `patient.dossier`, `patient.avis`, `patient.champs`.
 - **Points d'extension utilisés** : `fhir`, `licence.patients`, `tableau`, `recherche`, `rapport.activite`.
 
 Tests du module : `php artisan test modules/Patients/Tests`
