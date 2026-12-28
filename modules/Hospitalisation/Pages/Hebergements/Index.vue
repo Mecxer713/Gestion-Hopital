@@ -1,11 +1,12 @@
 <!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
+import { peut } from '@/droits';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import DataTable from '@/Components/DataTable.vue';
 import Bouton from '@/Components/Bouton.vue';
 import Champ from '@/Components/Champ.vue';
 import Modal from '@/Components/Modal.vue';
-import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import { CreditCard, LogOut } from 'lucide-vue-next';
 
@@ -18,7 +19,7 @@ const props = defineProps({
 });
 
 const search = ref('');
-const peutFacturer = usePage().props.auth.user.roles.some((r) => ['SuperAdmin', 'Admin', 'Comptable', 'Réceptionniste'].includes(r));
+const peutFacturer = peut('HEBERGEMENTS:BILL');
 
 const columns = [
     { key: 'dateCreation', label: 'Date d\'Entrée' },
@@ -54,7 +55,7 @@ const deleteItem = (id) => {
                 <h2 class="font-bold text-2xl text-secondary-900 tracking-tight">
                     Hébergements (Admissions)
                 </h2>
-                <Link :href="route('hebergements.create')" class="inline-flex items-center justify-center px-4 py-2.5 border border-transparent shadow-sm text-sm font-medium rounded-xl text-white bg-primary-600 hover:bg-primary-700 transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
+                <Link v-peut="'hebergements.create'" :href="route('hebergements.create')" class="inline-flex items-center justify-center px-4 py-2.5 border border-transparent shadow-sm text-sm font-medium rounded-xl text-white bg-primary-600 hover:bg-primary-700 transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
                     <svg class="-ml-1 mr-2 h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
                     </svg>

@@ -82,6 +82,7 @@ class FactureController extends Controller
             'taxes' => $fiscal->taxes($facture),
             'releve' => $facture->estRelevee(),
             'modifiable' => $facture->estModifiable(),
+            'remise' => (float) $facture->remise_taux > 0 ? round($facture->lignes->sum(fn ($l) => (float) $l->quantite * (float) ($l->prix_brut ?? $l->prix_unitaire)) - (float) $facture->montant_total, 2) : 0,
             'gopay_en_attente' => $facture->transactionsGoPay()->whereNull('confirmee_le')->exists(),
             'hopital' => $hopital?->only(['nom_firme', 'slogan', 'adresse', 'ville', 'telephone', 'email']),
             'documents' => $hopital?->document_settings ?? [],
@@ -116,6 +117,14 @@ class FactureController extends Controller
         $this->facturation->annuler($facture);
 
         return redirect()->back()->with('success', "Facture {$facture->num_facture} annulée.");
+    }
+
+    public function remise(Request $request, Facture $facture)
+    {
+        $data = $request->validate(['taux' => 'required|numeric|min:0|max:100', 'motif' => 'required_unless:taux,0|nullable|string|max:255']);
+        $this->facturation->remettre($facture, (float) $data['taux'], $data['motif'] ?? null, $request->user());
+
+        return redirect()->back()->with('success', (float) $data['taux'] > 0 ? 'Remise appliquée.' : 'Remise retirée.');
     }
 
     public function generatePdf(Facture $facture)

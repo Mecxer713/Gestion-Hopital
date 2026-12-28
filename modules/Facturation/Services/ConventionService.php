@@ -10,6 +10,7 @@
 namespace Modules\Facturation\Services;
 
 use App\Models\User;
+use App\Modules\Extensions;
 use App\Support\Numero;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
@@ -94,6 +95,9 @@ class ConventionService
     {
         DB::transaction(function () use ($releve) {
             $releve = $this->verrouillerEmis($releve);
+            if ($refus = array_values(Extensions::appeler('releve.verrou', $releve))[0] ?? null) {
+                throw ValidationException::withMessages(['releve' => $refus]);
+            }
             FacturePayeur::where('releve_entreprise_id', $releve->id)->update(['releve_entreprise_id' => null]);
             $releve->delete();
         });

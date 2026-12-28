@@ -14,6 +14,7 @@ use App\Support\Devise;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Facturation\Models\Facture;
+use Modules\Facturation\Services\CompteService;
 use Modules\Facturation\Services\FacturationService;
 use Modules\Pharmacie\Models\Delivrance;
 use Modules\Soins\Models\Ordonnance;
@@ -28,6 +29,7 @@ class DelivranceService
         private AllergieService $allergies,
         private StockService $stock,
         private FacturationService $facturation,
+        private CompteService $comptes,
     ) {}
 
     /**
@@ -39,6 +41,13 @@ class DelivranceService
     {
         return DB::transaction(function () use ($ordonnance, $demandes, $allergieConfirmee, $user) {
             $ordonnance = Ordonnance::lockForUpdate()->findOrFail($ordonnance->id);
+            if (! $ordonnance->estValide()) {
+                throw ValidationException::withMessages(['lignes' => 'Le médecin n\'a pas encore validé cette ordonnance.']);
+            }
+            // Séparation des pouvoirs : celui qui prescrit ne sort pas les médicaments.
+            if (in_array($user->id, [$ordonnance->prescripteur_id, $ordonnance->valide_par_id], true)) {
+                throw ValidationException::withMessages(['lignes' => 'Le prescripteur ne peut pas délivrer sa propre ordonnance.']);
+            }
             $lignes = $ordonnance->lignes()->get()->keyBy('id');
             $produits = Produit::whereIn('id', array_column($demandes, 'produit_id'))->get()->keyBy('id');
 
@@ -68,10 +77,20 @@ class DelivranceService
                 ];
             }
 
+            $devise = Devise::parDefaut($ordonnance->proprietaite);
+            // Pendant un séjour, les médicaments vont sur le compte et se règlent à la sortie.
+            if ($this->comptes->regleALaSortie($ordonnance->patient_id)) {
+                foreach ($facturees as $i => $l) {
+                    $this->comptes->ajouter($delivrance, $ordonnance->patient_id, [], $l['libelle'], 'Pharmacie', $l['quantite'], ['prix' => $l['prix_unitaire'], 'devise' => $devise, 'cle' => "ligne-{$i}"]);
+                }
+
+                return $delivrance;
+            }
+
             if (collect($facturees)->sum(fn ($l) => $l['quantite'] * $l['prix_unitaire']) > 0) {
                 $facture = $this->facturation->creer([
                     'date_facture' => now()->toDateString(),
-                    'devise' => Devise::parDefaut($ordonnance->proprietaite),
+                    'devise' => $devise,
                     'patient_id' => $ordonnance->patient_id,
                     'nom_patient' => $ordonnance->nom_malade,
                 ], $facturees, $ordonnance->proprietaite_id);
@@ -92,6 +111,7 @@ class DelivranceService
             }
 
             $delivrance->update(['annulee_le' => now()]);
+            $this->comptes->annuler($delivrance);
             // Une facture déjà payée se corrige par un avoir ; il ne reste alors que le stock à reprendre.
             if ($delivrance->facture && $delivrance->facture->statut !== Facture::CREDITEE) {
                 $this->facturation->annuler($delivrance->facture);

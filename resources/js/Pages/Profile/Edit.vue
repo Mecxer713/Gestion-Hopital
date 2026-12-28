@@ -1,5 +1,6 @@
 <!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
+import { peut } from '@/droits';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import UpdatePasswordForm from './Partials/UpdatePasswordForm.vue';
 import UpdateProfileInformationForm from './Partials/UpdateProfileInformationForm.vue';
@@ -17,7 +18,7 @@ defineProps({
 
 const page = usePage();
 const user = computed(() => page.props.auth.user);
-const isAdmin = computed(() => user.value?.roles?.some(r => ['SuperAdmin', 'Admin'].includes(r)));
+const isAdmin = computed(() => peut('PARAMETRES:UPDATE'));
 </script>
 
 <template>

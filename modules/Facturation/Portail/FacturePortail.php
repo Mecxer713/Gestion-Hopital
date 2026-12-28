@@ -22,9 +22,9 @@ class FacturePortail extends DocumentPatient
 {
     public function __construct(private FacturationService $facturation, private PaiementGoPayService $gopay) {}
 
-    public function roles(): array
+    public function droit(): string
     {
-        return ['SuperAdmin', 'Admin', 'Comptable', 'Réceptionniste'];
+        return 'FACTURES:PRINT';
     }
 
     public function lister(int $patient): array

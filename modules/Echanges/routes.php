@@ -7,8 +7,7 @@
  * @copyright 2026 Mecxer Inc.
  */
 
-use Illuminate\Support\Facades\Route;
+use App\Droits\Acces;
 use Modules\Echanges\Http\ClientApiController;
 
-Route::resource('echanges', ClientApiController::class)->only(['index', 'store', 'destroy'])->parameters(['echanges' => 'client'])
-    ->middleware('role:SuperAdmin|Admin');
+Acces::ressource('echanges', ClientApiController::class, 'API', ['index', 'store', 'destroy'], ['echanges' => 'client']);

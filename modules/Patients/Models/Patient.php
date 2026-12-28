@@ -40,6 +40,7 @@ class Patient extends Model
         'date_naissance' => 'date:Y-m-d',
         'date_naissance_estimee' => 'boolean',
         'ins_verifie_le' => 'date:Y-m-d',
+        'complement' => 'array',
     ];
 
     protected static function booted(): void

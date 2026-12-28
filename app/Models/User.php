@@ -41,15 +41,15 @@ class User extends Authenticatable
         ];
     }
 
-    /** Personnel autorisé à lire et modifier les données de santé. */
+    /** Personnel autorisé à lire les données de santé. */
     public function estSoignant(): bool
     {
-        return $this->hasAnyRole(['SuperAdmin', 'Admin', 'Médecin', 'Infirmier']);
+        return $this->can('DMI:READ');
     }
 
     public function gereFinances(): bool
     {
-        return $this->hasAnyRole(['SuperAdmin', 'Admin', 'Comptable', 'Réceptionniste']);
+        return $this->can('FACTURES:READ');
     }
 
     protected function email(): Attribute
@@ -65,6 +65,17 @@ class User extends Authenticatable
 
         // Generate initials avatar
         return \App\Support\Initiale::image($this->name, '#EBF4FF', '#7F9CF5');
+    }
+
+    public function services()
+    {
+        return $this->belongsToMany(Service::class, 'service_user');
+    }
+
+    /** Personnes d'un hôpital qui ont ce rôle, pour les listes de choix. */
+    public static function duRole(string $role)
+    {
+        return self::role($role)->where('proprietaite_id', \App\Support\Tenant::id())->orderBy('name')->get(['id', 'name']);
     }
 
     public function proprietaite()

@@ -24,11 +24,21 @@ class EchangesModule extends Module
         return [PatientsModule::class];
     }
 
+    public static function droits(): array
+    {
+        return [
+            'API' => [
+                'libelle' => 'Accès à l\'API',
+                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Créer', 'DELETE' => 'Supprimer'],
+                'roles' => ['SuperAdmin' => 'READ CREATE DELETE'],
+            ],
+        ];
+    }
+
     public static function menu(): array
     {
         return [[
-            'section' => 'system', 'nom' => 'exchanges', 'route' => 'echanges.index', 'icone' => 'Network', 'couleur' => 'text-primary-500',
-            'roles' => ['SuperAdmin', 'Admin'], 'ordre' => 407,
+            'section' => 'system', 'nom' => 'exchanges', 'route' => 'echanges.index', 'icone' => 'Network', 'couleur' => 'text-primary-500', 'ordre' => 407,
         ]];
     }
 }

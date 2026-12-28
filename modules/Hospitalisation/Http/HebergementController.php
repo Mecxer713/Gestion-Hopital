@@ -31,7 +31,9 @@ class HebergementController extends Controller
         return Inertia::render('Hebergements/Index', [
             'hebergements' => Hebergement::latest()
                 ->withExists(['factures as facture' => fn ($q) => $q->where('statut', '!=', Facture::ANNULEE)])
-                ->paginate(10),
+                ->paginate(10)
+                // La plateforme suit les lits, sans lire le motif médical.
+                ->through(fn (Hebergement $h) => auth()->user()->hasRole('SuperAdmin') ? $h->makeHidden('motif') : $h),
             'issues' => Hebergement::ISSUES,
         ]);
     }

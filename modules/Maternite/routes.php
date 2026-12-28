@@ -10,17 +10,13 @@
 use Illuminate\Support\Facades\Route;
 use Modules\Maternite\Http\GrossesseController;
 
-Route::prefix('maternite')->name('maternite.')->group(function () {
-    Route::middleware('role:Médecin|Infirmier')->group(function () {
-        Route::get('nouvelle', [GrossesseController::class, 'create'])->name('create');
-        Route::post('/', [GrossesseController::class, 'store'])->name('store');
-        Route::put('{grossesse}', [GrossesseController::class, 'update'])->name('update');
-        Route::post('{grossesse}/visites', [GrossesseController::class, 'visite'])->name('visite');
-        Route::post('{grossesse}/accouchement', [GrossesseController::class, 'accoucher'])->name('accoucher');
-        Route::post('{grossesse}/fin', [GrossesseController::class, 'clore'])->name('clore');
-    });
-    Route::middleware('role:SuperAdmin|Admin|Médecin|Infirmier')->group(function () {
-        Route::get('/', [GrossesseController::class, 'index'])->name('index');
-        Route::get('{grossesse}', [GrossesseController::class, 'show'])->name('show')->whereNumber('grossesse');
-    });
+Route::prefix('maternite')->name('maternite.')->controller(GrossesseController::class)->group(function () {
+    Route::get('/', 'index')->name('index')->middleware('can:MATERNITE:READ');
+    Route::get('nouvelle', 'create')->name('create')->middleware('can:MATERNITE:CREATE');
+    Route::post('/', 'store')->name('store')->middleware('can:MATERNITE:CREATE');
+    Route::get('{grossesse}', 'show')->name('show')->whereNumber('grossesse')->middleware('can:MATERNITE:READ');
+    Route::put('{grossesse}', 'update')->name('update')->middleware('can:MATERNITE:UPDATE');
+    Route::post('{grossesse}/visites', 'visite')->name('visite')->middleware('can:MATERNITE:UPDATE');
+    Route::post('{grossesse}/accouchement', 'accoucher')->name('accoucher')->middleware('can:MATERNITE:VALIDATE');
+    Route::post('{grossesse}/fin', 'clore')->name('clore')->middleware('can:MATERNITE:VALIDATE');
 });

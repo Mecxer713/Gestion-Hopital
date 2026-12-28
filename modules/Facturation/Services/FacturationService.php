@@ -17,8 +17,11 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Modules\Facturation\Models\ActeFacturable;
 use Modules\Facturation\Models\Facture;
+use Modules\Facturation\Models\FacturePayeur;
 use Modules\Facturation\Models\Paiement;
+use Modules\Facturation\Models\ReleveEntreprise;
 use Modules\Facturation\Models\SessionCaisse;
 use Modules\Facturation\Models\Tarif;
 use Modules\Patients\Models\Patient;
@@ -78,12 +81,75 @@ class FacturationService
             }
 
             $facture->update(['statut' => Facture::ANNULEE]);
+            $this->rendreLesActes($facture);
         });
+    }
+
+    /** Le payeur refuse sa part : elle quitte son relevé et le patient la doit. */
+    public function reprendrePart(FacturePayeur $part): Facture
+    {
+        return DB::transaction(function () use ($part) {
+            $facture = $this->verrouiller($part->facture);
+            $releve = $part->releve_entreprise_id ? ReleveEntreprise::lockForUpdate()->find($part->releve_entreprise_id) : null;
+            if ($facture->type_piece !== Facture::FACTURE || in_array($facture->statut, [Facture::ANNULEE, Facture::CREDITEE], true) || ($releve && $releve->statut !== 'Émis')) {
+                throw ValidationException::withMessages(['facture' => 'Cette facture est annulée ou créditée, ou son relevé est déjà réglé.']);
+            }
+            $releve?->update(['montant' => round((float) $releve->montant - $part->montant, 2)]);
+            $facture->part_entreprise = round((float) $facture->part_entreprise - $part->montant, 2);
+            $part->delete();
+            $this->recalculer($facture);
+
+            return $facture;
+        });
+    }
+
+    /** Les actes d'une facture annulée reviennent sur le compte du patient, pour une nouvelle facture. */
+    private function rendreLesActes(Facture $facture): void
+    {
+        ActeFacturable::where(['facture_id' => $facture->id, 'statut' => ActeFacturable::FACTURE])->get()
+            ->each->update(['facture_id' => null, 'statut' => ActeFacturable::A_FACTURER]);
+    }
+
+    /** Remise en pourcentage sur toute la facture. Elle baisse chaque ligne, donc aussi la taxe et la part des payeurs. */
+    public function remettre(Facture $facture, float $taux, ?string $motif, User $user): Facture
+    {
+        return DB::transaction(function () use ($facture, $taux, $motif, $user) {
+            $facture = $this->verrouiller($facture);
+            $this->exigerModifiable($facture);
+
+            $lignes = $facture->lignes()->with('tarif')->get()->each(function ($l) use ($taux) {
+                $l->prix_brut ??= $l->prix_unitaire;
+                $l->prix_unitaire = $this->net((float) $l->prix_brut, $taux);
+                $l->total = round((float) $l->quantite * (float) $l->prix_unitaire, 2);
+                $l->save();
+            });
+            $total = round($lignes->sum(fn ($l) => (float) $l->total), 2);
+            if ($total <= 0) {
+                throw ValidationException::withMessages(['taux' => 'Le reste à facturer doit être supérieur à zéro.']);
+            }
+            $avecCouvertures = $facture->payeurs()->whereNotNull('taux')->exists();
+            $parts = $this->payeurs->repartir($lignes->map(fn ($l) => ['total' => (float) $l->total, 'programme_id' => $l->tarif?->programme_id])->all(),
+                $avecCouvertures ? $this->payeurs->pour($facture->patient) : []);
+            $facture->payeurs()->delete();
+            $facture->payeurs()->createMany($parts);
+            $facture->fill([
+                'montant_total' => $total, 'part_entreprise' => round(array_sum(array_column($parts, 'montant')), 2),
+                'remise_taux' => $taux, 'remise_motif' => $taux > 0 ? $motif : null, 'remise_par_id' => $taux > 0 ? $user->id : null,
+            ]);
+            $this->recalculer($facture);
+
+            return $facture;
+        });
+    }
+
+    private function net(float $prix, float $taux): float
+    {
+        return round($prix * (100 - $taux) / 100, 2);
     }
 
     private function remplir(Facture $facture, array $data, array $lignes, bool $convention): Facture
     {
-        $lignes = $this->chiffrer($lignes, $data['devise'], $facture->proprietaite_id);
+        $lignes = $this->chiffrer($lignes, $data['devise'], $facture->proprietaite_id, (float) $facture->remise_taux);
         $total = round(array_sum(array_column($lignes, 'total')), 2);
         if ($total <= 0) {
             throw ValidationException::withMessages(['lignes' => 'Le total de la facture doit être supérieur à zéro.']);
@@ -117,7 +183,7 @@ class FacturationService
     }
 
     /** Le prix d'un tarif vient toujours de la grille, jamais du formulaire. */
-    private function chiffrer(array $lignes, string $devise, int $hopital): array
+    private function chiffrer(array $lignes, string $devise, int $hopital, float $remise): array
     {
         $tarifs = Tarif::where('proprietaite_id', $hopital)
             ->whereIn('id', array_filter(array_column($lignes, 'tarif_id')))->get()->keyBy('id');
@@ -126,7 +192,7 @@ class FacturationService
         $groupes = $this->fiscal->groupes($hopitalFiscal);
         $defaut = $this->fiscal->groupeParDefaut($hopitalFiscal);
 
-        return array_map(function (array $ligne) use ($tarifs, $devise, $groupes, $defaut) {
+        return array_map(function (array $ligne) use ($tarifs, $devise, $groupes, $defaut, $remise) {
             if (! empty($ligne['tarif_id'])) {
                 $tarif = $tarifs->get($ligne['tarif_id']);
                 if (! $tarif || ! $tarif->actif || $tarif->devise !== $devise) {
@@ -135,6 +201,7 @@ class FacturationService
                 $ligne = [...$ligne, 'libelle' => $tarif->libelle, 'categorie' => $tarif->categorie, 'prix_unitaire' => $tarif->prix, 'groupe_taxe' => $tarif->groupe_taxe, 'programme_id' => $tarif->programme_id];
             }
 
+            $net = $this->net((float) $ligne['prix_unitaire'], $remise);
             $groupe = isset($groupes[$ligne['groupe_taxe'] ?? '']) ? $ligne['groupe_taxe'] : $defaut;
 
             return [
@@ -143,8 +210,9 @@ class FacturationService
                 'categorie' => $ligne['categorie'] ?? 'Autre',
                 'libelle' => $ligne['libelle'],
                 'quantite' => $ligne['quantite'],
-                'prix_unitaire' => $ligne['prix_unitaire'],
-                'total' => round((float) $ligne['quantite'] * (float) $ligne['prix_unitaire'], 2),
+                'prix_unitaire' => $net,
+                'prix_brut' => $remise > 0 ? $ligne['prix_unitaire'] : null,
+                'total' => round((float) $ligne['quantite'] * $net, 2),
                 'groupe_taxe' => $groupe,
                 'taux_taxe' => $groupes[$groupe],
                 'programme_id' => $ligne['programme_id'] ?? null,
@@ -267,7 +335,7 @@ class FacturationService
             }
 
             $avoir = Facture::create([
-                ...$facture->only(['proprietaite_id', 'patient_id', 'nom_patient', 'devise', 'hebergement_id']),
+                ...$facture->only(['proprietaite_id', 'patient_id', 'nom_patient', 'devise', 'hebergement_id', 'remise_taux', 'remise_motif']),
                 'type_piece' => Facture::AVOIR,
                 'avoir_de_id' => $facture->id,
                 'num_facture' => Numero::suivant($facture->proprietaite_id, 'avoir', 'AV', 'factures', 'num_facture'),
@@ -280,13 +348,14 @@ class FacturationService
                 'statut' => (float) $facture->montant_paye > 0 ? Facture::A_REMBOURSER : Facture::REMBOURSEE,
             ]);
             $avoir->lignes()->createMany($facture->lignes->map(fn ($l) => [
-                ...$l->only(['tarif_id', 'produit_id', 'categorie', 'libelle', 'prix_unitaire', 'groupe_taxe', 'taux_taxe']),
+                ...$l->only(['tarif_id', 'produit_id', 'categorie', 'libelle', 'prix_unitaire', 'prix_brut', 'groupe_taxe', 'taux_taxe']),
                 'quantite' => -(float) $l->quantite, 'total' => -(float) $l->total,
             ])->all());
             $avoir->payeurs()->createMany($facture->payeurs->map(fn ($p) => [
                 ...$p->only(['entreprise_id', 'num_affilie', 'taux']), 'montant' => -$p->montant,
             ])->all());
             $facture->update(['statut' => Facture::CREDITEE]);
+            $this->rendreLesActes($facture);
 
             if ($facture->kongo_code_dgi) {
                 DB::afterCommit(fn () => $this->fiscal->declarer($avoir));

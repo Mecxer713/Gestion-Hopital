@@ -40,9 +40,22 @@ abstract class Module extends ServiceProvider
     }
 
     /**
-     * Entrées du menu latéral.
+     * Droits du module, par ressource. Chaque action devient un droit « RESSOURCE:ACTION » que
+     * chaque hôpital règle ensuite. « roles » donne les droits de départ ; le rôle Admin reçoit
+     * tout, sauf « sauf_admin ». « clinique » protège le secret médical et le service du patient,
+     * « plateforme » réserve la ressource au SuperAdmin.
      *
-     * @return array<int, array{section: string, nom: string, route: string, icone: string, couleur: string, roles: array<int, string>, ordre: int}>
+     * @return array<string, array{libelle: string, actions: array<string, string>, roles?: array<string, string>, sauf_admin?: string, clinique?: bool, plateforme?: bool}>
+     */
+    public static function droits(): array
+    {
+        return [];
+    }
+
+    /**
+     * Entrées du menu latéral. Une entrée apparaît si la personne peut ouvrir sa page.
+     *
+     * @return array<int, array{section: string, nom: string, route: string, icone: string, couleur: string, ordre: int}>
      */
     public static function menu(): array
     {
