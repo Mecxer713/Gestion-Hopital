@@ -58,7 +58,7 @@ const kpiCards = computed(() => {
             value: Object.entries(props.stats?.revenus || {}).map(([d, total]) => `${Number(total).toFixed(2)} ${d}`).join(' · ') || `0.00 ${props.stats?.devise}`,
             subtitle: t('dashboard_page.paid_invoices'),
             icon: CreditCard,
-            gradient: 'from-emerald-500 to-teal-600',
+            gradient: 'from-emerald-500 to-accent-600',
             bg: 'bg-emerald-50',
             iconColor: 'text-emerald-600',
             badgeBg: 'bg-emerald-100 text-emerald-700',
@@ -69,7 +69,7 @@ const kpiCards = computed(() => {
             value: props.stats?.patients || 0,
             subtitle: t('dashboard_page.active_files'),
             icon: Users,
-            gradient: 'from-primary-500 to-blue-600',
+            gradient: 'from-primary-500 to-primary-700',
             bg: 'bg-primary-50',
             iconColor: 'text-primary-600',
             badgeBg: 'bg-primary-100 text-primary-700',
@@ -80,10 +80,10 @@ const kpiCards = computed(() => {
             value: props.stats?.consultations || 0,
             subtitle: t('dashboard_page.this_month'),
             icon: Calendar,
-            gradient: 'from-violet-500 to-purple-600',
-            bg: 'bg-violet-50',
-            iconColor: 'text-violet-600',
-            badgeBg: 'bg-violet-100 text-violet-700',
+            gradient: 'from-accent-500 to-accent-600',
+            bg: 'bg-accent-50',
+            iconColor: 'text-accent-600',
+            badgeBg: 'bg-accent-100 text-accent-700',
         },
         {
             cle: 'lits_total',
@@ -106,7 +106,7 @@ const quickActions = computed(() => {
     const _lang = locale.value;
     return [
         { label: t('nav.items.patients'), route: 'patients.create', gradient: 'from-primary-500 to-primary-700', icon: Users },
-        { label: t('nav.items.consultations'), route: 'consultations.create', gradient: 'from-violet-500 to-violet-700', icon: Calendar },
+        { label: t('nav.items.consultations'), route: 'consultations.create', gradient: 'from-accent-500 to-accent-700', icon: Calendar },
         { label: t('nav.items.billing'), route: 'factures.create', gradient: 'from-emerald-500 to-emerald-700', icon: CreditCard },
     ].filter((a) => peutRoute(a.route));
 });
@@ -118,7 +118,7 @@ const lineChartOptions = {
     plugins: {
         legend: { display: false },
         tooltip: {
-            backgroundColor: '#1d2939',
+            backgroundColor: '#101827',
             titleColor: '#fff',
             bodyColor: '#98a2b3',
             padding: 12,
@@ -128,7 +128,7 @@ const lineChartOptions = {
     },
     scales: {
         x: { grid: { display: false }, ticks: { color: '#98a2b3', font: { size: 11 } } },
-        y: { grid: { color: '#f2f4f7' }, ticks: { color: '#98a2b3', font: { size: 11 } } },
+        y: { grid: { color: '#eaeff5' }, ticks: { color: '#98a2b3', font: { size: 11 } } },
     },
     elements: {
         line: { tension: 0.4 },
@@ -142,7 +142,7 @@ const barChartOptions = {
     plugins: {
         legend: { display: false },
         tooltip: {
-            backgroundColor: '#1d2939',
+            backgroundColor: '#101827',
             titleColor: '#fff',
             bodyColor: '#98a2b3',
             padding: 12,
@@ -152,7 +152,7 @@ const barChartOptions = {
     },
     scales: {
         x: { grid: { display: false }, ticks: { color: '#98a2b3', font: { size: 11 } } },
-        y: { grid: { color: '#f2f4f7' }, ticks: { color: '#98a2b3', font: { size: 11 } } },
+        y: { grid: { color: '#eaeff5' }, ticks: { color: '#98a2b3', font: { size: 11 } } },
     },
     borderRadius: 6,
 };
@@ -161,12 +161,12 @@ const revenusChartData = computed(() => ({
     labels: props.chart_data?.labels || [],
     datasets: [{
         label: `Revenus (${props.stats?.devise})`,
-        borderColor: '#10b981',
-        backgroundColor: 'rgba(16,185,129,0.08)',
+        borderColor: '#24b8b0',
+        backgroundColor: 'rgba(36,184,176,0.10)',
         fill: true,
         data: props.chart_data?.revenus || [],
         pointBackgroundColor: '#fff',
-        pointBorderColor: '#10b981',
+        pointBorderColor: '#24b8b0',
     }],
 }));
 
@@ -174,7 +174,7 @@ const patientsChartData = computed(() => ({
     labels: props.chart_data?.labels || [],
     datasets: [{
         label: 'Nouveaux Patients',
-        backgroundColor: '#465fff',
+        backgroundColor: '#168acb',
         borderRadius: 6,
         data: props.chart_data?.patients || [],
     }],

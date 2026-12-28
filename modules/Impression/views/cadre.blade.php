@@ -13,7 +13,7 @@
         .barre p { flex: 1 1 100%; margin: 0; color: #475569; }
         .barre label { display: grid; gap: 4px; }
         .barre select, .barre input { padding: 8px; border: 1px solid #94a3b8; border-radius: 8px; font-size: 14px; background: #fff; }
-        .bouton { display: inline-block; padding: 10px 16px; border: 0; border-radius: 10px; background: #2563eb; color: #fff; font-size: 14px; font-weight: bold; text-decoration: none; cursor: pointer; }
+        .bouton { display: inline-block; padding: 10px 16px; border: 0; border-radius: 10px; background: #0f74ad; color: #fff; font-size: 14px; font-weight: bold; text-decoration: none; cursor: pointer; }
         .neutre { background: #fff; color: #334155; border: 1px solid #94a3b8; }
         .message { color: #b91c1c !important; font-weight: bold; } .succes { color: #047857 !important; font-weight: bold; }
         @media print { .barre { display: none; } }

@@ -1,6 +1,7 @@
 <!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
 import { Link } from '@inertiajs/vue3';
+import ApplicationLogo from '@/Components/ApplicationLogo.vue';
 import { ref, onMounted, onUnmounted } from 'vue';
 
 const slides = [
@@ -48,7 +49,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-    <div class="flex min-h-screen bg-gray-50">
+    <div class="flex min-h-screen bg-secondary-50">
         <!-- Left Side: Image Slider -->
         <div class="relative hidden w-0 flex-1 lg:block overflow-hidden">
             <!-- Slider Images -->
@@ -58,22 +59,18 @@ onUnmounted(() => {
                 class="absolute inset-0 transition-opacity duration-1000 ease-in-out"
                 :class="index === currentSlide ? 'opacity-100 z-10' : 'opacity-0 z-0'"
             >
-                <img :src="slide.image" class="absolute inset-0 h-full w-full object-cover" alt="Medical Background" />
-                <div class="absolute inset-0 bg-primary-900/60 mix-blend-multiply"></div>
-                <div class="absolute inset-0 bg-gradient-to-t from-primary-900 via-primary-900/40 to-transparent"></div>
+                <img :src="slide.image" class="absolute inset-0 h-full w-full object-cover" alt="" />
+                <div class="absolute inset-0 bg-secondary-900/60 mix-blend-multiply"></div>
+                <div class="absolute inset-0 bg-gradient-to-t from-secondary-900 via-secondary-900/60 to-secondary-900/50"></div>
             </div>
             
             <!-- Content overlay -->
             <div class="relative z-20 flex h-full flex-col justify-between p-12 lg:p-24">
                 <div>
-                    <Link href="/" class="flex items-center gap-3">
-                        <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-white text-primary-600 shadow-xl">
-                            <svg class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-                            </svg>
-                        </div>
-                        <span class="text-3xl font-bold tracking-tight text-white drop-shadow-md">MediCare Pro</span>
+                    <Link href="/" class="inline-block">
+                        <ApplicationLogo variante="logo-inverse" class="h-20 w-auto" />
                     </Link>
+                    <p class="mt-5 font-heading text-xs font-semibold tracking-[0.2em] text-white/90">SMART HEALTHCARE. BETTER MANAGEMENT.</p>
                 </div>
                 
                 <div class="mt-auto max-w-lg mb-12">
@@ -106,20 +103,16 @@ onUnmounted(() => {
         <!-- Right Side: Form -->
         <div class="flex flex-1 flex-col justify-center px-4 py-12 sm:px-6 lg:flex-none lg:px-20 xl:px-24 bg-white">
             <div class="mx-auto w-full max-w-sm lg:w-96">
-                <!-- Mobile Logo -->
-                <div class="lg:hidden mb-8 text-center">
-                    <Link href="/" class="inline-flex items-center gap-3">
-                        <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-primary-600 text-white shadow-lg">
-                            <svg class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-                            </svg>
-                        </div>
-                        <span class="text-3xl font-bold tracking-tight text-secondary-900">MediCare Pro</span>
+                <!-- Logo -->
+                <div class="mb-10 lg:hidden">
+                    <Link href="/" class="inline-block">
+                        <ApplicationLogo class="h-16 w-auto" />
                     </Link>
                 </div>
 
                 <slot />
-                
+
+                <p class="mt-12 text-center text-xs text-secondary-500">Une solution technologique de Favor Service</p>
             </div>
         </div>
     </div>

@@ -52,7 +52,7 @@ class LaboratoireModule extends Module
     public static function menu(): array
     {
         return [[
-            'section' => 'medical', 'nom' => 'laboratory', 'route' => 'labo.index', 'icone' => 'FlaskConical', 'couleur' => 'text-fuchsia-500', 'ordre' => 120,
+            'section' => 'medical', 'nom' => 'laboratory', 'route' => 'labo.index', 'icone' => 'FlaskConical', 'ordre' => 120,
         ]];
     }
 

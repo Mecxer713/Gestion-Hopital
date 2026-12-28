@@ -45,7 +45,7 @@ class BlocModule extends Module
 
     public static function menu(): array
     {
-        return [['section' => 'hospitalization', 'nom' => 'surgery', 'route' => 'bloc.index', 'icone' => 'Scissors', 'couleur' => 'text-violet-500', 'ordre' => 203]];
+        return [['section' => 'hospitalization', 'nom' => 'surgery', 'route' => 'bloc.index', 'icone' => 'Scissors', 'ordre' => 203]];
     }
 
     protected function demarrer(): void

@@ -32,8 +32,8 @@ class GroupeModule extends Module
     public static function menu(): array
     {
         return [
-            ['section' => 'administration', 'nom' => 'group', 'route' => 'groupe.tableau', 'icone' => 'Network', 'couleur' => 'text-amber-500', 'si' => fn ($user) => $user->groupe_id !== null, 'ordre' => 312],
-            ['section' => 'system', 'nom' => 'groups', 'route' => 'platform.groupes.index', 'icone' => 'Network', 'couleur' => 'text-primary-500', 'ordre' => 402],
+            ['section' => 'reporting', 'nom' => 'group', 'route' => 'groupe.tableau', 'icone' => 'Network', 'si' => fn ($user) => $user->groupe_id !== null, 'ordre' => 312],
+            ['section' => 'system', 'nom' => 'groups', 'route' => 'platform.groupes.index', 'icone' => 'Network', 'ordre' => 402],
         ];
     }
 }

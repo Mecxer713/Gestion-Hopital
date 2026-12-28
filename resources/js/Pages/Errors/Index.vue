@@ -2,6 +2,7 @@
 <script setup>
 import { computed } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
+import ApplicationLogo from '@/Components/ApplicationLogo.vue';
 import { AlertCircle, Lock, ServerCrash, Ghost, Home, ArrowLeft } from 'lucide-vue-next';
 
 const props = defineProps({
@@ -139,8 +140,9 @@ const goBack = () => {
                 </Link>
             </div>
             
-            <div class="mt-16 text-sm font-medium text-secondary-400">
-                <p>MedicarePro &copy; | Mecxer inc. {{ new Date().getFullYear() }} — Tous droits réservés.</p>
+            <div class="mt-16 text-sm font-medium text-secondary-500">
+                <ApplicationLogo class="mx-auto mb-4 h-12 w-auto" />
+                <p>&copy; {{ new Date().getFullYear() }} FAVORIX HEALTH, une solution de Favor Service. Tous droits réservés.</p>
             </div>
         </div>
     </div>

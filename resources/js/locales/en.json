@@ -23,9 +23,13 @@
     "nav": {
         "categories": {
             "general": "General",
-            "medical": "Medical",
+            "patients": "Patient management",
+            "medical": "Medical record",
             "hospitalization": "Hospitalization",
-            "administration": "Administration & Inventory",
+            "pharmacy": "Pharmacy",
+            "billing": "Billing",
+            "reporting": "Reporting",
+            "administration": "Administration",
             "system": "System"
         },
         "items": {
@@ -41,7 +45,7 @@
             "accounts": "Acts to bill",
             "billing": "Billing",
             "staff": "Staff",
-            "pharmacy": "Pharmacy",
+            "pharmacy": "Medicines and stock",
             "suppliers": "Suppliers",
             "purchases": "Purchases",
             "receptions": "Receptions",
@@ -62,6 +66,7 @@
         }
     },
     "header": {
+        "menu": "Menu",
         "search_placeholder": "Search patient, prescription, invoice...",
         "profile": "My Profile",
         "logout": "Log Out",

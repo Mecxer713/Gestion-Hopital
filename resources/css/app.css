@@ -1,6 +1,7 @@
 /*! @author Mecxer Inc. | © 2026 Mecxer Inc. */
 /* Police servie par le logiciel : l'hôpital peut travailler sans Internet. */
-@import '@fontsource-variable/outfit';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/montserrat';
 
 @tailwind base;
 @tailwind components;
@@ -9,6 +10,15 @@
 @layer base {
     body {
         @apply bg-secondary-50 text-secondary-900 antialiased;
+    }
+
+    h1, h2, h3 {
+        @apply font-heading;
+    }
+
+    /* Tailwind retire aussi les marges : le texte ne doit pas toucher le bord. */
+    textarea {
+        @apply px-4 py-2.5;
     }
 
     /* Tailwind retire les bordures : un champ avec une couleur de bordure doit rester visible. */

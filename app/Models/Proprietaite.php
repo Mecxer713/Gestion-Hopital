@@ -35,7 +35,7 @@ class Proprietaite extends Model
     /**
      * Retourne l'URL du logo :
      *  - Logo personnalisé si défini et différent de default.png
-     *  - Logo par défaut MediCare Pro sinon
+     *  - Initiale de l'hôpital sinon
      */
     public function getLogoUrlAttribute(): string
     {
