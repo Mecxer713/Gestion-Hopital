@@ -1,10 +1,18 @@
 <?php
 
+/**
+ * Gestion Hôpital (MedicarePro)
+ *
+ * @author    Mecxer Inc.
+ * @copyright 2026 Mecxer Inc.
+ */
+
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreConsultationRequest;
 use App\Http\Requests\UpdateConsultationRequest;
 use App\Models\Consultation;
+use App\Models\Patient;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -18,7 +26,7 @@ class ConsultationController extends Controller
 
     public function create()
     {
-        return Inertia::render('Consultations/Create');
+        return Inertia::render('Consultations/Create', ['patients' => $this->patients()]);
     }
 
     public function store(StoreConsultationRequest $request)
@@ -29,7 +37,7 @@ class ConsultationController extends Controller
 
     public function edit(Consultation $consultation)
     {
-        return Inertia::render('Consultations/Edit', ['item' => $consultation]);
+        return Inertia::render('Consultations/Edit', ['item' => $consultation, 'patients' => $this->patients()]);
     }
 
     public function update(UpdateConsultationRequest $request, Consultation $consultation)
@@ -42,5 +50,10 @@ class ConsultationController extends Controller
     {
         $consultation->delete();
         return redirect()->route('consultations.index')->with('success', 'Supprimé avec succès.');
+    }
+
+    private function patients()
+    {
+        return Patient::orderBy('nom_pat')->get(['id', 'nom_pat', 'age_pat', 'adresse_pat']);
     }
 }

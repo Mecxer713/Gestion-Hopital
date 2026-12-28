@@ -1,3 +1,4 @@
+<!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import DataTable from '@/Components/DataTable.vue';
@@ -73,7 +74,7 @@ const deletePatient = (id) => {
                 :columns="columns" 
                 :data="patients"
                 editRoute="patients.edit"
-                deleteRoute="patients.destroy"
+                :deleteRoute="$page.props.auth.user.roles.some(r => ['SuperAdmin', 'Admin'].includes(r)) ? 'patients.destroy' : ''"
                 @delete="deletePatient"
             >
                 <template #toolbar>

@@ -1,5 +1,12 @@
 <?php
 
+/**
+ * Gestion Hôpital (MedicarePro)
+ *
+ * @author    Mecxer Inc.
+ * @copyright 2026 Mecxer Inc.
+ */
+
 namespace App\Http\Controllers;
 
 use App\Models\Patient;
@@ -21,9 +28,12 @@ class SearchController extends Controller
             ]);
         }
 
+        // Chaque rôle ne trouve que ce qu'il a le droit d'ouvrir.
+        $user = $request->user();
+
         // Search patients
-        $patients = Patient::where('nom_pat', 'like', "%{$query}%")
-            ->orWhere('tel_pat', 'like', "%{$query}%")
+        $patients = ! $user->hasAnyRole(['SuperAdmin', 'Admin', 'Médecin', 'Infirmier', 'Réceptionniste', 'Comptable']) ? [] : Patient::whereLike('nom_pat', "%{$query}%")
+            ->orWhereLike('tel_pat', "%{$query}%")
             ->take(5)
             ->get()
             ->map(function ($item) {
@@ -37,8 +47,8 @@ class SearchController extends Controller
             });
 
         // Search consultations
-        $consultations = Consultation::where('nomComplet', 'like', "%{$query}%")
-            ->orWhere('numF', 'like', "%{$query}%")
+        $consultations = ! $user->hasAnyRole(['SuperAdmin', 'Admin', 'Médecin', 'Infirmier']) ? [] : Consultation::whereLike('nomComplet', "%{$query}%")
+            ->orWhereLike('numF', "%{$query}%")
             ->take(5)
             ->get()
             ->map(function ($item) {
@@ -52,8 +62,8 @@ class SearchController extends Controller
             });
 
         // Search agents
-        $agents = Agent::where('noms', 'like', "%{$query}%")
-            ->orWhere('telephone', 'like', "%{$query}%")
+        $agents = ! $user->hasAnyRole(['SuperAdmin', 'Admin']) ? [] : Agent::whereLike('noms', "%{$query}%")
+            ->orWhereLike('telephone', "%{$query}%")
             ->take(5)
             ->get()
             ->map(function ($item) {

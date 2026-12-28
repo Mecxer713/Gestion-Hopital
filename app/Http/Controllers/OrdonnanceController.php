@@ -1,10 +1,18 @@
 <?php
 
+/**
+ * Gestion Hôpital (MedicarePro)
+ *
+ * @author    Mecxer Inc.
+ * @copyright 2026 Mecxer Inc.
+ */
+
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use App\Models\Ordonnance;
+use App\Support\Tenant;
 use Barryvdh\DomPDF\Facade\Pdf;
 
 class OrdonnanceController extends Controller
@@ -19,9 +27,9 @@ class OrdonnanceController extends Controller
         if ($request->has('search') && $request->search != '') {
             $search = $request->search;
             $query->where(function ($q) use ($search) {
-                $q->where('num_ordonnance', 'like', "%{$search}%")
-                  ->orWhere('nom_malade', 'like', "%{$search}%")
-                  ->orWhere('nom_medecin', 'like', "%{$search}%");
+                $q->whereLike('num_ordonnance', "%{$search}%")
+                  ->orWhereLike('nom_malade', "%{$search}%")
+                  ->orWhereLike('nom_medecin', "%{$search}%");
             });
         }
 
@@ -41,15 +49,15 @@ class OrdonnanceController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'num_ordonnance' => 'required|string|unique:ordonnances',
+            'num_ordonnance' => ['required', 'string', Tenant::unique('ordonnances', 'num_ordonnance')],
             'nom_malade' => 'required|string',
             'age' => 'required|integer',
             'sexe' => 'required|string',
-            'poids' => 'required|integer',
-            'datedes' => 'required|string',
+            'poids' => 'required|numeric|min:0|max:500',
+            'datedes' => 'required|date',
             'nom_medecin' => 'required|string',
-            'medicaments' => 'required|string',
-            'prix_tot' => 'required|string',
+            'medicaments' => 'required|string|max:10000',
+            'prix_tot' => 'required|numeric|min:0',
         ]);
 
         Ordonnance::create($validated);
@@ -67,15 +75,15 @@ class OrdonnanceController extends Controller
     public function update(Request $request, Ordonnance $ordonnance)
     {
         $validated = $request->validate([
-            'num_ordonnance' => 'required|string|unique:ordonnances,num_ordonnance,' . $ordonnance->id,
+            'num_ordonnance' => ['required', 'string', Tenant::unique('ordonnances', 'num_ordonnance')->ignore($ordonnance)],
             'nom_malade' => 'required|string',
             'age' => 'required|integer',
             'sexe' => 'required|string',
-            'poids' => 'required|integer',
-            'datedes' => 'required|string',
+            'poids' => 'required|numeric|min:0|max:500',
+            'datedes' => 'required|date',
             'nom_medecin' => 'required|string',
-            'medicaments' => 'required|string',
-            'prix_tot' => 'required|string',
+            'medicaments' => 'required|string|max:10000',
+            'prix_tot' => 'required|numeric|min:0',
         ]);
 
         $ordonnance->update($validated);
@@ -91,7 +99,12 @@ class OrdonnanceController extends Controller
 
     public function generatePdf(Ordonnance $ordonnance)
     {
-        $pdf = Pdf::loadView('pdf.ordonnance', compact('ordonnance'));
+        $pdf = Pdf::loadView('pdf.ordonnance', [
+            'ordonnance' => $ordonnance,
+            'hopital'    => $ordonnance->proprietaite,
+            // Évite « Dr. Dr. Dupont » quand le titre est déjà saisi.
+            'medecin'    => preg_match('/^dr\b/i', $ordonnance->nom_medecin) ? $ordonnance->nom_medecin : 'Dr. ' . $ordonnance->nom_medecin,
+        ]);
         return $pdf->stream('ordonnance-' . $ordonnance->num_ordonnance . '.pdf');
     }
 }

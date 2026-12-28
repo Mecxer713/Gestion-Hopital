@@ -1,11 +1,16 @@
 <?php
 
+/**
+ * Gestion Hôpital (MedicarePro)
+ *
+ * @author    Mecxer Inc.
+ * @copyright 2026 Mecxer Inc.
+ */
+
 namespace App\Events;
 
 use App\Models\RendezVous;
-use Illuminate\Broadcasting\Channel;
 use Illuminate\Broadcasting\InteractsWithSockets;
-use Illuminate\Broadcasting\PresenceChannel;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
 use Illuminate\Foundation\Events\Dispatchable;
@@ -28,15 +33,14 @@ class PatientArrived implements ShouldBroadcast
     /**
      * Get the channels the event should broadcast on.
      *
-     * @return array<int, \Illuminate\Broadcasting\Channel>
+     * @return array<int, PrivateChannel>
      */
     public function broadcastOn(): array
     {
-        // On pourrait utiliser un PrivateChannel basé sur l'ID de l'hôpital ou du médecin.
-        // Pour la démonstration, on utilise un canal global ou un canal basé sur l'hôpital s'il existe
+        // Canaux privés : l'accès est contrôlé dans routes/channels.php.
         return [
-            new Channel('reception.' . ($this->rendezvous->proprietaite_id ?? 'global')),
-            new Channel('medecin.' . $this->rendezvous->medecin_id),
+            new PrivateChannel('reception.' . $this->rendezvous->proprietaite_id),
+            new PrivateChannel('medecin.' . $this->rendezvous->medecin_id),
         ];
     }
 
@@ -46,5 +50,17 @@ class PatientArrived implements ShouldBroadcast
     public function broadcastAs(): string
     {
         return 'patient.arrived';
+    }
+
+    /**
+     * Données diffusées : le strict nécessaire, pas le dossier complet.
+     */
+    public function broadcastWith(): array
+    {
+        return [
+            'id'      => $this->rendezvous->id,
+            'patient' => $this->rendezvous->patient?->nom_pat,
+            'salle'   => $this->rendezvous->salle,
+        ];
     }
 }

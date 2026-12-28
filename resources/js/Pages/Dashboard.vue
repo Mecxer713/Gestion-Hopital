@@ -1,14 +1,16 @@
+<!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import { 
-    TrendingUp, TrendingDown, Users, Calendar, CreditCard, Building2,
+    TrendingUp, Users, Calendar, CreditCard, Building2,
     Plus, ArrowRight, Activity
 } from 'lucide-vue-next';
 
 const props = defineProps({
     stats: Object,
+    alertes_stock: Object,
     recent_factures: Array,
     recent_patients: Array,
     chart_data: Object,
@@ -51,15 +53,13 @@ const kpiCards = computed(() => {
     return [
         {
             title: t('dashboard_page.total_revenue'),
-            value: Number(props.stats?.revenus || 0).toFixed(2) + ' $',
+            value: Object.entries(props.stats?.revenus || {}).map(([d, total]) => `${Number(total).toFixed(2)} ${d}`).join(' · ') || `0.00 ${props.stats?.devise}`,
             subtitle: t('dashboard_page.paid_invoices'),
             icon: CreditCard,
             gradient: 'from-emerald-500 to-teal-600',
             bg: 'bg-emerald-50',
             iconColor: 'text-emerald-600',
             badgeBg: 'bg-emerald-100 text-emerald-700',
-            trend: '+12%',
-            trendUp: true,
         },
         {
             title: t('dashboard_page.registered_patients'),
@@ -70,8 +70,6 @@ const kpiCards = computed(() => {
             bg: 'bg-primary-50',
             iconColor: 'text-primary-600',
             badgeBg: 'bg-primary-100 text-primary-700',
-            trend: '+5%',
-            trendUp: true,
         },
         {
             title: t('dashboard_page.consultations'),
@@ -82,8 +80,6 @@ const kpiCards = computed(() => {
             bg: 'bg-violet-50',
             iconColor: 'text-violet-600',
             badgeBg: 'bg-violet-100 text-violet-700',
-            trend: '-3%',
-            trendUp: false,
         },
         {
             title: t('dashboard_page.occupancy_rate'),
@@ -158,7 +154,7 @@ const barChartOptions = {
 const revenusChartData = computed(() => ({
     labels: props.chart_data?.labels || [],
     datasets: [{
-        label: 'Revenus ($)',
+        label: `Revenus (${props.stats?.devise})`,
         borderColor: '#10b981',
         backgroundColor: 'rgba(16,185,129,0.08)',
         fill: true,
@@ -211,6 +207,16 @@ const patientsChartData = computed(() => ({
 
         <div class="space-y-6">
 
+            <!-- Alertes pharmacie -->
+            <Link
+                v-if="alertes_stock && (alertes_stock.stock_faible || alertes_stock.perimes)"
+                :href="route('produits.index')"
+                class="flex flex-wrap items-center gap-x-6 gap-y-1 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-3 text-sm font-semibold text-amber-800 hover:bg-amber-100 transition-colors"
+            >
+                <span v-if="alertes_stock.stock_faible">{{ $t('dashboard_page.low_stock', { n: alertes_stock.stock_faible }) }}</span>
+                <span v-if="alertes_stock.perimes" class="text-danger-700">{{ $t('dashboard_page.expired_products', { n: alertes_stock.perimes }) }}</span>
+            </Link>
+
             <!-- KPIs Grid -->
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <div
@@ -226,14 +232,9 @@ const patientsChartData = computed(() => ({
                         <div class="flex items-center justify-center w-11 h-11 rounded-xl" :class="kpi.bg">
                             <component :is="kpi.icon" class="w-5 h-5" :class="kpi.iconColor" />
                         </div>
-                        <span v-if="kpi.trend" class="inline-flex items-center gap-1 text-xs font-semibold px-2 py-1 rounded-full" :class="kpi.badgeBg">
-                            <TrendingUp v-if="kpi.trendUp" class="w-3 h-3" />
-                            <TrendingDown v-else class="w-3 h-3" />
-                            {{ kpi.trend }}
-                        </span>
                     </div>
 
-                    <h4 class="text-3xl font-bold text-secondary-900 leading-none">{{ kpi.value }}</h4>
+                    <h4 class="text-2xl font-bold text-secondary-900 leading-tight">{{ kpi.value }}</h4>
                     <p class="text-sm text-secondary-500 mt-1.5">{{ kpi.title }}</p>
                     <p class="text-xs text-secondary-400 mt-0.5">{{ kpi.subtitle }}</p>
 
@@ -309,7 +310,7 @@ const patientsChartData = computed(() => ({
                                     <span class="text-xs text-secondary-400 mt-0.5 truncate">{{ facture.motif }} · {{ facture.num_facture }}</span>
                                 </div>
                                 <div class="text-right flex flex-col items-end ml-4 flex-shrink-0">
-                                    <span class="text-sm font-bold text-secondary-900">{{ facture.montant_total }} $</span>
+                                    <span class="text-sm font-bold text-secondary-900">{{ facture.montant_total }} {{ facture.devise || stats.devise }}</span>
                                     <span class="mt-1 inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold" :class="{
                                         'bg-emerald-50 text-emerald-700': facture.statut === 'Payée',
                                         'bg-amber-50 text-amber-700': facture.statut === 'En attente',

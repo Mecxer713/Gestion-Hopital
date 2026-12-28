@@ -1,5 +1,12 @@
 <?php
 
+/**
+ * Gestion Hôpital (MedicarePro)
+ *
+ * @author    Mecxer Inc.
+ * @copyright 2026 Mecxer Inc.
+ */
+
 namespace App\Http\Controllers\Platform;
 
 use App\Http\Controllers\Controller;
@@ -25,10 +32,10 @@ class LicenseManagerController extends Controller
 
         if ($request->has('search') && $request->search != '') {
             $search = $request->search;
-            $query->where('key', 'like', "%{$search}%")
-                  ->orWhereHas('proprietaite', function($q) use ($search) {
-                      $q->where('nom_firme', 'like', "%{$search}%");
-                  });
+            $query->where(function ($q) use ($search) {
+                $q->whereLike('key', "%{$search}%")
+                  ->orWhereHas('proprietaite', fn ($h) => $h->whereLike('nom_firme', "%{$search}%"));
+            });
         }
 
         if ($request->has('status') && $request->status != '') {
@@ -53,7 +60,7 @@ class LicenseManagerController extends Controller
             'expires_at' => 'nullable|date|after:today',
         ]);
 
-        $expiresAt = $validated['expires_at'] ? Carbon::parse($validated['expires_at']) : null;
+        $expiresAt = ! empty($validated['expires_at']) ? Carbon::parse($validated['expires_at']) : null;
         
         $license = $this->licenseService->generateLicense(
             $validated['max_users'],

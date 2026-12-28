@@ -1,9 +1,11 @@
+<!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
 import { Head, Link } from '@inertiajs/vue3';
 import { onMounted } from 'vue';
 
 const props = defineProps({
     facture: Object,
+    hopital: Object,
     settings: {
         type: Object,
         default: () => ({})
@@ -56,6 +58,10 @@ const formatAmount = (value) => {
                 Payer la facture
             </Link>
 
+            <Link v-if="facture.statut === 'En attente' && facture.transaction_reference" :href="route('factures.payment.success', facture.id)" class="inline-flex items-center px-4 py-2 bg-white border border-secondary-300 rounded-xl font-semibold text-xs text-secondary-700 uppercase tracking-widest hover:bg-secondary-50 shadow-sm">
+                Vérifier le paiement GoPay
+            </Link>
+
             <button @click="printInvoice" class="inline-flex items-center px-4 py-2 bg-primary-600 border border-transparent rounded-xl font-semibold text-xs text-white uppercase tracking-widest hover:bg-primary-700 focus:bg-primary-700 active:bg-primary-900 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 transition ease-in-out duration-150 shadow-sm">
                 <svg class="mr-2 h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
@@ -76,7 +82,7 @@ const formatAmount = (value) => {
                         <svg class="h-10 w-10 text-primary-600" fill="currentColor" viewBox="0 0 24 24">
                             <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10h-4v4h-2v-4H7v-2h4V7h2v4h4v2z"/>
                         </svg>
-                        MediCare<span class="text-primary-600">Pro</span>
+                        {{ hopital?.nom_firme }}
                     </h1>
                     <div class="mt-4 text-secondary-500 text-sm space-y-1">
                         <p class="flex items-center gap-2">
@@ -84,13 +90,13 @@ const formatAmount = (value) => {
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
                             </svg>
-                            123 Avenue de la Santé, Kinshasa, RDC
+                            {{ [hopital?.adresse, hopital?.ville].filter(Boolean).join(', ') }}
                         </p>
                         <p class="flex items-center gap-2">
                             <svg class="h-4 w-4 text-secondary-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
                             </svg>
-                            +243 81 000 0000
+                            {{ hopital?.telephone }}
                         </p>
                     </div>
                 </div>
@@ -206,7 +212,7 @@ const formatAmount = (value) => {
             <!-- Mentions Légales et Footer -->
             <div class="p-10 text-center text-secondary-500 text-sm border-t border-secondary-100 print-border-none space-y-4">
                 <p v-if="settings?.document?.thank_you_message" class="font-medium text-secondary-700">{{ settings.document.thank_you_message }}</p>
-                <p v-else>Merci pour votre confiance en MediCarePro.</p>
+                <p v-else>Merci pour votre confiance.</p>
 
                 <div v-if="settings?.document?.bank_info" class="text-xs">
                     <span class="font-bold">Informations bancaires : </span>{{ settings.document.bank_info }}

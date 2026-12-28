@@ -1,15 +1,32 @@
 <?php
 
+/**
+ * Gestion Hôpital (MedicarePro)
+ *
+ * @author    Mecxer Inc.
+ * @copyright 2026 Mecxer Inc.
+ */
+
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreAgentRequest;
 use App\Http\Requests\UpdateAgentRequest;
 use App\Models\Agent;
-use Illuminate\Http\Request;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 
 class AgentController extends Controller
 {
+    /** Catégorie professionnelle => rôle applicatif. */
+    private const ROLES = [
+        'Médecin' => 'Médecin',
+        'Infirmier' => 'Infirmier',
+        'Réceptionniste' => 'Réceptionniste',
+        'Comptable' => 'Comptable',
+    ];
+
     public function index()
     {
         $items = Agent::latest()->paginate(10);
@@ -23,33 +40,33 @@ class AgentController extends Controller
 
     public function store(StoreAgentRequest $request)
     {
-        $agent = Agent::create($request->validated());
+        // Mot de passe aléatoire, affiché une seule fois à l'administrateur.
+        $motDePasse = Str::password(14, symbols: false);
 
-        // Créer automatiquement un compte utilisateur
-        $email = strtolower(str_replace(' ', '.', $agent->noms)) . '@medicare.com';
-        
-        // Vérifier si l'email existe déjà
-        $count = \App\Models\User::where('email', 'like', $email . '%')->count();
-        if ($count > 0) {
-            $email = strtolower(str_replace(' ', '.', $agent->noms)) . $count . '@medicare.com';
-        }
+        $user = DB::transaction(function () use ($request, $motDePasse) {
+            $agent = Agent::create($request->safe()->except('email'));
 
-        $user = \App\Models\User::create([
-            'name' => $agent->noms,
-            'email' => $email,
-            'password' => bcrypt('password'), // Mot de passe par défaut
-            'proprietaite_id' => $agent->proprietaite_id,
-        ]);
+            $user = User::create([
+                'name' => $agent->noms,
+                'email' => $request->validated('email'),
+                'password' => $motDePasse,
+                'proprietaite_id' => $agent->proprietaite_id,
+            ]);
 
-        // Assigner un rôle en fonction de la qualification/catégorie si possible
-        // Par défaut on peut mettre un rôle basique ou le laisser sans rôle pour que l'admin décide
-        if (str_contains(strtolower($agent->qualification), 'infirmi')) {
-            $user->assignRole('Infirmier');
-        } elseif (str_contains(strtolower($agent->qualification), 'reception')) {
-            $user->assignRole('Receptionniste');
-        }
+            if ($role = self::ROLES[$agent->categorie] ?? null) {
+                $user->assignRole($role);
+            }
 
-        return redirect()->route('agents.index')->with('success', 'Agent créé avec succès. Compte: ' . $email . ' / Mdp: password');
+            $agent->update(['user_id' => $user->id]);
+
+            return $user;
+        });
+
+        return redirect()->route('agents.index')
+            ->with('success', $user->roles->isEmpty()
+                ? 'Agent créé. Attribuez-lui un rôle dans « Utilisateurs ».'
+                : 'Agent créé avec succès.')
+            ->with('identifiants', ['email' => $user->email, 'mot_de_passe' => $motDePasse]);
     }
 
     public function edit(Agent $agent)
@@ -65,7 +82,26 @@ class AgentController extends Controller
 
     public function destroy(Agent $agent)
     {
-        $agent->delete();
+        if ($agent->user_id === auth()->id()) {
+            return redirect()->route('agents.index')->with('error', 'Vous ne pouvez pas supprimer votre propre fiche agent.');
+        }
+
+        DB::transaction(function () use ($agent) {
+            // Un agent parti ne doit plus pouvoir se connecter. Le compte est neutralisé
+            // et non supprimé, car ses rendez-vous y sont rattachés.
+            if ($user = $agent->user) {
+                $user->syncRoles([]);
+                $user->forceFill([
+                    'password' => Str::password(40),
+                    'remember_token' => Str::random(60),
+                    'proprietaite_id' => null,
+                ])->save();
+                DB::table('sessions')->where('user_id', $user->id)->delete();
+            }
+
+            $agent->delete();
+        });
+
         return redirect()->route('agents.index')->with('success', 'Supprimé avec succès.');
     }
 }

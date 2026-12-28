@@ -1,3 +1,4 @@
+<!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import TextInput from '@/Components/TextInput.vue';
@@ -7,7 +8,7 @@ import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import { Head, useForm, Link } from '@inertiajs/vue3';
 
-const props = defineProps({ item: Object });
+const props = defineProps({ item: Object, patients: Array });
 
 const form = useForm({
     numF: props.item.numF,
@@ -22,6 +23,16 @@ const form = useForm({
     dateProchaine: props.item.dateProchaine,
     numP: props.item.numP,
 });
+
+// Reprend l'identité du dossier patient, sans ressaisie.
+const remplirPatient = () => {
+    const patient = props.patients.find((p) => p.id === form.numP);
+    if (patient) {
+        form.nomComplet = patient.nom_pat;
+        form.age = patient.age_pat;
+        form.adresse = patient.adresse_pat;
+    }
+};
 
 const submit = () => { form.put(route('consultations.update', props.item.id)); };
 </script>
@@ -63,8 +74,11 @@ const submit = () => { form.put(route('consultations.update', props.item.id)); }
                             <InputError class="mt-2" :message="form.errors.numF" />
                         </div>
                         <div>
-                            <InputLabel for="numP" value="ID Patient (NumP)" />
-                            <TextInput id="numP" v-model="form.numP" type="number" class="mt-2" required />
+                            <InputLabel for="numP" value="Patient" />
+                            <select id="numP" v-model="form.numP" class="mt-2 block w-full rounded-xl border-0 px-4 py-2.5 text-secondary-900 shadow-sm ring-1 ring-inset ring-secondary-300 focus:ring-2 focus:ring-inset focus:ring-primary-600 sm:text-sm sm:leading-6" required @change="remplirPatient">
+                                <option value="" disabled>Sélectionner un patient</option>
+                                <option v-for="p in patients" :key="p.id" :value="p.id">{{ p.nom_pat }}</option>
+                            </select>
                             <InputError class="mt-2" :message="form.errors.numP" />
                         </div>
                         <div>
@@ -96,7 +110,7 @@ const submit = () => { form.put(route('consultations.update', props.item.id)); }
                         </div>
                         <div>
                             <InputLabel for="poids" value="Poids (kg)" />
-                            <TextInput id="poids" v-model="form.poids" type="number" step="0.1" class="mt-2" required />
+                            <TextInput id="poids" v-model="form.poids" type="number" step="0.01" class="mt-2" required />
                             <InputError class="mt-2" :message="form.errors.poids" />
                         </div>
                         <div>

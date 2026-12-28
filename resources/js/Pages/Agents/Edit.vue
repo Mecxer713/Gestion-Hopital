@@ -1,3 +1,4 @@
+<!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import TextInput from '@/Components/TextInput.vue';
@@ -78,6 +79,7 @@ const submit = () => { form.put(route('agents.update', props.item.id)); };
                             <select id="categorie" v-model="form.categorie" class="mt-2 block w-full rounded-xl border-0 px-4 py-2.5 text-secondary-900 shadow-sm ring-1 ring-inset ring-secondary-300 focus:ring-2 focus:ring-inset focus:ring-primary-600 sm:text-sm sm:leading-6 transition-all">
                                 <option value="Médecin">Médecin</option>
                                 <option value="Infirmier">Infirmier(ère)</option>
+                                <option value="Comptable">Comptable</option>
                                 <option value="Administratif">Administratif</option>
                                 <option value="Réceptionniste">Réceptionniste</option>
                             </select>

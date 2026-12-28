@@ -1,3 +1,4 @@
+<!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import TextInput from '@/Components/TextInput.vue';
@@ -133,6 +134,7 @@ const submit = () => {
                                                 Chambre {{ chambre.numero }} ({{ chambre.localisation }}) - Capacité: {{ chambre.capacite }} lit(s)
                                             </option>
                                         </select>
+                                        <InputError class="mt-2" :message="form.errors.chambre_id" />
                                         <p v-if="chambres.length === 0" class="mt-2 text-sm text-rose-500 font-medium">Aucune chambre disponible actuellement.</p>
                                     </div>
                                     

@@ -1,3 +1,4 @@
+<!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import TextInput from '@/Components/TextInput.vue';
@@ -107,7 +108,7 @@ const submit = () => {
 
                                     <div>
                                         <InputLabel for="poids" value="Poids (kg)" />
-                                        <TextInput id="poids" type="number" class="mt-2 block w-full" v-model="form.poids" required />
+                                        <TextInput id="poids" type="number" step="0.01" class="mt-2 block w-full" v-model="form.poids" required />
                                         <InputError class="mt-2" :message="form.errors.poids" />
                                     </div>
                                 </div>

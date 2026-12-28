@@ -1,3 +1,4 @@
+<!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import DataTable from '@/Components/DataTable.vue';
@@ -58,6 +59,12 @@ const deleteItem = (id) => {
         </template>
 
         <div class="max-w-7xl mx-auto py-10 sm:px-6 lg:px-8">
+            <div v-if="$page.props.flash?.identifiants" class="mb-6 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900" role="status">
+                <p class="font-bold">Compte créé : notez ces identifiants, ils ne seront plus affichés.</p>
+                <p class="mt-2">E-mail : <span class="font-mono select-all">{{ $page.props.flash.identifiants.email }}</span></p>
+                <p>Mot de passe provisoire : <span class="font-mono select-all">{{ $page.props.flash.identifiants.mot_de_passe }}</span></p>
+            </div>
+
             <DataTable 
                 :columns="columns" 
                 :data="tableData"

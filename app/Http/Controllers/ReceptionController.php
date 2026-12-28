@@ -1,104 +1,88 @@
 <?php
 
+/**
+ * Gestion Hôpital (MedicarePro)
+ *
+ * @author    Mecxer Inc.
+ * @copyright 2026 Mecxer Inc.
+ */
+
 namespace App\Http\Controllers;
 
+use App\Models\Commande;
+use App\Models\Reception;
+use App\Services\StockService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
 class ReceptionController extends Controller
 {
+    public function __construct(private StockService $stock) {}
+
     public function index()
     {
-        $receptions = \App\Models\Reception::latest()->paginate(10);
         return Inertia::render('Receptions/Index', [
-            'receptions' => $receptions
+            'receptions' => Reception::latest()->paginate(10),
         ]);
     }
 
     public function create()
     {
-        // On peut récupérer les commandes pour faciliter la saisie
-        $commandes = \App\Models\Commande::latest()->get(['id', 'num_cmd', 'num_produit', 'nom_produit', 'qte', 'unite_mesure', 'prix_unit']);
-
-        return Inertia::render('Receptions/Create', [
-            'commandes' => $commandes
-        ]);
+        return Inertia::render('Receptions/Create', ['commandes' => $this->commandes()]);
     }
 
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'num_reception' => 'required|integer',
-            'num_produit' => 'required|string',
-            'nom_produit' => 'required|string',
-            'qte_commande' => 'required|string',
-            'qte_receptionne' => 'required|string',
-            'unite_mesure' => 'required|string',
-            'prix_total' => 'required|string',
-        ]);
+        $enStock = $this->stock->creerReception($this->valider($request));
 
-        \App\Models\Reception::create($validated);
-
-        // Mettre à jour l'inventaire du produit
-        $produit = \App\Models\Produit::where('id_prod', $request->num_produit)->first();
-        if ($produit) {
-            $newQuantite = intval($produit->quantite) + intval($request->qte_receptionne);
-            $produit->update(['quantite' => strval($newQuantite)]);
-        }
-
-        return redirect()->route('receptions.index')->with('success', 'Réception enregistrée et stock mis à jour.');
+        return $this->retour($enStock, 'Réception enregistrée et stock mis à jour.');
     }
 
-    public function edit(\App\Models\Reception $reception)
+    public function edit(Reception $reception)
     {
-        $commandes = \App\Models\Commande::latest()->get(['id', 'num_cmd', 'num_produit', 'nom_produit', 'qte', 'unite_mesure', 'prix_unit']);
-
         return Inertia::render('Receptions/Edit', [
             'reception' => $reception,
-            'commandes' => $commandes
+            'commandes' => $this->commandes(),
         ]);
     }
 
-    public function update(Request $request, \App\Models\Reception $reception)
+    public function update(Request $request, Reception $reception)
     {
-        $validated = $request->validate([
-            'num_reception' => 'required|integer',
-            'num_produit' => 'required|string',
-            'nom_produit' => 'required|string',
-            'qte_commande' => 'required|string',
-            'qte_receptionne' => 'required|string',
-            'unite_mesure' => 'required|string',
-            'prix_total' => 'required|string',
-        ]);
+        $enStock = $this->stock->modifierReception($reception, $this->valider($request));
 
-        // Ajuster le stock si la quantité a changé
-        $diff = intval($request->qte_receptionne) - intval($reception->qte_receptionne);
-        
-        $reception->update($validated);
-
-        if ($diff !== 0) {
-            $produit = \App\Models\Produit::where('id_prod', $request->num_produit)->first();
-            if ($produit) {
-                $newQuantite = intval($produit->quantite) + $diff;
-                $produit->update(['quantite' => strval($newQuantite)]);
-            }
-        }
-
-        return redirect()->route('receptions.index')->with('success', 'Réception mise à jour.');
+        return $this->retour($enStock, 'Réception mise à jour.');
     }
 
-    public function destroy(\App\Models\Reception $reception)
+    public function destroy(Reception $reception)
     {
-        // En cas de suppression, on peut déduire du stock
-        $produit = \App\Models\Produit::where('id_prod', $reception->num_produit)->first();
-        if ($produit) {
-            $newQuantite = intval($produit->quantite) - intval($reception->qte_receptionne);
-            // On s'assure que le stock ne devienne pas négatif absurdement
-            if ($newQuantite < 0) $newQuantite = 0;
-            $produit->update(['quantite' => strval($newQuantite)]);
-        }
+        $this->stock->supprimerReception($reception);
 
-        $reception->delete();
         return redirect()->route('receptions.index')->with('success', 'Réception annulée et stock déduit.');
+    }
+
+    private function retour(bool $enStock, string $message)
+    {
+        return redirect()->route('receptions.index')->with(
+            $enStock ? 'success' : 'warning',
+            $enStock ? $message : 'Réception enregistrée, mais ce produit est absent de la pharmacie : le stock n\'a pas changé.'
+        );
+    }
+
+    private function commandes()
+    {
+        return Commande::latest()->get(['id', 'num_cmd', 'num_produit', 'nom_produit', 'qte', 'unite_mesure', 'prix_unit', 'prix_total']);
+    }
+
+    private function valider(Request $request): array
+    {
+        return $request->validate([
+            'num_reception'   => 'required|integer',
+            'num_produit'     => 'required|string',
+            'nom_produit'     => 'required|string',
+            'qte_commande'    => 'required|numeric|min:0',
+            'qte_receptionne' => 'required|integer|min:0',
+            'unite_mesure'    => 'required|string',
+            'prix_total'      => 'required|numeric|min:0',
+        ]);
     }
 }

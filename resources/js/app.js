@@ -1,3 +1,4 @@
+/*! @author Mecxer Inc. | © 2026 Mecxer Inc. */
 import '../css/app.css';
 import './bootstrap';
 
@@ -6,9 +7,13 @@ import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createApp, h } from 'vue';
 import { ZiggyVue } from '../../vendor/tightenco/ziggy';
 import { createI18n } from 'vue-i18n';
+import dayjs from 'dayjs';
+import 'dayjs/locale/fr';
 
 import fr from './locales/fr.json';
 import en from './locales/en.json';
+
+dayjs.locale(localStorage.getItem('locale') === 'en' ? 'en' : 'fr');
 
 const i18n = createI18n({
     legacy: false,

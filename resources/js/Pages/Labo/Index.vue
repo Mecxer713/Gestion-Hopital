@@ -1,8 +1,8 @@
+<!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import DataTable from '@/Components/DataTable.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
-import { ref, watch } from 'vue';
 import { Plus } from 'lucide-vue-next';
 
 const props = defineProps({
@@ -12,11 +12,9 @@ const props = defineProps({
     }
 });
 
-const search = ref('');
-
 const columns = [
     { key: 'num_examen', label: 'N° Examen' },
-    { key: 'patient.nom', label: 'Patient' },
+    { key: 'patient', label: 'Patient' },
     { key: 'type_examen', label: 'Type' },
     { key: 'statut', label: 'Statut' },
     { key: 'created_at', label: 'Date' },
@@ -57,8 +55,8 @@ const deleteItem = (id) => {
                 <template #col-created_at="{ item }">
                     {{ new Date(item.created_at).toLocaleDateString('fr-FR') }}
                 </template>
-                <template #col-patient.nom="{ item }">
-                    {{ item.patient ? item.patient.nom + ' ' + (item.patient.post_nom || '') : 'N/A' }}
+                <template #col-patient="{ item }">
+                    {{ item.patient?.nom_pat ?? 'N/A' }}
                 </template>
             </DataTable>
         </div>

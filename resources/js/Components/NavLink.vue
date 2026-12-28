@@ -1,3 +1,4 @@
+<!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
 import { computed } from 'vue';
 import { Link } from '@inertiajs/vue3';

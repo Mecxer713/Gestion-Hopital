@@ -1,5 +1,12 @@
 <?php
 
+/**
+ * Gestion Hôpital (MedicarePro)
+ *
+ * @author    Mecxer Inc.
+ * @copyright 2026 Mecxer Inc.
+ */
+
 namespace App\Http\Requests;
 
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -24,9 +31,10 @@ class StorePatientRequest extends FormRequest
     {
         return [
             'nom_pat' => 'required|string|max:255',
-            'age_pat' => 'required|string|max:255',
+            'age_pat' => 'required|integer|min:0|max:150',
             'adresse_pat' => 'required|string|max:255',
             'tel_pat' => 'required|string|max:255',
+            'email' => 'nullable|email|max:255',
             'type_pat' => 'required|string|max:255',
             'entreprise' => 'nullable|string|max:255',
         ];

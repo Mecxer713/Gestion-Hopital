@@ -1,3 +1,4 @@
+<!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import TextInput from '@/Components/TextInput.vue';
@@ -19,6 +20,7 @@ const form = useForm({
     age_pat: props.patient.age_pat,
     tel_pat: props.patient.tel_pat,
     adresse_pat: props.patient.adresse_pat,
+    email: props.patient.email || '',
     type_pat: props.patient.type_pat,
     entreprise: props.patient.entreprise || '',
 });
@@ -91,6 +93,13 @@ const submit = () => {
                                 required
                             />
                             <InputError class="mt-2" :message="form.errors.tel_pat" />
+                        </div>
+
+                        <!-- E-mail -->
+                        <div>
+                            <InputLabel for="email" value="E-mail (pour les rappels de rendez-vous)" />
+                            <TextInput id="email" v-model="form.email" type="email" class="mt-2" placeholder="Facultatif" />
+                            <InputError class="mt-2" :message="form.errors.email" />
                         </div>
 
                         <!-- Adresse -->

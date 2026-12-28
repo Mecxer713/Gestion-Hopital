@@ -1,3 +1,4 @@
+<!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import TextInput from '@/Components/TextInput.vue';
@@ -5,7 +6,7 @@ import InputLabel from '@/Components/InputLabel.vue';
 import InputError from '@/Components/InputError.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import { Head, useForm, Link } from '@inertiajs/vue3';
-import { watch, onMounted } from 'vue';
+import { watch } from 'vue';
 
 const props = defineProps({
     hebergement: Object,
@@ -13,12 +14,7 @@ const props = defineProps({
     chambres: Array, // Contient toutes les chambres
 });
 
-// Trouver l'ID de la chambre actuelle à partir de son numéro
-let initialChambreId = '';
-const chambreActuelle = props.chambres.find(c => c.numero.toString() === props.hebergement.numero);
-if (chambreActuelle) {
-    initialChambreId = chambreActuelle.id;
-}
+const initialChambreId = props.hebergement.chambre_id ?? '';
 
 const form = useForm({
     dateCreation: props.hebergement.dateCreation,
@@ -134,6 +130,7 @@ const submit = () => {
                                                 Chambre {{ chambre.numero }} ({{ chambre.localisation }}) - {{ chambre.etat && chambre.id !== initialChambreId ? 'Occupée' : 'Disponible' }}
                                             </option>
                                         </select>
+                                        <InputError class="mt-2" :message="form.errors.chambre_id" />
                                     </div>
                                     
                                     <!-- Champs cachés requis par la BDD -->
