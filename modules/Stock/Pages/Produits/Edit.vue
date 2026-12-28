@@ -13,6 +13,7 @@ const props = defineProps({ item: Object });
 const form = useForm({
     id_prod: props.item.id_prod,
     designation_prod: props.item.designation_prod,
+    nature: props.item.nature,
     unite_mesure: props.item.unite_mesure,
     prix_unitaire: props.item.prix_unitaire,
     nom_fournisseur: props.item.nom_fournisseur,
@@ -77,6 +78,15 @@ const submit = () => { form.put(route('produits.update', props.item.id)); };
                             <h4 class="text-sm font-bold text-primary-600 uppercase tracking-wider">Stockage & Tarification</h4>
                         </div>
 
+                        <div>
+                            <InputLabel for="nature" value="Nature" />
+                            <select id="nature" v-model="form.nature" class="mt-2 block w-full rounded-xl border-0 px-4 py-2.5 text-secondary-900 shadow-sm ring-1 ring-inset ring-secondary-300 focus:ring-2 focus:ring-inset focus:ring-primary-600 sm:text-sm sm:leading-6">
+                                <option>Médicament</option>
+                                <option>Consommable</option>
+                                <option>Réactif</option>
+                            </select>
+                            <InputError class="mt-2" :message="form.errors.nature" />
+                        </div>
                         <div>
                             <InputLabel for="unite_mesure" value="Unité de Mesure" />
                             <select id="unite_mesure" v-model="form.unite_mesure" class="mt-2 block w-full rounded-xl border-0 px-4 py-2.5 text-secondary-900 shadow-sm ring-1 ring-inset ring-secondary-300 focus:ring-2 focus:ring-inset focus:ring-primary-600 sm:text-sm sm:leading-6 transition-all">
