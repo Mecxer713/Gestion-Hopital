@@ -9,6 +9,7 @@
 
 namespace Modules\Facturation\Services;
 
+use App\Modules\Extensions;
 use Modules\Facturation\Models\Couverture;
 use Modules\Patients\Models\Entreprise;
 use Modules\Patients\Models\Patient;
@@ -19,11 +20,14 @@ class PayeurService
     /** @return array<int, array{entreprise_id: int, nom: string, taux: float, num_affilie: ?string}> */
     public function pour(Patient $patient): array
     {
-        $payeurs = Couverture::with('entreprise')->where('patient_id', $patient->id)->valides()->orderBy('ordre')->orderBy('id')->get()
+        $payeurs = Couverture::with('entreprise')->where('patient_id', $patient->id)->valides()->orderBy('ordre')->orderBy('id')->get();
+        // Une couverture refusée par un autre module (droits fermés) masque aussi l'entreprise du dossier.
+        $refusees = $payeurs->filter(fn (Couverture $c) => in_array(true, Extensions::appeler('couverture.refusee', $c), true))->pluck('entreprise_id');
+        $payeurs = $payeurs->whereNotIn('entreprise_id', $refusees)->values()
             ->map(fn (Couverture $c) => ['entreprise' => $c->entreprise, 'taux' => $c->taux ?? $c->entreprise->taux_prise_en_charge, 'num_affilie' => $c->num_affilie]);
 
         // L'entreprise du dossier passe en premier, sauf si une couverture la décrit déjà.
-        if ($patient->societe && ! $payeurs->contains(fn ($p) => $p['entreprise']->id === $patient->entreprise_id)) {
+        if ($patient->societe && ! $refusees->contains($patient->entreprise_id) && ! $payeurs->contains(fn ($p) => $p['entreprise']->id === $patient->entreprise_id)) {
             $payeurs->prepend(['entreprise' => $patient->societe, 'taux' => $patient->societe->taux_prise_en_charge, 'num_affilie' => null]);
         }
 

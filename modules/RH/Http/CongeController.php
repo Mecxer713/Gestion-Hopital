@@ -9,6 +9,7 @@
 
 namespace Modules\RH\Http;
 
+use App\Droits\Droits;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Notifications\Avis;
@@ -55,7 +56,7 @@ class CongeController extends Controller
             throw ValidationException::withMessages(['du' => 'Un autre congé couvre déjà une partie de ces jours.']);
         }
         $conge = Conge::create([...$data, 'user_id' => $personne, 'statut' => Conge::DEMANDE]);
-        Avis::envoyer(User::permission('CONGES:VALIDATE')->where('proprietaite_id', $conge->proprietaite_id)->whereKeyNot($personne)->get(),
+        Avis::envoyer(app(Droits::class)->personnes('CONGES:VALIDATE', $conge->proprietaite_id)->where('id', '!=', $personne),
             'Demande de congé', "{$conge->user->name}, {$conge->jours} jour(s) à partir du {$conge->du->format('d/m/Y')}", route('conges.index', [], false));
 
         return redirect()->back()->with('success', 'Demande de congé envoyée.');
