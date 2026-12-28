@@ -35,8 +35,7 @@ class UpdateProduitRequest extends FormRequest
             'designation_prod' => 'required|string',
             'unite_mesure' => 'required|string',
             'prix_unitaire' => 'required|numeric|min:0',
-            'quantite' => 'required|integer|min:0',
-            'date_expiration' => 'required|date',
+            // Quantité et péremption viennent des lots : elles se corrigent par l'inventaire.
             'nom_fournisseur' => 'required|string',
             'localisation' => 'required|string',
             'seuil_min' => 'required|integer|min:0',

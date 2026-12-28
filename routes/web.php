@@ -8,10 +8,14 @@
  */
 
 use App\Http\Controllers\CaisseController;
+use App\Http\Controllers\DelivranceController;
 use App\Http\Controllers\EntrepriseController;
 use App\Http\Controllers\FactureController;
 use App\Http\Controllers\HebergementController;
+use App\Http\Controllers\LaboController;
+use App\Http\Controllers\ModeleExamenController;
 use App\Http\Controllers\PaymentController;
+use App\Http\Controllers\ProduitController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\TarifController;
 use Illuminate\Support\Facades\Route;
@@ -154,21 +158,35 @@ Route::middleware(['auth', 'check.license'])->group(function () {
         ->middleware('role:SuperAdmin|Admin|Médecin|Infirmier');
     Route::get('ordonnances/{ordonnance}/pdf', [\App\Http\Controllers\OrdonnanceController::class, 'generatePdf'])
         ->name('ordonnances.pdf')
-        ->middleware('role:SuperAdmin|Admin|Médecin|Infirmier');
+        ->middleware('role:SuperAdmin|Admin|Médecin|Infirmier|Pharmacien');
 
     // ─── Laboratoire ───────────────────────────────────────────────────────────
-    Route::resource('labo', \App\Http\Controllers\LaboController::class)->except('show')
+    Route::resource('labo', LaboController::class)->except('show')
         ->middleware('role:SuperAdmin|Admin|Médecin|Infirmier');
 
+    Route::get('labo/{labo}/pdf', [LaboController::class, 'pdf'])->name('labo.pdf')
+        ->middleware('role:SuperAdmin|Admin|Médecin|Infirmier');
+    Route::resource('modeles-examen', ModeleExamenController::class)->only(['index', 'store', 'update', 'destroy'])
+        ->parameters(['modeles-examen' => 'modele'])
+        ->middleware('role:SuperAdmin|Admin|Médecin');
+
     // ─── Pharmacie & Stocks ────────────────────────────────────────────────────
-    Route::resource('produits', \App\Http\Controllers\ProduitController::class)->except('show')
-        ->middleware('role:SuperAdmin|Admin');
+    Route::middleware('role:SuperAdmin|Admin|Pharmacien')->group(function () {
+        Route::get('pharmacie', [DelivranceController::class, 'index'])->name('delivrances.index');
+        Route::get('pharmacie/ordonnances/{ordonnance}', [DelivranceController::class, 'create'])->name('delivrances.create');
+        Route::post('pharmacie/ordonnances/{ordonnance}', [DelivranceController::class, 'store'])->name('delivrances.store');
+        Route::patch('delivrances/{delivrance}/annuler', [DelivranceController::class, 'annuler'])->name('delivrances.annuler');
+        Route::get('produits/{produit}/stock', [ProduitController::class, 'stock'])->name('produits.stock');
+        Route::post('produits/{produit}/inventaire', [ProduitController::class, 'inventaire'])->name('produits.inventaire');
+    });
+    Route::resource('produits', ProduitController::class)->except('show')
+        ->middleware('role:SuperAdmin|Admin|Pharmacien');
     Route::resource('commandes', \App\Http\Controllers\CommandeController::class)->except('show')
-        ->middleware('role:SuperAdmin|Admin');
+        ->middleware('role:SuperAdmin|Admin|Pharmacien');
     Route::resource('receptions', \App\Http\Controllers\ReceptionController::class)->except('show')
-        ->middleware('role:SuperAdmin|Admin');
+        ->middleware('role:SuperAdmin|Admin|Pharmacien');
     Route::resource('fournisseurs', \App\Http\Controllers\FournisseurController::class)->except('show')
-        ->middleware('role:SuperAdmin|Admin');
+        ->middleware('role:SuperAdmin|Admin|Pharmacien');
 
     // ─── Hébergement ───────────────────────────────────────────────────────────
     Route::resource('chambres', \App\Http\Controllers\ChambreController::class)->except('show')

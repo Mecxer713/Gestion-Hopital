@@ -36,4 +36,20 @@ class Ordonnance extends Model
     {
         return $this->belongsTo(Patient::class);
     }
+
+    public function lignes()
+    {
+        return $this->hasMany(OrdonnanceLigne::class)->orderBy('id');
+    }
+
+    public function delivrances()
+    {
+        return $this->hasMany(Delivrance::class)->latest('id');
+    }
+
+    /** Dès qu'un médicament est sorti du stock, l'ordonnance ne change plus. */
+    public function estVerrouillee(): bool
+    {
+        return $this->delivrances()->whereNull('annulee_le')->exists();
+    }
 }

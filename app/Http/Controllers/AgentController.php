@@ -25,6 +25,7 @@ class AgentController extends Controller
         'Infirmier' => 'Infirmier',
         'Réceptionniste' => 'Réceptionniste',
         'Comptable' => 'Comptable',
+        'Pharmacien' => 'Pharmacien',
     ];
 
     public function index()

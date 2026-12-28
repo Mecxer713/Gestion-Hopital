@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Models\Traits\BelongsToProprietaite;
+use App\Services\StockService;
 
 class Produit extends Model
 {
@@ -22,5 +23,23 @@ class Produit extends Model
 
     protected $guarded = [];
 
-    //
+    protected static function booted(): void
+    {
+        // La quantité saisie à la création devient le premier lot.
+        static::created(function (Produit $produit) {
+            if ((int) $produit->quantite > 0) {
+                app(StockService::class)->entrer($produit, (int) $produit->quantite, 'Stock initial', $produit->date_expiration, 'Stock initial');
+            }
+        });
+    }
+
+    public function lots()
+    {
+        return $this->hasMany(LotProduit::class);
+    }
+
+    public function mouvements()
+    {
+        return $this->hasMany(MouvementStock::class);
+    }
 }

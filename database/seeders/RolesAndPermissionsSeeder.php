@@ -204,6 +204,9 @@ class RolesAndPermissionsSeeder extends Seeder
             'generate_statistics',
         ]);
 
+        // --- Rôle: Pharmacien --- (l'accès aux modules passe par le rôle)
+        Role::firstOrCreate(['name' => 'Pharmacien', 'guard_name' => 'web'])->syncPermissions(['view_prescriptions']);
+
         // --- Rôle: Super Admin (Platform) ---
         $superAdmin = Role::firstOrCreate(['name' => 'SuperAdmin', 'guard_name' => 'web']);
         // SuperAdmin a toutes les permissions

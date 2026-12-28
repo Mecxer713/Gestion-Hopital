@@ -28,7 +28,7 @@ abstract class HospitalTestCase extends TestCase
     {
         parent::setUp();
 
-        foreach (['SuperAdmin', 'Admin', 'Médecin', 'Infirmier', 'Réceptionniste', 'Comptable'] as $role) {
+        foreach (['SuperAdmin', 'Admin', 'Médecin', 'Infirmier', 'Réceptionniste', 'Comptable', 'Pharmacien'] as $role) {
             Role::findOrCreate($role, 'web');
         }
 
