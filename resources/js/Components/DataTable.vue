@@ -160,7 +160,7 @@ const toggleSort = (key) => {
 
                                 <!-- Default Delete button -->
                                 <button
-                                    v-if="deleteRoute && peutRoute(deleteRoute)"
+                                    v-if="deleteRoute && !item.valide_le && peutRoute(deleteRoute)"
                                     @click="$emit('delete', item.id)"
                                     title="Supprimer"
                                     class="inline-flex items-center justify-center p-2 rounded-lg text-danger-600 bg-danger-50 hover:bg-danger-100 hover:text-danger-700 transition-colors"

@@ -6,7 +6,7 @@ import DataTable from '@/Components/DataTable.vue';
 import Bouton from '@/Components/Bouton.vue';
 import Champ from '@/Components/Champ.vue';
 import Modal from '@/Components/Modal.vue';
-import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import { CreditCard, LogOut } from 'lucide-vue-next';
 

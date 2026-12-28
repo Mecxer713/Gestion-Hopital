@@ -34,6 +34,20 @@ Seuls `ExempleModule.php` et `README.md` sont obligatoires.
 - Aucune dépendance en boucle, et deux modèles ne portent jamais le même nom.
 - Un modèle qui contient des données d'un hôpital utilise `BelongsToProprietaite`.
 
+## Droits
+
+Le module déclare ses droits dans `droits()` : libellé, actions et rôles de départ. `clinique` les cache au SuperAdmin, `sauf_admin` retire une action à l'Admin.
+
+```php
+'EXEMPLE' => ['libelle' => 'Exemple', 'actions' => ['READ' => 'Consulter', 'VALIDATE' => 'Valider'], 'roles' => ['Médecin' => 'READ VALIDATE']],
+```
+
+- Routes : `Acces::ressource('exemples', …, 'EXEMPLE', [...])` ou `->middleware('can:EXEMPLE:VALIDATE')`. Un test refuse une page sans droit.
+- Pages : `peut('EXEMPLE:VALIDATE')`, `peutRoute('exemples.store')` ou `v-peut`. `Bouton` se cache seul si son lien est interdit.
+- Prévenir les bonnes personnes : `app(Droits::class)->personnes('EXEMPLE:VALIDATE', $hopital)`.
+
+Un acte à facturer s'annonce avec `Acte::realise(...)` et s'annule avec `Acte::annule(...)`. La facturation l'inscrit au compte du patient si elle est active.
+
 ## Travailler avec un autre module sans en dépendre
 
 Un module ouvre un point d'extension, les autres y ajoutent leur part dans `demarrer()` :
@@ -55,7 +69,15 @@ Extensions::ajouter('patient.dossier', 'exemple', fn (Patient $p, $user, ?int $l
 | `acces.tracer` | Noter un accès hors d'une page du dossier |
 | `sauvegarde.dossiers` | Copier un dossier de fichiers hors du serveur |
 | `licence.patients`, `licence.consultations` | Compter l'usage pour la licence |
-| `ordonnance.verrou`, `facture.verrou` | Empêcher la modification d'une pièce |
+| `ordonnance.verrou`, `facture.verrou`, `releve.verrou` | Empêcher la modification d'une pièce |
+| `facturation.declencheurs` | Proposer les actes qu'un tarif peut facturer seul |
+| `acte.realise`, `acte.annule`, `compte.provisoire` | Tenir le compte du patient |
+| `patient.arrive`, `visite.ouverte` | Relier l'accueil, la file d'attente et l'agenda |
+| `patient.rattache`, `service.patients` | Dire quels patients suit un service |
+| `patient.champs`, `patient.documents`, `patient.resume`, `patient.consentement` | Compléter le dossier du patient |
+| `personne.occupee`, `salle.occupee` | Refuser un créneau déjà pris : garde, congé, bloc, rendez-vous |
+| `couverture.refusee` | Écarter un payeur dont les droits sont refusés |
+| `etiquettes`, `documents` | Proposer une étiquette ou un document aux imprimantes |
 
 ## Arrêter un module
 

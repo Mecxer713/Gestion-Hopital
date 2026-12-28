@@ -59,7 +59,7 @@ class FormulairesModule extends Module
         Extensions::ajouter('patient.champs', 'formulaires', fn () => Formulaire::where('cle', Formulaire::DOSSIER)->where('proprietaite_id', Tenant::id())->first()?->champs ?? []);
         Extensions::ajouter('patient.rattachements', 'fiches_patient', fn () => [FichePatient::class, 'patient_id']);
         Extensions::ajouter('patient.dossier', 'fiches_patient', fn (Patient $p, $user, ?int $limite = 50) => ! $user->can('FICHES_PATIENT:READ') ? null : [
-            'titre' => 'Fiches', 'ordre' => 15, 'action' => ['texte' => 'Remplir une fiche', 'url' => route('fiches-patient.choisir', $p), 'entete' => true],
+            'titre' => 'Fiches remplies', 'ordre' => 15, 'action' => ['texte' => 'Remplir une fiche', 'url' => route('fiches-patient.choisir', $p), 'entete' => true],
             'colonnes' => [['key' => 'date', 'label' => 'Date', 'type' => 'dateHeure'], ['key' => 'lien', 'label' => 'Fiche', 'type' => 'lien'], ['key' => 'par', 'label' => 'Remplie par'], ['key' => 'etat', 'label' => 'État']],
             'lignes' => FichePatient::with('user:id,name')->visiblesPar($user)->where('patient_id', $p->id)->latest('id')->limit($limite)->get()->map(fn (FichePatient $f) => [
                 'id' => $f->id, 'date' => $f->created_at->format('Y-m-d H:i'), 'par' => $f->user?->name, 'etat' => $f->estValide() ? 'Validée' : 'Brouillon',
