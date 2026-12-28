@@ -6,6 +6,7 @@ import { AlertTriangle } from 'lucide-vue-next';
 import Bouton from '@/Components/Bouton.vue';
 import Carte from '@/Components/Carte.vue';
 import Champ from '@/Components/Champ.vue';
+import Imprimer from '@/Components/Imprimer.vue';
 import PageModule from '@/Components/PageModule.vue';
 import TableauSimple from '@/Components/TableauSimple.vue';
 import Cellule from '@modules/Patients/Components/Cellule.vue';
@@ -38,6 +39,8 @@ const identite = computed(() => [
     <PageModule :titre="patient.nom_pat" :sous-titre="`Dossier ${patient.num_dossier}`" :retour="route('patients.index')">
         <template #actions>
             <Bouton variante="neutre" :href="route('patients.edit', patient.id)">Modifier</Bouton>
+            <Imprimer type="patient" :id="patient.id" />
+            <Imprimer type="bracelet" :id="patient.id" texte="Bracelet" />
             <Bouton v-for="a in actions" :key="a.url" :variante="a.principale ? 'primaire' : 'neutre'" :href="a.url">{{ a.texte }}</Bouton>
         </template>
 

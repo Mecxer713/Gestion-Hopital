@@ -8,6 +8,6 @@ Délivrance des ordonnances : sortie du stock et facture prête pour la caisse.
 - **Modèles** : `Delivrance`.
 - **Services** : `DelivranceService`.
 - **Points d'extension ouverts** : aucun.
-- **Points d'extension utilisés** : `ordonnance.verrou`, `facture.verrou`.
+- **Points d'extension utilisés** : `ordonnance.verrou`, `facture.verrou`, `etiquettes`.
 
 Tests du module : `php artisan test modules/Pharmacie/Tests`

@@ -9,6 +9,6 @@ Tarifs, factures, paiements, caisse, conventions et déclaration fiscale.
 - **Services** : `CaisseService`, `ChangeService`, `CompteService`, `ConventionService`, `DeclarationFiscaleService`, `FacturationService`, `PaiementGoPayService`, `PayeurService`.
 - **Commandes** : `factures:declarer`.
 - **Points d'extension ouverts** : `facture.verrou`, `couverture.refusee`, `releve.verrou`, `facturation.declencheurs`, `compte.provisoire`.
-- **Points d'extension utilisés** : `acte.realise`, `acte.annule`, `patient.rattachements`, `patient.dossier`, `portail`, `rapport.recettes`, `patient.resume`, `patient.documents`, `tableau`.
+- **Points d'extension utilisés** : `acte.realise`, `acte.annule`, `patient.rattachements`, `patient.dossier`, `portail`, `rapport.recettes`, `patient.resume`, `patient.documents`, `tableau`, `documents`.
 
 Tests du module : `php artisan test modules/Facturation/Tests`

@@ -11,8 +11,10 @@ namespace Modules\Laboratoire;
 
 use App\Modules\Extensions;
 use App\Modules\Module;
+use App\Support\Etiquette;
 use Modules\Laboratoire\Fhir\ExamenFhir;
 use Modules\Laboratoire\Fhir\ResultatFhir;
+use Modules\Laboratoire\Http\LaboController;
 use Modules\Laboratoire\Models\ExamenLabo;
 use Modules\Laboratoire\Models\ModeleExamen;
 use Modules\Laboratoire\Portail\ExamenPortail;
@@ -79,5 +81,22 @@ class LaboratoireModule extends Module
             ]),
         ]);
         Extensions::ajouter('rapport.activite', 'laboratoire', fn ($debut, $fin) => ['Examens de laboratoire' => ExamenLabo::whereBetween('created_at', [$debut, $fin])->count()]);
+        Extensions::ajouter('etiquettes', 'echantillon', fn () => [
+            'titre' => 'Échantillon de laboratoire', 'module' => 'Laboratoire', 'droit' => 'LABO:READ', 'largeur' => 50, 'hauteur' => 25,
+            'champs' => ['num_examen' => 'N° d\'examen', 'type' => 'Examen', 'nature' => 'Prélèvement', 'preleve_le' => 'Prélevé le', 'urgent' => 'Urgent', 'nom' => 'Patient', 'num_dossier' => 'N° de dossier', 'naissance' => 'Date de naissance', 'sexe' => 'Sexe'],
+            'exemple' => ['num_examen' => 'LAB-2026-00031', 'type' => 'Hématologie', 'nature' => 'Sang', 'preleve_le' => '28/12/2026 08:15', 'urgent' => 'URGENT', 'nom' => 'KABONGO Marie', 'num_dossier' => 'P-2026-00012', 'naissance' => '14/03/1990', 'sexe' => 'F'],
+            'elements' => [Etiquette::texte('{nom}', 1.5, 1.5, 34, 4, 8, true), Etiquette::texte('{urgent}', 35.5, 1.5, 13, 4, 8, true, 'droite'), Etiquette::texte('{num_dossier}  {sexe}  {naissance}', 1.5, 5.5, 47, 3.5, 6.5),
+                Etiquette::code('code128', '{num_examen}', 1.5, 9.5, 47, 8), Etiquette::texte('{num_examen}  {type}', 1.5, 18, 47, 3.2, 6.5), Etiquette::texte('{nature}  {preleve_le}', 1.5, 21.3, 47, 3.2, 6.5)],
+            'donnees' => function (int $id) {
+                $e = ExamenLabo::with('patient')->findOrFail($id);
+
+                return [[
+                'num_examen' => $e->num_examen, 'type' => $e->type_examen, 'nature' => $e->nature_prelevement, 'preleve_le' => $e->preleve_le?->format('d/m/Y H:i'), 'urgent' => $e->urgent ? 'URGENT' : '',
+                'nom' => $e->patient?->nom_pat, 'num_dossier' => $e->patient?->num_dossier, 'naissance' => $e->patient?->date_naissance_estimee ? '' : $e->patient?->date_naissance?->format('d/m/Y'), 'sexe' => $e->patient?->sexe,
+            ]];
+            },
+        ]);
+        Extensions::ajouter('documents', 'labo', fn () => ['titre' => 'Compte rendu de laboratoire', 'module' => 'Laboratoire', 'droit' => 'LABO:PRINT', 'url' => fn (int $id) => route('labo.pdf', $id),
+            'pdf' => fn (int $id) => app(LaboController::class)->pdf(ExamenLabo::findOrFail($id)), 'patient' => fn (int $id) => ExamenLabo::findOrFail($id)->patient]);
     }
 }

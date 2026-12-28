@@ -11,6 +11,7 @@ namespace Modules\Stock;
 
 use App\Modules\Extensions;
 use App\Modules\Module;
+use App\Support\Etiquette;
 use Modules\Stock\Models\Produit;
 
 class StockModule extends Module
@@ -74,5 +75,17 @@ class StockModule extends Module
                 'perimes' => $produits->filter(fn ($p) => $p->date_expiration && $p->date_expiration < now()->toDateString())->count(),
             ]];
         });
+        Extensions::ajouter('etiquettes', 'produit', fn () => [
+            'titre' => 'Produit en rayon', 'module' => 'Stock', 'droit' => 'PRODUITS:READ', 'largeur' => 50, 'hauteur' => 30,
+            'champs' => ['designation' => 'Désignation', 'code' => 'Code du produit', 'lot' => 'Prochain lot', 'peremption' => 'Prochaine péremption', 'unite' => 'Unité', 'localisation' => 'Rayon', 'prix' => 'Prix'],
+            'exemple' => ['designation' => 'Paracétamol 500 mg', 'code' => 'PRD-001', 'lot' => 'B778', 'peremption' => '09/2027', 'unite' => 'Pièce', 'localisation' => 'Rayon A2', 'prix' => '0.50'],
+            'elements' => [Etiquette::texte('{designation}', 2, 2, 46, 8, 9, true), Etiquette::code('code128', '{code}', 2, 11, 46, 8), Etiquette::texte('{code}  {localisation}', 2, 20, 46, 3.5, 7), Etiquette::texte('Lot {lot}, périme {peremption}', 2, 24.5, 46, 3.5, 7)],
+            'donnees' => function (int $id) {
+                $p = Produit::findOrFail($id);
+                $lot = $p->lots()->disponibles()->first();
+
+                return [['designation' => $p->designation_prod, 'code' => $p->id_prod, 'lot' => $lot?->numero_lot, 'peremption' => $lot?->date_peremption?->format('m/Y'), 'unite' => $p->unite_mesure, 'localisation' => $p->localisation, 'prix' => $p->prix_unitaire]];
+            },
+        ]);
     }
 }

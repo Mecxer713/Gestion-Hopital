@@ -8,6 +8,6 @@ Produits, lots et péremptions, fournisseurs, commandes et réceptions.
 - **Modèles** : `Commande`, `Fournisseur`, `LotProduit`, `MouvementStock`, `Produit`, `Reception`.
 - **Services** : `StockService`.
 - **Points d'extension ouverts** : aucun.
-- **Points d'extension utilisés** : `tableau`.
+- **Points d'extension utilisés** : `tableau`, `etiquettes`.
 
 Tests du module : `php artisan test modules/Stock/Tests`

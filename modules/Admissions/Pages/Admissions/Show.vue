@@ -5,6 +5,7 @@ import Bouton from '@/Components/Bouton.vue';
 import Carte from '@/Components/Carte.vue';
 import Champ from '@/Components/Champ.vue';
 import InputError from '@/Components/InputError.vue';
+import Imprimer from '@/Components/Imprimer.vue';
 import PageModule from '@/Components/PageModule.vue';
 import FormulaireVisite from '@modules/Admissions/Components/FormulaireVisite.vue';
 import { peutRoute } from '@/droits';
@@ -21,6 +22,7 @@ const annuler = () => confirm('Annuler cette visite ? À utiliser pour une erreu
 <template>
     <PageModule :titre="`Visite ${visite.numero}`" :sous-titre="`${visite.patient.nom_pat}, dossier ${visite.patient.num_dossier}`" :retour="route('admissions.index')" largeur="max-w-4xl">
         <template #actions>
+            <Imprimer type="visite" :id="visite.id" texte="Étiquette" />
             <Bouton variante="neutre" :href="route('patients.show', visite.patient.id)">Dossier du patient</Bouton>
             <Bouton v-if="route().has('hebergements.create') && ouverte()" variante="neutre" :href="route('hebergements.create')">Hospitaliser</Bouton>
             <Bouton v-if="ouverte() && peutRoute('admissions.annuler')" variante="neutre" @click="annuler">Annuler la visite</Bouton>

@@ -8,6 +8,6 @@ Fiches patient standard, que chaque hôpital adapte ou complète avec les sienne
 - **Modèles** : `FichePatient`, `Formulaire`.
 - **Services** : `ModelesStandard`.
 - **Points d'extension ouverts** : aucun.
-- **Points d'extension utilisés** : `patient.champs`, `patient.rattachements`, `patient.dossier`.
+- **Points d'extension utilisés** : `patient.champs`, `patient.rattachements`, `patient.dossier`, `documents`.
 
 Tests du module : `php artisan test modules/Formulaires/Tests`
