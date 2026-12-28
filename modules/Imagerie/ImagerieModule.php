@@ -16,6 +16,7 @@ use Illuminate\Support\Carbon;
 use Modules\Imagerie\Fhir\ImagerieFhir;
 use Modules\Imagerie\Http\ImagerieController;
 use Modules\Imagerie\Models\DemandeImagerie;
+use Modules\Imagerie\Services\StatistiquesImagerie;
 use Modules\Patients\Models\Patient;
 use Modules\Patients\PatientsModule;
 
@@ -51,6 +52,7 @@ class ImagerieModule extends Module
 
     protected function demarrer(): void
     {
+        Extensions::ajouter('statistiques', 'imagerie', fn () => new StatistiquesImagerie);
         Extensions::ajouter('facturation.declencheurs', 'imagerie', fn () => ['imagerie' => 'Tout examen d\'imagerie', ...collect(DemandeImagerie::MODALITES)->mapWithKeys(fn ($m) => ["imagerie:{$m}" => "Imagerie : {$m}"])]);
         Extensions::ajouter('salle.occupee', 'imagerie', function (string $salle, \Carbon\CarbonInterface $debut, \Carbon\CarbonInterface $fin, ?array $sauf) {
             $autre = DemandeImagerie::whereRaw('lower(salle) = ?', [$salle])->whereNull('valide_le')->where('planifie_le', '<', $fin)->where('planifie_le', '>', $debut->copy()->subDay())

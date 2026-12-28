@@ -25,7 +25,7 @@ class CloisonnementTest extends HospitalTestCase
 
         $this->assertSame(0, Patient::count());
         $this->get('/search?q=Secret')->assertInertia(fn (Assert $p) => $p->has('results', 0));
-        $this->get('/dashboard')->assertInertia(fn (Assert $p) => $p->where('stats.patients', 0)->has('recent_patients', 0));
+        $this->get('/dashboard')->assertInertia(fn (Assert $p) => $p->missing('stats.patients')->missing('stats.revenus')->missing('stats.consultations')->has('recent_patients', 0));
     }
 
     public function test_inscription_publique_desactivee_par_defaut(): void

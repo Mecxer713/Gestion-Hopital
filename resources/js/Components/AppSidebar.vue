@@ -54,6 +54,15 @@ const menuCategories = computed(() => {
 
     return categories;
 });
+
+const motif = (item) => item.route.replace('.index', '.*');
+
+// Une seule entrée allumée : « Rapports médicaux » (rapports.medicaux.*) passe avant « Rapports » (rapports.*).
+const estActif = (item) =>
+    route().current(motif(item)) &&
+    !menuCategories.value.some((c) =>
+        c.items.some((autre) => motif(autre).length > motif(item).length && route().current(motif(autre)))
+    );
 </script>
 
 <template>
@@ -133,7 +142,7 @@ const menuCategories = computed(() => {
               @click="(e) => handleMenuClick(e, item)"
               :class="[
                 'relative flex items-center gap-3 px-2.5 py-2 rounded-xl text-sm font-medium transition-all duration-200',
-                route().current(item.route.replace('.index', '.*').replace('dashboard', 'dashboard'))
+                estActif(item)
                   ? 'bg-primary-50 text-primary-700 shadow-sm'
                   : 'text-secondary-600 hover:bg-secondary-50 hover:text-secondary-900',
                 !isExpanded && !isHovered ? 'lg:justify-center' : 'lg:justify-start'
@@ -141,7 +150,7 @@ const menuCategories = computed(() => {
             >
               <!-- Active indicator bar -->
               <span
-                v-if="route().current(item.route.replace('.index', '.*').replace('dashboard', 'dashboard'))"
+                v-if="estActif(item)"
                 class="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 rounded-r-full bg-primary-500"
               ></span>
               
@@ -149,7 +158,7 @@ const menuCategories = computed(() => {
                 :is="item.icon" 
                 :class="[
                     'w-[18px] h-[18px] flex-shrink-0 transition-colors duration-200',
-                    route().current(item.route.replace('.index', '.*').replace('dashboard', 'dashboard')) ? 'text-primary-600' : 'text-secondary-400 group-hover/item:text-secondary-600'
+                    estActif(item) ? 'text-primary-600' : 'text-secondary-400 group-hover/item:text-secondary-600'
                 ]"
               />
               <Transition

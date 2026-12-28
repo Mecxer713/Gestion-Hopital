@@ -14,6 +14,7 @@ use App\Modules\Module;
 use Modules\Maternite\Models\Grossesse;
 use Modules\Maternite\Models\NouveauNe;
 use Modules\Maternite\Services\MaterniteService;
+use Modules\Maternite\Services\StatistiquesMaternite;
 use Modules\Patients\Models\Patient;
 use Modules\Patients\PatientsModule;
 
@@ -49,6 +50,7 @@ class MaterniteModule extends Module
 
     protected function demarrer(): void
     {
+        Extensions::ajouter('statistiques', 'maternite', fn () => new StatistiquesMaternite);
         Extensions::ajouter('patient.rattachements', 'grossesses', fn () => [Grossesse::class, 'patient_id']);
         Extensions::ajouter('patient.rattachements', 'nouveau_nes', fn () => [NouveauNe::class, 'patient_id']);
         Extensions::ajouter('patient.fusion.refus', 'maternite', fn (Patient $a, Patient $b) => Grossesse::whereIn('patient_id', [$a->id, $b->id])->where('statut', Grossesse::EN_COURS)->count() > 1

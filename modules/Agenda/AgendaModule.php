@@ -14,6 +14,7 @@ use App\Modules\Module;
 use Illuminate\Console\Scheduling\Schedule;
 use Modules\Agenda\Models\Garde;
 use Modules\Agenda\Models\RendezVous;
+use Modules\Agenda\Services\StatistiquesRendezVous;
 use Modules\Patients\Models\Patient;
 use Modules\Patients\PatientsModule;
 
@@ -55,6 +56,7 @@ class AgendaModule extends Module
 
     protected function demarrer(): void
     {
+        Extensions::ajouter('statistiques', 'rendez-vous', fn () => new StatistiquesRendezVous);
         // En journée seulement : personne ne veut un SMS à 3 heures du matin.
         $this->callAfterResolving(Schedule::class, fn ($schedule) => $schedule->command('rendezvous:rappels')
             ->everyFifteenMinutes()->between('7:00', '20:00')->withoutOverlapping());
