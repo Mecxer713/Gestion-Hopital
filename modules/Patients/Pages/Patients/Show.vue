@@ -1,20 +1,24 @@
 <!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
+import { useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import { AlertTriangle } from 'lucide-vue-next';
 import Bouton from '@/Components/Bouton.vue';
 import Carte from '@/Components/Carte.vue';
+import Champ from '@/Components/Champ.vue';
 import PageModule from '@/Components/PageModule.vue';
 import TableauSimple from '@/Components/TableauSimple.vue';
 import Cellule from '@modules/Patients/Components/Cellule.vue';
+import { peut } from '@/droits';
 import { date } from '@/format';
 
-const props = defineProps({ patient: Object, soignant: Boolean, dossier: Array, avis: Array });
+const props = defineProps({ complement: Array, patient: Object, soignant: Boolean, dossier: Array, avis: Array });
 
 // Une rubrique par module actif : { cle, titre, colonnes, lignes, action }.
 const actif = ref(props.dossier[0]?.cle);
 const section = computed(() => props.dossier.find((s) => s.cle === actif.value));
 const actions = computed(() => props.dossier.filter((s) => s.action?.entete).map((s) => s.action));
+const medical = useForm({ groupe_sanguin: props.patient.groupe_sanguin ?? null, allergies: props.patient.allergies || '', antecedents: props.patient.antecedents || '' });
 const identite = computed(() => [
     ['Âge', props.patient.age_texte + (props.patient.date_naissance_estimee ? ' (estimé)' : '')],
     ['Date de naissance', props.patient.date_naissance_estimee ? 'Inconnue' : date(props.patient.date_naissance)],
@@ -26,6 +30,7 @@ const identite = computed(() => [
     ['Adresse', props.patient.adresse_pat],
     ['À prévenir', [props.patient.contact_urgence_nom, props.patient.contact_urgence_tel].filter(Boolean).join(' · ')],
     ['Prise en charge', props.patient.entreprise || props.patient.type_pat],
+    ...props.complement.filter((c) => c.type !== 'section').map((c) => [c.libelle, c.texte]),
 ].filter(([, valeur]) => valeur));
 </script>
 
@@ -57,6 +62,15 @@ const identite = computed(() => [
                 <p class="text-xs font-medium text-secondary-500">Antécédents</p>
                 <p class="whitespace-pre-line text-sm text-secondary-900">{{ patient.antecedents }}</p>
             </div>
+        </Carte>
+
+        <Carte v-if="peut('ANTECEDENTS:UPDATE') && !peut('PATIENTS:UPDATE')" titre="Mettre à jour les informations médicales">
+            <form class="grid items-start gap-5 sm:grid-cols-2" @submit.prevent="medical.put(route('patients.antecedents', patient.id), { preserveScroll: true })">
+                <Champ id="groupe_sanguin" v-model="medical.groupe_sanguin" type="select" label="Groupe sanguin" :options="[{ value: null, label: 'Inconnu' }, 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']" :error="medical.errors.groupe_sanguin" />
+                <Champ id="allergies" v-model="medical.allergies" type="textarea" class="sm:col-span-2" label="Allergies" aide="Une par ligne. Comparées au nom des médicaments lors de la prescription." :error="medical.errors.allergies" />
+                <Champ id="antecedents" v-model="medical.antecedents" type="textarea" class="sm:col-span-2" label="Antécédents" :error="medical.errors.antecedents" />
+                <div class="flex justify-end sm:col-span-2"><Bouton type="submit" :disabled="medical.processing">Enregistrer</Bouton></div>
+            </form>
         </Carte>
 
         <Carte v-if="section">

@@ -13,6 +13,7 @@ use App\Droits\Droits;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Extensions;
+use App\Support\ChampsLibres;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -56,6 +57,7 @@ class PatientController extends Controller
         return Inertia::render('Patients/Show', [
             'patient' => $this->detail($patient, $soignant),
             'soignant' => $soignant,
+            'complement' => ChampsLibres::afficher(StorePatientRequest::champs(), $patient->complement),
             'dossier' => collect(Extensions::appeler('patient.dossier', $patient, $user))->sortBy('ordre')->map(fn (array $s, string $cle) => ['cle' => $cle, ...$s, ...$this->ouvrables($s, $user)])->values(),
             'avis' => array_values(Extensions::appeler('patient.avis', $patient, $user)),
         ]);
@@ -83,7 +85,11 @@ class PatientController extends Controller
 
     public function update(UpdatePatientRequest $request, Patient $patient)
     {
-        $patient->update($request->validated());
+        $data = $request->validated();
+        if (isset($data['complement'])) {
+            $data['complement'] += $patient->complement ?? []; // un champ retiré du modèle garde sa réponse
+        }
+        $patient->update($data);
 
         return redirect()->route('patients.show', $patient)->with('success', 'Patient mis à jour avec succès.');
     }
@@ -188,6 +194,7 @@ class PatientController extends Controller
     {
         return [
             'groupes_sanguins' => Patient::GROUPES_SANGUINS,
+            'champs' => StorePatientRequest::champs(),
             'entreprises' => Entreprise::where('actif', true)->orderBy('nom_entrep')->get(['id', 'nom_entrep']),
         ];
     }
