@@ -63,6 +63,7 @@ class HospitalisationModule extends Module
 
         Patient::resolveRelationUsing('hebergements', fn (Patient $p) => $p->hasMany(Hebergement::class));
         Extensions::ajouter('compte.provisoire', 'hospitalisation', fn (Patient $p) => $p->hebergements()->enCours()->get()->flatMap(fn (Hebergement $h) => app(HebergementService::class)->provisoire($h))->all());
+        Extensions::ajouter('service.patients', 'hospitalisation', fn (int $service) => Hebergement::enCours()->whereHas('chambre', fn ($q) => $q->where('service_id', $service))->pluck('patient_id')->all());
         // Le patient hospitalisé dépend du service de sa chambre.
         Extensions::ajouter('patient.rattache', 'hospitalisation', fn ($user, Patient $p, array $services) => $p->hebergements()->enCours()
             ->whereHas('chambre', fn ($q) => $q->whereIn('service_id', $services))->exists());

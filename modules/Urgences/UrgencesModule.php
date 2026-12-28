@@ -9,12 +9,15 @@
 
 namespace Modules\Urgences;
 
+use App\Models\Service;
+use App\Models\User;
 use App\Modules\Extensions;
 use App\Modules\Module;
 use Modules\Patients\Models\Patient;
 use Modules\Patients\PatientsModule;
 use Modules\Urgences\Fhir\PassageFhir;
 use Modules\Urgences\Models\Passage;
+use Modules\Urgences\Services\FileAttenteService;
 
 class UrgencesModule extends Module
 {
@@ -49,6 +52,16 @@ class UrgencesModule extends Module
     protected function demarrer(): void
     {
         Extensions::ajouter('fhir', 'Encounter:passage', fn () => new PassageFhir);
+        // Une admission place le patient dans la bonne file, sans le saisir deux fois.
+        Extensions::ajouter('visite.ouverte', 'urgences', function (Patient $p, string $type, string $motif) {
+            $file = ['Urgence' => 'Urgences', 'Consultation' => 'Consultation'][$type] ?? null;
+            if ($file && ! Passage::where('patient_id', $p->id)->where('statut', '!=', Passage::TERMINE)->exists()) {
+                app(FileAttenteService::class)->accueillir(['file' => $file, 'patient_id' => $p->id, 'motif' => $motif], $p->proprietaite_id);
+            }
+        });
+        // L'équipe des urgences suit les patients de sa file.
+        Extensions::ajouter('patient.rattache', 'urgences', fn (User $user, Patient $p, array $services) => Passage::where('patient_id', $p->id)->where('statut', '!=', Passage::TERMINE)
+            ->when(! Service::whereIn('id', $services)->where('type', 'Urgences')->exists(), fn ($q) => $q->where('soignant_id', $user->id))->exists());
         Extensions::ajouter('patient.rattachements', 'passages', fn () => [Passage::class, 'patient_id']);
         Extensions::ajouter('patient.dossier', 'passages', fn (Patient $p, $user, ?int $limite = 50) => ! $user->can('URGENCES:READ') ? null : [
             'titre' => 'Passages aux urgences et en consultation', 'ordre' => 15,

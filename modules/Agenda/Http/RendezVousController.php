@@ -11,6 +11,7 @@ namespace Modules\Agenda\Http;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\Extensions;
 use App\Support\Disponibilite;
 use App\Support\Tenant;
 use Carbon\Carbon;
@@ -314,6 +315,10 @@ class RendezVousController extends Controller
     public function markArrived(RendezVous $rendezvou)
     {
         $rendezvou->update(['statut' => 'En cours']);
+        if ($rendezvou->patient) {
+            Extensions::appeler('patient.arrive', $rendezvou->patient, ['type' => 'Consultation', 'motif' => mb_substr((string) $rendezvou->motif, 0, 500) ?: 'Rendez-vous', 'medecin_id' => $rendezvou->medecin_id]);
+            Extensions::appeler('visite.ouverte', $rendezvou->patient, 'Consultation', (string) $rendezvou->motif ?: 'Rendez-vous');
+        }
         broadcast(new PatientArrived($rendezvou));
 
         if (request()->wantsJson()) {

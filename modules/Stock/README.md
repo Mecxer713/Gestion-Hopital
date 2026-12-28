@@ -4,6 +4,7 @@ Produits, lots et péremptions, fournisseurs, commandes et réceptions.
 
 - **Dépend de** : aucun autre module.
 - **Désactivable** : oui, avec `MODULES_DESACTIVES=Stock` dans `.env`. Ses données restent en base.
+- **Droits** : `PRODUITS`, `FOURNISSEURS`, `COMMANDES`, `RECEPTIONS`.
 - **Modèles** : `Commande`, `Fournisseur`, `LotProduit`, `MouvementStock`, `Produit`, `Reception`.
 - **Services** : `StockService`.
 - **Points d'extension ouverts** : aucun.
