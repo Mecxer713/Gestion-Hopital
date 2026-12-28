@@ -98,7 +98,7 @@ class ParcoursMedicalTest extends HospitalTestCase
     public function test_examen_de_laboratoire_avec_resultats(): void
     {
         $patient = Patient::factory()->create();
-        $donnees = ['num_examen' => 'EX-1', 'patient_id' => $patient->id, 'type_examen' => 'Biochimie', 'statut' => 'En attente'];
+        $donnees = ['patient_id' => $patient->id, 'type_examen' => 'Biochimie', 'statut' => 'En attente'];
         $this->post('/labo', $donnees)->assertSessionHasNoErrors();
         $examen = ExamenLabo::firstOrFail();
 

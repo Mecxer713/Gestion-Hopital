@@ -52,7 +52,8 @@
             "audit": "Audit Log",
             "cash": "Cash desk",
             "tariffs": "Price list",
-            "companies": "Companies"
+            "companies": "Companies",
+            "dispensing": "Dispensing"
         }
     },
     "header": {

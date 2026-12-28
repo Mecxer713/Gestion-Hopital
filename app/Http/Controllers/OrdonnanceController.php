@@ -9,102 +9,105 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use Inertia\Inertia;
+use App\Http\Requests\OrdonnanceRequest;
 use App\Models\Ordonnance;
+use App\Models\Patient;
+use App\Models\Produit;
+use App\Services\FacturationService;
+use App\Services\OrdonnanceService;
 use App\Support\Tenant;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
 
 class OrdonnanceController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-    public function index(Request $request)
+    public function __construct(private OrdonnanceService $service) {}
+
+    public function index(Request $request, FacturationService $facturation)
     {
-        $query = Ordonnance::latest();
-
-        if ($request->has('search') && $request->search != '') {
-            $search = $request->search;
-            $query->where(function ($q) use ($search) {
-                $q->whereLike('num_ordonnance', "%{$search}%")
-                  ->orWhereLike('nom_malade', "%{$search}%")
-                  ->orWhereLike('nom_medecin', "%{$search}%");
-            });
-        }
-
-        $ordonnances = $query->paginate(10)->withQueryString();
+        $terme = trim((string) $request->input('search'));
 
         return Inertia::render('Ordonnances/Index', [
-            'ordonnances' => $ordonnances,
-            'filters'  => $request->only(['search'])
+            'ordonnances' => Ordonnance::latest()
+                ->when($terme !== '', fn ($q) => $q->where(fn ($q) => $q
+                    ->whereLike('num_ordonnance', "%{$terme}%")
+                    ->orWhereLike('nom_malade', "%{$terme}%")
+                    ->orWhereLike('nom_medecin', "%{$terme}%")))
+                ->paginate(10)->withQueryString(),
+            'devise' => $facturation->deviseParDefaut(Tenant::current()),
+            'filters' => $request->only('search'),
         ]);
     }
 
-    public function create()
+    public function create(Request $request)
     {
-        return Inertia::render('Ordonnances/Create');
+        $patient = $request->filled('patient') ? Patient::find($request->integer('patient')) : null;
+        $user = $request->user();
+
+        return Inertia::render('Ordonnances/Create', [
+            'produits' => $this->produits(),
+            'patient' => $patient ? $this->choixPatient($patient) : null,
+            'medecin' => $user->hasRole('Médecin') ? $user->name : '',
+        ]);
     }
 
-    public function store(Request $request)
+    public function store(OrdonnanceRequest $request)
     {
-        $validated = $request->validate([
-            'num_ordonnance' => ['required', 'string', Tenant::unique('ordonnances', 'num_ordonnance')],
-            'nom_malade' => 'required|string',
-            'age' => 'required|integer',
-            'sexe' => 'required|string',
-            'poids' => 'required|numeric|min:0|max:500',
-            'datedes' => 'required|date',
-            'nom_medecin' => 'required|string',
-            'medicaments' => 'required|string|max:10000',
-            'prix_tot' => 'required|numeric|min:0',
-        ]);
+        $data = $request->validated();
+        $ordonnance = $this->service->creer($data, $data['lignes'], $request->boolean('allergie_confirmee'), Tenant::id());
 
-        Ordonnance::create($validated);
-
-        return redirect()->route('ordonnances.index')->with('success', 'Ordonnance créée avec succès.');
+        return redirect()->route('ordonnances.index')->with('success', "Ordonnance {$ordonnance->num_ordonnance} créée avec succès.");
     }
 
     public function edit(Ordonnance $ordonnance)
     {
+        if ($ordonnance->estVerrouillee()) {
+            return redirect()->route('ordonnances.index')
+                ->with('error', 'Des médicaments de cette ordonnance sont déjà délivrés. Faites une nouvelle ordonnance.');
+        }
+
         return Inertia::render('Ordonnances/Edit', [
-            'ordonnance' => $ordonnance
+            'ordonnance' => $ordonnance->load('lignes'),
+            'produits' => $this->produits(),
+            'patient' => $ordonnance->patient ? $this->choixPatient($ordonnance->patient) : null,
         ]);
     }
 
-    public function update(Request $request, Ordonnance $ordonnance)
+    public function update(OrdonnanceRequest $request, Ordonnance $ordonnance)
     {
-        $validated = $request->validate([
-            'num_ordonnance' => ['required', 'string', Tenant::unique('ordonnances', 'num_ordonnance')->ignore($ordonnance)],
-            'nom_malade' => 'required|string',
-            'age' => 'required|integer',
-            'sexe' => 'required|string',
-            'poids' => 'required|numeric|min:0|max:500',
-            'datedes' => 'required|date',
-            'nom_medecin' => 'required|string',
-            'medicaments' => 'required|string|max:10000',
-            'prix_tot' => 'required|numeric|min:0',
-        ]);
-
-        $ordonnance->update($validated);
+        $data = $request->validated();
+        $this->service->modifier($ordonnance, $data, $data['lignes'], $request->boolean('allergie_confirmee'));
 
         return redirect()->route('ordonnances.index')->with('success', 'Ordonnance mise à jour avec succès.');
     }
 
     public function destroy(Ordonnance $ordonnance)
     {
+        $this->service->exigerModifiable($ordonnance);
         $ordonnance->delete();
+
         return redirect()->route('ordonnances.index')->with('success', 'Ordonnance supprimée avec succès.');
     }
 
     public function generatePdf(Ordonnance $ordonnance)
     {
-        $pdf = Pdf::loadView('pdf.ordonnance', [
+        return Pdf::loadView('pdf.ordonnance', [
             'ordonnance' => $ordonnance,
             'hopital'    => $ordonnance->proprietaite,
             // Évite « Dr. Dr. Dupont » quand le titre est déjà saisi.
             'medecin'    => preg_match('/^dr\b/i', $ordonnance->nom_medecin) ? $ordonnance->nom_medecin : 'Dr. ' . $ordonnance->nom_medecin,
-        ]);
-        return $pdf->stream('ordonnance-' . $ordonnance->num_ordonnance . '.pdf');
+        ])->stream('ordonnance-' . $ordonnance->num_ordonnance . '.pdf');
+    }
+
+    private function produits()
+    {
+        return Produit::withSum(['lots as disponible' => fn ($q) => $q->disponibles()->reorder()], 'quantite')
+            ->orderBy('designation_prod')->get(['id', 'designation_prod', 'unite_mesure']);
+    }
+
+    private function choixPatient(Patient $patient): array
+    {
+        return [...$patient->only(['id', 'num_dossier', 'nom_pat', 'tel_pat', 'allergies']), 'age' => $patient->ageTexte()];
     }
 }

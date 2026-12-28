@@ -3,32 +3,23 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import DataTable from '@/Components/DataTable.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
+import { aujourdhui, date, montant } from '@/format';
 
-const props = defineProps({
-    items: {
-        type: [Array, Object],
-        default: () => ({
-            data: [],
-            total: 0,
-            from: 0,
-            to: 0,
-            links: []
-        })
-    }
+const props = defineProps({ items: Object, devise: String, filters: { type: Object, default: () => ({}) } });
+
+const search = ref(props.filters.search || '');
+let minuterie;
+watch(search, (value) => {
+    clearTimeout(minuterie);
+    minuterie = setTimeout(() => router.get(route('produits.index'), { search: value || undefined }, { preserveState: true, preserveScroll: true, replace: true }), 300);
 });
-
-// Normalize items to paginate format if it's just an array
-const tableData = Array.isArray(props.items) 
-    ? { data: props.items, total: props.items.length, from: 1, to: props.items.length, links: [] } 
-    : props.items;
-
-const search = ref('');
 
 const columns = [
     { key: 'designation_prod', label: 'Désignation' },
     { key: 'unite_mesure', label: 'Unité de Mesure' },
     { key: 'quantite', label: 'En Stock' },
+    { key: 'date_expiration', label: 'Prochaine péremption' },
     { key: 'prix_unitaire', label: 'Prix Unitaire' },
 ];
 
@@ -60,7 +51,7 @@ const deleteItem = (id) => {
         <div class="max-w-7xl mx-auto py-10 sm:px-6 lg:px-8">
             <DataTable 
                 :columns="columns" 
-                :data="tableData"
+                :data="items"
                 editRoute="produits.edit"
                 deleteRoute="produits.destroy"
                 @delete="deleteItem"
@@ -110,8 +101,16 @@ const deleteItem = (id) => {
                     </span>
                 </template>
 
+                <template #col-date_expiration="{ item }">
+                    <span :class="{ 'font-bold text-red-600': Number(item.quantite) && item.date_expiration < aujourdhui() }">{{ date(item.date_expiration) }}</span>
+                </template>
+
+                <template #actions="{ item }">
+                    <Link :href="route('produits.stock', item.id)" class="inline-flex items-center rounded-lg bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-700 hover:bg-emerald-100">Lots et inventaire</Link>
+                </template>
+
                 <template #col-prix_unitaire="{ item }">
-                    <span class="font-medium text-secondary-900">{{ item.prix_unitaire }} $</span>
+                    <span class="font-medium text-secondary-900">{{ montant(item.prix_unitaire, devise) }}</span>
                 </template>
                 
                 <template #col-unite_mesure="{ item }">

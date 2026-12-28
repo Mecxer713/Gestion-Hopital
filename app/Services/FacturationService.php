@@ -67,6 +67,10 @@ class FacturationService
                 throw ValidationException::withMessages(['facture' => 'Une facture encaissée, déclarée ou relevée ne peut pas être annulée.']);
             }
 
+            if ($facture->delivrance()->exists()) {
+                throw ValidationException::withMessages(['facture' => 'Cette facture vient de la pharmacie : annulez la délivrance pour remettre les médicaments en stock.']);
+            }
+
             $facture->update(['statut' => Facture::ANNULEE]);
         });
     }

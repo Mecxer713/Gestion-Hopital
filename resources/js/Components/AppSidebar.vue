@@ -25,7 +25,8 @@ import {
     Settings,
     Wallet,
     Tags,
-    Handshake
+    Handshake,
+    PackageCheck
 } from 'lucide-vue-next';
 
 const page = usePage();
@@ -37,6 +38,7 @@ const isMedecin = computed(() => userRoles.value.includes('Médecin'));
 const isInfirmier = computed(() => userRoles.value.includes('Infirmier'));
 const isReceptionniste = computed(() => userRoles.value.includes('Réceptionniste'));
 const isComptable = computed(() => userRoles.value.includes('Comptable'));
+const isPharmacien = computed(() => userRoles.value.includes('Pharmacien'));
 const isSuperAdmin = computed(() => userRoles.value.includes('SuperAdmin'));
 
 const isExpanded = ref(true);
@@ -121,6 +123,9 @@ const menuCategories = computed(() => {
     }
     if (isSuperAdmin.value || isAdmin.value) {
         adminItems.push({ name: t('nav.items.staff'), route: 'agents.index', icon: UserCog, color: 'text-orange-500' });
+    }
+    if (isSuperAdmin.value || isAdmin.value || isPharmacien.value) {
+        adminItems.push({ name: t('nav.items.dispensing'), route: 'delivrances.index', icon: PackageCheck, color: 'text-rose-500' });
         adminItems.push({ name: t('nav.items.pharmacy'), route: 'produits.index', icon: Pill, color: 'text-rose-500' });
         adminItems.push({ name: t('nav.items.suppliers'), route: 'fournisseurs.index', icon: Truck, color: 'text-secondary-500' });
         adminItems.push({ name: t('nav.items.purchases'), route: 'commandes.index', icon: ShoppingCart, color: 'text-secondary-500' });

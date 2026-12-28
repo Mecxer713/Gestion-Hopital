@@ -106,7 +106,7 @@ class DashboardController extends Controller
     /** Produits sous le seuil minimum ou périmés (gestionnaires de la pharmacie). */
     private function alertesStock(): ?array
     {
-        if (! auth()->user()->hasAnyRole(['SuperAdmin', 'Admin'])) {
+        if (! auth()->user()->hasAnyRole(['SuperAdmin', 'Admin', 'Pharmacien'])) {
             return null;
         }
 

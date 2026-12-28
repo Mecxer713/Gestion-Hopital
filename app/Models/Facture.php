@@ -66,7 +66,8 @@ class Facture extends Model
         return $this->statut === self::EN_ATTENTE
             && (float) $this->montant_paye === 0.0
             && ! $this->kongo_code_dgi
-            && ! $this->releve_entreprise_id;
+            && ! $this->releve_entreprise_id
+            && ! $this->delivrance()->exists();
     }
 
     public function lignes()
@@ -92,5 +93,10 @@ class Facture extends Model
     public function patient()
     {
         return $this->belongsTo(Patient::class);
+    }
+
+    public function delivrance()
+    {
+        return $this->hasOne(Delivrance::class)->whereNull('annulee_le');
     }
 }

@@ -4,8 +4,10 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import DataTable from '@/Components/DataTable.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { ref, watch } from 'vue';
+import { date, montant } from '@/format';
 
 const props = defineProps({
+    devise: String,
     ordonnances: {
         type: Object,
         required: true,
@@ -109,7 +111,7 @@ const deleteItem = (id) => {
 
                 <template #col-datedes="{ item }">
                     <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-sm font-medium bg-secondary-100 text-secondary-800">
-                        {{ item.datedes }}
+                        {{ date(item.datedes) }}
                     </span>
                 </template>
                 
@@ -118,13 +120,13 @@ const deleteItem = (id) => {
                         <svg class="mr-1.5 h-4 w-4 text-primary-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                         </svg>
-                        Dr. {{ item.nom_medecin }}
+                        {{ item.nom_medecin }}
                     </div>
                 </template>
 
                 <template #col-prix_tot="{ item }">
                     <span class="font-semibold text-emerald-600">
-                        {{ item.prix_tot }} $
+                        {{ montant(item.prix_tot, devise) }}
                     </span>
                 </template>
 

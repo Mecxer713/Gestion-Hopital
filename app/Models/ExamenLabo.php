@@ -24,10 +24,13 @@ class ExamenLabo extends Model
 
     const STATUTS = ['En attente', 'En cours', 'Terminé', 'Annulé'];
 
+    const TYPES = ['Hématologie', 'Biochimie', 'Microbiologie', 'Parasitologie', 'Immunologie', 'Autre'];
+
     protected $fillable = [
         'num_examen',
         'patient_id',
         'consultation_id',
+        'modele_examen_id',
         'medecin_prescripteur',
         'type_examen',
         'description',
@@ -55,5 +58,10 @@ class ExamenLabo extends Model
     public function resultats()
     {
         return $this->hasMany(ResultatLabo::class);
+    }
+
+    public function modele()
+    {
+        return $this->belongsTo(ModeleExamen::class, 'modele_examen_id')->withTrashed();
     }
 }
