@@ -6,8 +6,8 @@
 - **Désactivable** : oui, avec `MODULES_DESACTIVES=Logistique` dans `.env`. Ses données restent en base.
 - **Droits** : `EQUIPEMENTS`, `MAINTENANCES`, `DEMANDES_MATERIEL`.
 - **Modèles** : `DemandeMateriel`, `Equipement`, `Maintenance`.
-- **Services** : aucun.
+- **Services** : `StatistiquesEquipements`.
 - **Points d'extension ouverts** : aucun.
-- **Points d'extension utilisés** : `etiquettes`.
+- **Points d'extension utilisés** : `etiquettes`, `statistiques`.
 
 Tests du module : `php artisan test modules/Logistique/Tests`

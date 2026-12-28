@@ -1,10 +1,11 @@
 <!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
 import { Link, router } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import Bouton from '@/Components/Bouton.vue';
 import Carte from '@/Components/Carte.vue';
 import Champ from '@/Components/Champ.vue';
+import Graphique from '@/Components/Graphique.vue';
 import PageModule from '@/Components/PageModule.vue';
 import TableauSimple from '@/Components/TableauSimple.vue';
 import { peutRoute } from '@/droits';
@@ -13,6 +14,16 @@ import { date, montant } from '@/format';
 const props = defineProps({ mois: String, rapport: Object });
 const choisi = ref(props.mois);
 const changer = () => choisi.value && router.get(route('rapports.index'), { mois: choisi.value }, { preserveState: true, preserveScroll: true });
+/** Un graphique par devise : on ne les additionne jamais. */
+const parDevise = (lignes, nom, titre) => [...new Set((lignes || []).map((l) => l.devise))].map((devise) => {
+    const choisies = lignes.filter((l) => l.devise === devise);
+    return { type: 'classement', titre: `${titre} (${devise})`, unite: devise, etiquettes: choisies.map((l) => l[nom]), series: [{ nom: 'Montant', valeurs: choisies.map((l) => l.total) }] };
+});
+const graphiques = computed(() => [
+    ...(props.rapport.activite ? [{ type: 'classement', titre: 'Activité du mois', etiquettes: Object.keys(props.rapport.activite), series: [{ nom: 'Nombre', valeurs: Object.values(props.rapport.activite) }] }] : []),
+    ...parDevise(props.rapport.facture_par_service, 'service', 'Facturé par service'),
+    ...parDevise(props.rapport.encaisse_par_mode, 'mode', 'Encaissé par mode'),
+]);
 const total = [{ key: 'total', label: 'Montant', droite: true }];
 const reste = [{ key: 'nombre', label: 'Nombre', droite: true }, { key: 'total', label: 'Reste dû', droite: true }];
 </script>
@@ -30,6 +41,8 @@ const reste = [{ key: 'nombre', label: 'Nombre', droite: true }, { key: 'total',
                 <p class="text-2xl font-bold tabular-nums text-secondary-900">{{ nombre }}</p>
             </div>
         </div>
+
+        <div v-if="graphiques.length" class="grid gap-5 lg:grid-cols-2"><Graphique v-for="g in graphiques" :key="g.titre" :graphique="g" /></div>
 
         <div v-if="rapport.facture_par_service" class="grid gap-6 lg:grid-cols-2">
             <Carte titre="Facturé par service" aide="Factures du mois, hors annulées.">

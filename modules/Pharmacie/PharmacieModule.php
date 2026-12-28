@@ -15,6 +15,7 @@ use App\Support\Etiquette;
 use Modules\Facturation\FacturationModule;
 use Modules\Facturation\Models\Facture;
 use Modules\Pharmacie\Models\Delivrance;
+use Modules\Pharmacie\Services\StatistiquesDelivrances;
 use Modules\Soins\Models\Ordonnance;
 use Modules\Soins\SoinsModule;
 use Modules\Stock\StockModule;
@@ -51,6 +52,7 @@ class PharmacieModule extends Module
 
     protected function demarrer(): void
     {
+        Extensions::ajouter('statistiques', 'delivrances', fn () => new StatistiquesDelivrances);
         Ordonnance::resolveRelationUsing('delivrances', fn (Ordonnance $o) => $o->hasMany(Delivrance::class)->latest('id'));
 
         // Dès qu'un médicament est sorti du stock, l'ordonnance et la facture ne changent plus seules.

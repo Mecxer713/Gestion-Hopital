@@ -18,6 +18,7 @@ use Modules\Patients\PatientsModule;
 use Modules\Urgences\Fhir\PassageFhir;
 use Modules\Urgences\Models\Passage;
 use Modules\Urgences\Services\FileAttenteService;
+use Modules\Urgences\Services\StatistiquesUrgences;
 
 class UrgencesModule extends Module
 {
@@ -51,6 +52,7 @@ class UrgencesModule extends Module
 
     protected function demarrer(): void
     {
+        Extensions::ajouter('statistiques', 'urgences', fn () => new StatistiquesUrgences);
         Extensions::ajouter('fhir', 'Encounter:passage', fn () => new PassageFhir);
         // Une admission place le patient dans la bonne file, sans le saisir deux fois.
         Extensions::ajouter('visite.ouverte', 'urgences', function (Patient $p, string $type, string $motif) {
