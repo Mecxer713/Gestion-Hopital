@@ -16,6 +16,7 @@ use Modules\Facturation\FacturationModule;
 use Modules\Hospitalisation\Fhir\SejourFhir;
 use Modules\Hospitalisation\Models\Chambre;
 use Modules\Hospitalisation\Models\Hebergement;
+use Modules\Hospitalisation\Services\HebergementService;
 use Modules\Patients\Models\Patient;
 use Modules\Patients\PatientsModule;
 use Modules\Soins\SoinsModule;
@@ -61,6 +62,10 @@ class HospitalisationModule extends Module
         Extensions::ajouter('fhir', 'Encounter:sejour', fn () => new SejourFhir);
 
         Patient::resolveRelationUsing('hebergements', fn (Patient $p) => $p->hasMany(Hebergement::class));
+        Extensions::ajouter('compte.provisoire', 'hospitalisation', fn (Patient $p) => $p->hebergements()->enCours()->get()->flatMap(fn (Hebergement $h) => app(HebergementService::class)->provisoire($h))->all());
+        // Le patient hospitalisé dépend du service de sa chambre.
+        Extensions::ajouter('patient.rattache', 'hospitalisation', fn ($user, Patient $p, array $services) => $p->hebergements()->enCours()
+            ->whereHas('chambre', fn ($q) => $q->whereIn('service_id', $services))->exists());
         Extensions::ajouter('patient.rattachements', 'hebergements', fn () => [Hebergement::class, 'patient_id']);
         Extensions::ajouter('patient.fusion.refus', 'hospitalisation', fn (Patient $a, Patient $b) => $a->hebergements()->enCours()->exists() && $b->hebergements()->enCours()->exists()
             ? 'Les deux dossiers ont un séjour en cours. Enregistrez d\'abord une sortie.' : null);
