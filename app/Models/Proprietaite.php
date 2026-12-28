@@ -42,9 +42,8 @@ class Proprietaite extends Model
         if ($this->logo && $this->logo !== 'default.png') {
             return asset('storage/' . $this->logo);
         }
-        // Logo par défaut : initiale du nom de l'hôpital via ui-avatars
-        $name = urlencode($this->nom_firme);
-        return "https://ui-avatars.com/api/?name={$name}&background=3641f5&color=ffffff&size=128&bold=true&format=png";
+        // Logo par défaut : initiale du nom de l'hôpital
+        return \App\Support\Initiale::image($this->nom_firme);
     }
 
     // ─── Relations ──────────────────────────────────────────────────────────────
