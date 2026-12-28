@@ -54,8 +54,8 @@ class LogistiqueModule extends Module
     public static function menu(): array
     {
         return [
-            ['section' => 'administration', 'nom' => 'equipment', 'route' => 'equipements.index', 'icone' => 'Wrench', 'couleur' => 'text-amber-600', 'ordre' => 375],
-            ['section' => 'administration', 'nom' => 'supplies', 'route' => 'demandes-materiel.index', 'icone' => 'Boxes', 'couleur' => 'text-lime-600', 'ordre' => 374],
+            ['section' => 'administration', 'nom' => 'equipment', 'route' => 'equipements.index', 'icone' => 'Wrench', 'ordre' => 375],
+            ['section' => 'administration', 'nom' => 'supplies', 'route' => 'demandes-materiel.index', 'icone' => 'Boxes', 'ordre' => 374],
         ];
     }
 

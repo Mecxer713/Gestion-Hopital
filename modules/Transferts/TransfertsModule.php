@@ -43,7 +43,7 @@ class TransfertsModule extends Module
     public static function menu(): array
     {
         return [[
-            'section' => 'medical', 'nom' => 'transfers', 'route' => 'transferts.index', 'icone' => 'ArrowRightLeft', 'couleur' => 'text-teal-500', 'ordre' => 160,
+            'section' => 'patients', 'nom' => 'transfers', 'route' => 'transferts.index', 'icone' => 'ArrowRightLeft', 'ordre' => 103,
         ]];
     }
 

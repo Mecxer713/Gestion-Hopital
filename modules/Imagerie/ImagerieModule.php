@@ -45,7 +45,7 @@ class ImagerieModule extends Module
     public static function menu(): array
     {
         return [[
-            'section' => 'medical', 'nom' => 'imaging', 'route' => 'imagerie.index', 'icone' => 'Scan', 'couleur' => 'text-sky-500', 'ordre' => 121,
+            'section' => 'medical', 'nom' => 'imaging', 'route' => 'imagerie.index', 'icone' => 'Scan', 'ordre' => 121,
         ]];
     }
 

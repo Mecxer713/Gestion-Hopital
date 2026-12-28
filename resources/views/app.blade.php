@@ -6,9 +6,13 @@
         <meta name="author" content="Mecxer Inc.">
         <meta name="viewport" content="width=device-width, initial-scale=1">
 
-        <title inertia>{{ config('app.name', 'Laravel') }}</title>
+        <title inertia>{{ config('app.name') }}</title>
 
-        <!-- Fonts -->
+        <link rel="icon" href="/favicon.ico" sizes="48x48">
+        <link rel="icon" href="/images/marque/symbole.svg" type="image/svg+xml">
+        <link rel="apple-touch-icon" href="/images/marque/icone-180.png">
+        <link rel="manifest" href="/site.webmanifest">
+        <meta name="theme-color" content="#101827">
 
         <!-- Scripts -->
         @routes

@@ -12,7 +12,7 @@ namespace App\Support;
 /** Image avec l'initiale d'un nom, dessinée ici : aucun nom n'est envoyé à un service externe. */
 class Initiale
 {
-    public static function image(?string $nom, string $fond = '#3641f5', string $texte = '#ffffff'): string
+    public static function image(?string $nom, string $fond = '#0f74ad', string $texte = '#ffffff'): string
     {
         $lettre = e(mb_strtoupper(mb_substr(trim((string) $nom), 0, 1)) ?: '?');
 

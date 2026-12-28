@@ -38,7 +38,7 @@ class RapportsModule extends Module
     public static function menu(): array
     {
         return [[
-            'section' => 'administration', 'nom' => 'reports', 'route' => 'rapports.index', 'icone' => 'ChartColumn', 'couleur' => 'text-amber-500', 'ordre' => 310,
+            'section' => 'reporting', 'nom' => 'reports', 'route' => 'rapports.index', 'icone' => 'ChartColumn', 'ordre' => 310,
         ]];
     }
 }

@@ -13,7 +13,9 @@ return [
     |
     */
 
-    'name' => env('APP_NAME', 'Laravel'),
+    // Nom commercial. APP_NAME sert encore de préfixe aux sessions et au cache (config/session.php,
+    // config/cache.php) : le changer sur une installation existante déconnecte tout le monde.
+    'name' => 'FAVORIX HEALTH',
 
     /*
     |--------------------------------------------------------------------------

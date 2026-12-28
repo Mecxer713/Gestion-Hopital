@@ -55,7 +55,7 @@ const retablir = () => {
                     <div class="mt-2 grid gap-x-4 gap-y-1.5 sm:grid-cols-2">
                         <label v-for="a in r.actions" :key="a.code" class="flex items-start gap-2 text-sm" :class="accordables.includes(a.code) ? 'text-secondary-800' : 'text-secondary-400'" :title="a.code">
                             <input v-model="form.codes" type="checkbox" :value="a.code" :disabled="!accordables.includes(a.code)" class="mt-0.5 rounded border-secondary-300">
-                            <span>{{ a.libelle }}<span v-if="change(a.code) && !cible.cree" class="ml-1.5 inline-block h-2 w-2 rounded-full bg-blue-500" title="Différent du départ" /></span>
+                            <span>{{ a.libelle }}<span v-if="change(a.code) && !cible.cree" class="ml-1.5 inline-block h-2 w-2 rounded-full bg-primary-500" title="Différent du départ" /></span>
                         </label>
                     </div>
                 </fieldset>

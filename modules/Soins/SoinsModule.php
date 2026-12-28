@@ -56,14 +56,14 @@ class SoinsModule extends Module
 
     public static function menu(): array
     {
-        $entree = fn (string $nom, string $route, string $icone, string $couleur, int $ordre) => [
-            'section' => 'medical', 'nom' => $nom, 'route' => $route, 'icone' => $icone, 'couleur' => $couleur, 'ordre' => $ordre,
+        $entree = fn (string $nom, string $route, string $icone, int $ordre) => [
+            'section' => 'medical', 'nom' => $nom, 'route' => $route, 'icone' => $icone, 'ordre' => $ordre,
         ];
 
         return [
-            $entree('consultations', 'consultations.index', 'Calendar', 'text-blue-500', 110),
-            $entree('medical_files', 'fiches.index', 'FileText', 'text-indigo-500', 111),
-            $entree('prescriptions', 'ordonnances.index', 'Pill', 'text-violet-500', 112),
+            $entree('consultations', 'consultations.index', 'Calendar', 110),
+            $entree('medical_files', 'fiches.index', 'FileText', 111),
+            $entree('prescriptions', 'ordonnances.index', 'Pill', 112),
         ];
     }
 

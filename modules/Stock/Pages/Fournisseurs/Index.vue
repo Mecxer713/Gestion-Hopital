@@ -73,7 +73,7 @@ const deleteItem = (id) => {
                 <template #col-nom_four="{ item }">
                     <div class="flex items-center">
                         <div class="flex-shrink-0 h-10 w-10">
-                            <div class="h-10 w-10 rounded-full bg-violet-100 flex items-center justify-center text-violet-600 font-bold">
+                            <div class="h-10 w-10 rounded-full bg-accent-100 flex items-center justify-center text-accent-600 font-bold">
                                 {{ item.nom_four ? item.nom_four.charAt(0).toUpperCase() : 'F' }}
                             </div>
                         </div>

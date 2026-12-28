@@ -37,7 +37,7 @@ class RendezVous extends Model
     const STATUT_COLORS = [
         'Planifié' => ['bg' => '#dbeafe', 'border' => '#3b82f6', 'text' => '#1e40af'],
         'Confirmé' => ['bg' => '#d1fae5', 'border' => '#10b981', 'text' => '#065f46'],
-        'En cours' => ['bg' => '#e0e7ff', 'border' => '#465fff', 'text' => '#3730a3'],
+        'En cours' => ['bg' => '#e8f4fb', 'border' => '#168acb', 'text' => '#0f4a6e'],
         'Terminé'  => ['bg' => '#ede9fe', 'border' => '#8b5cf6', 'text' => '#5b21b6'],
         'Annulé'   => ['bg' => '#fee2e2', 'border' => '#ef4444', 'text' => '#991b1b'],
         'Absent'   => ['bg' => '#f3f4f6', 'border' => '#9ca3af', 'text' => '#374151'],

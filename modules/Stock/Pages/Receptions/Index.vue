@@ -48,11 +48,11 @@ const deleteItem = (id) => {
         </template>
 
         <div class="max-w-7xl mx-auto py-10 sm:px-6 lg:px-8">
-            <div class="mb-6 bg-blue-50 border border-blue-200 rounded-xl p-4 flex items-start">
-                <svg class="h-6 w-6 text-blue-500 mt-0.5 mr-3 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <div class="mb-6 bg-primary-50 border border-primary-200 rounded-xl p-4 flex items-start">
+                <svg class="h-6 w-6 text-primary-500 mt-0.5 mr-3 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
-                <div class="text-sm text-blue-800">
+                <div class="text-sm text-primary-800">
                     <p class="font-bold">Info Inventaire</p>
                     <p>L'enregistrement d'une réception augmente automatiquement la quantité en stock du produit dans votre base de données.</p>
                 </div>
