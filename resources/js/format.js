@@ -19,6 +19,9 @@ export const teinte = (statut) => ({
     'Partielle': 'bg-blue-100 text-blue-800',
     'Annulée': 'bg-rose-100 text-rose-800',
     'Annulé': 'bg-rose-100 text-rose-800',
+    'Créditée': 'bg-rose-100 text-rose-800',
+    'À rembourser': 'bg-amber-100 text-amber-800',
+    'Remboursée': 'bg-emerald-100 text-emerald-800',
 }[statut] || 'bg-secondary-100 text-secondary-700');
 
 /** Date du jour à l'heure locale (toISOString donnerait la veille après minuit). */

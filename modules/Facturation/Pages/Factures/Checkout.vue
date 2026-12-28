@@ -1,6 +1,7 @@
 <!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
 import { Link, useForm } from '@inertiajs/vue3';
+import { computed, watch } from 'vue';
 import { Banknote, Landmark, Wallet } from 'lucide-vue-next';
 import Bouton from '@/Components/Bouton.vue';
 import Carte from '@/Components/Carte.vue';
@@ -9,14 +10,17 @@ import InputError from '@/Components/InputError.vue';
 import PageModule from '@/Components/PageModule.vue';
 import { montant } from '@/format';
 
-const props = defineProps({ facture: Object, default_telephone: String, devise: String, caisse_ouverte: Boolean });
+const props = defineProps({ facture: Object, default_telephone: String, devise: String, equivalents: Object, caisse_ouverte: Boolean });
 
 const modes = [
     { valeur: 'cash', titre: 'Espèces', aide: 'Paiement au guichet', icone: Banknote },
     { valeur: 'gopay', titre: 'GoPay', aide: 'Mobile Money et cartes', icone: Wallet },
     { valeur: 'transfer', titre: 'Virement', aide: 'Avec sa référence bancaire', icone: Landmark },
 ];
-const form = useForm({ payment_method: 'cash', montant: props.facture.solde, telephone: props.default_telephone, reference: '' });
+const form = useForm({ payment_method: 'cash', montant: props.facture.solde, devise_recue: props.devise, telephone: props.default_telephone, reference: '' });
+const enDevise = computed(() => form.payment_method !== 'gopay' && form.devise_recue !== props.devise);
+const du = computed(() => (form.payment_method === 'gopay' ? props.facture.solde : props.equivalents[form.devise_recue].montant));
+watch(() => [form.devise_recue, form.payment_method], () => (form.montant = du.value));
 </script>
 
 <template>
@@ -45,7 +49,8 @@ const form = useForm({ payment_method: 'cash', montant: props.facture.solde, tel
                 </p>
                 <InputError class="mb-4" :message="form.errors.caisse" />
                 <div class="grid gap-5 sm:grid-cols-2">
-                    <Champ id="montant" v-model="form.montant" type="number" min="0.01" step="0.01" :max="facture.solde" :label="`Montant reçu (${devise})`" required aide="Un acompte est possible : le solde reste dû." :error="form.errors.montant" />
+                    <Champ v-if="form.payment_method !== 'gopay' && Object.keys(equivalents).length > 1" id="devise_recue" v-model="form.devise_recue" type="select" label="Devise reçue" :options="Object.keys(equivalents)" :aide="enDevise ? `Taux : 1 ${devise} = ${Number(equivalents[form.devise_recue].taux.toFixed(4))} ${form.devise_recue}. Reste à payer : ${montant(du, form.devise_recue)}` : undefined" :error="form.errors.devise_recue" />
+                    <Champ id="montant" v-model="form.montant" type="number" min="0.01" step="0.01" :max="du" :label="`Montant reçu (${enDevise ? form.devise_recue : devise})`" required aide="Un acompte est possible : le solde reste dû." :error="form.errors.montant" />
                     <Champ v-if="form.payment_method === 'gopay'" id="telephone" v-model="form.telephone" type="tel" label="Téléphone Mobile Money" required :error="form.errors.telephone" />
                     <Champ v-if="form.payment_method === 'transfer'" id="reference" v-model="form.reference" label="Référence du virement" required :error="form.errors.reference" />
                 </div>

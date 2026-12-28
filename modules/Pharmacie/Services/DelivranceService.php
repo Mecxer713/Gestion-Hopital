@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Support\Devise;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Modules\Facturation\Models\Facture;
 use Modules\Facturation\Services\FacturationService;
 use Modules\Pharmacie\Models\Delivrance;
 use Modules\Soins\Models\Ordonnance;
@@ -91,7 +92,8 @@ class DelivranceService
             }
 
             $delivrance->update(['annulee_le' => now()]);
-            if ($delivrance->facture) {
+            // Une facture déjà payée se corrige par un avoir ; il ne reste alors que le stock à reprendre.
+            if ($delivrance->facture && $delivrance->facture->statut !== Facture::CREDITEE) {
                 $this->facturation->annuler($delivrance->facture);
             }
 

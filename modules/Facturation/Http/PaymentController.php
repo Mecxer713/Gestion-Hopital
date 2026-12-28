@@ -10,14 +10,17 @@
 namespace Modules\Facturation\Http;
 
 use App\Http\Controllers\Controller;
+use App\Support\Devise;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Mecxer713\GoPay\Exception\GoPayException;
 use Modules\Facturation\Models\Facture;
 use Modules\Facturation\Models\Paiement;
 use Modules\Facturation\Services\CaisseService;
+use Modules\Facturation\Services\ChangeService;
 use Modules\Facturation\Services\FacturationService;
 use Modules\Facturation\Services\PaiementGoPayService;
 
@@ -29,6 +32,7 @@ class PaymentController extends Controller
         private FacturationService $facturation,
         private PaiementGoPayService $gopay,
         private CaisseService $caisse,
+        private ChangeService $change,
     ) {}
 
     /** Page d'encaissement : montant libre jusqu'au solde. */
@@ -42,6 +46,7 @@ class PaymentController extends Controller
             'facture' => $facture,
             'default_telephone' => $facture->patient?->tel_pat ?? '',
             'devise' => $this->facturation->devise($facture),
+            'equivalents' => $this->equivalents($facture),
             'caisse_ouverte' => (bool) $this->caisse->courante($request->user()),
         ]);
     }
@@ -50,7 +55,8 @@ class PaymentController extends Controller
     {
         $validated = $request->validate([
             'payment_method' => 'required|string|in:gopay,cash,transfer',
-            'montant' => 'nullable|numeric|min:0.01',
+            'montant' => 'nullable|numeric|min:0.01', // dans la devise reçue
+            'devise_recue' => ['nullable', Rule::in(Devise::autorisees($facture->proprietaite))],
             'telephone' => 'required_if:payment_method,gopay|nullable|string|max:20',
             'reference' => 'required_if:payment_method,transfer|nullable|string|max:100',
         ]);
@@ -65,11 +71,12 @@ class PaymentController extends Controller
         }
 
         $montant = round((float) ($validated['montant'] ?? $facture->solde), 2);
-        if ($montant > $facture->solde) {
-            return redirect()->back()->withErrors(['montant' => "Il reste {$facture->solde} à payer."]);
-        }
 
         if ($validated['payment_method'] === 'gopay') {
+            if ($montant > $facture->solde) {
+                return redirect()->back()->withErrors(['montant' => "Il reste {$facture->solde} à payer."]);
+            }
+
             return $this->payerParGoPay($facture, $montant, $validated['telephone']);
         }
 
@@ -80,7 +87,7 @@ class PaymentController extends Controller
             return redirect()->back()->withErrors(['reference' => 'Cette référence de virement est déjà enregistrée.']);
         }
 
-        $paiement = $this->facturation->encaisser($facture, $montant, $mode, $request->user(), $reference);
+        $paiement = $this->facturation->encaisser($facture, $montant, $mode, $request->user(), $reference, $validated['devise_recue'] ?? null);
 
         return redirect()->route('factures.show', $facture)
             ->with('success', "Paiement enregistré, reçu {$paiement->num_recu}.");
@@ -126,6 +133,17 @@ class PaymentController extends Controller
         return redirect()->back()->with('success', 'Paiement annulé.');
     }
 
+    /** Reste à payer dans chaque devise acceptée dont le taux est connu. @return array<string, array{montant: float, taux: float}> */
+    private function equivalents(Facture $facture): array
+    {
+        $devise = $this->facturation->devise($facture);
+
+        return collect([$devise, ...Devise::autorisees($facture->proprietaite)])->unique()
+            ->mapWithKeys(fn ($d) => [$d => $this->change->taux($facture->proprietaite_id, $devise, $d)])->filter()
+            ->map(fn (float $taux, string $d) => ['montant' => $d === $devise ? $facture->solde : $this->change->equivalent($facture->solde, $taux, $d), 'taux' => $taux])
+            ->all();
+    }
+
     private function payerParGoPay(Facture $facture, float $montant, string $telephone)
     {
         try {
@@ -148,6 +166,6 @@ class PaymentController extends Controller
         }
 
         return redirect()->route('factures.show', $facture)
-            ->with('error', $facture->statut === Facture::PAYEE ? 'Cette facture est déjà payée.' : 'Cette facture est annulée.');
+            ->with('error', $facture->statut === Facture::PAYEE ? 'Cette facture est déjà payée.' : 'Cette pièce n\'attend pas de paiement.');
     }
 }

@@ -9,11 +9,11 @@
 
 namespace Modules\Facturation\Http\Requests;
 
+use App\Support\Devise;
 use App\Support\Tenant;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Modules\Facturation\Models\Tarif;
-use Modules\Facturation\Services\FacturationService;
 
 class FactureRequest extends FormRequest
 {
@@ -23,13 +23,13 @@ class FactureRequest extends FormRequest
     }
 
     /** @return array<string, mixed> */
-    public function rules(FacturationService $facturation): array
+    public function rules(): array
     {
         return [
             'date_facture' => 'required|date|before_or_equal:today',
             'patient_id' => ['nullable', 'integer', Tenant::exists('patients')],
             'nom_patient' => 'required_without:patient_id|nullable|string|max:255',
-            'devise' => ['required', Rule::in($facturation->devisesAutorisees(Tenant::current()))],
+            'devise' => ['required', Rule::in(Devise::autorisees(Tenant::current()))],
             'convention' => 'boolean',
             'lignes' => 'required|array|min:1|max:100',
             'lignes.*.tarif_id' => ['nullable', 'integer', Tenant::exists('tarifs')],

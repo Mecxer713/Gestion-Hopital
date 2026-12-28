@@ -3,7 +3,7 @@
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <title>Facture {{ $facture->num_facture }}</title>
+    <title>{{ $facture->type_piece }} {{ $facture->num_facture }}</title>
     <style>
         body { font-family: 'DejaVu Sans', sans-serif; padding: 20px; color: #334155; font-size: 14px; }
         .header { border-bottom: 2px solid #0ea5e9; padding-bottom: 20px; margin-bottom: 30px; }
@@ -36,7 +36,9 @@
         .status-payee { background-color: #10b981; }
         .status-en-attente { background-color: #f59e0b; }
         .status-partielle { background-color: #3b82f6; }
-        .status-annulee { background-color: #ef4444; }
+        .status-annulee, .status-creditee { background-color: #ef4444; }
+        .status-a-rembourser { background-color: #f59e0b; }
+        .status-remboursee { background-color: #10b981; }
 
         /* Tampon DUPLICATA */
         .duplicata-stamp {
@@ -98,9 +100,10 @@
         <table>
             <tr>
                 <td class="info-box">
-                    <div class="title">Détails de la Facture</div>
+                    <div class="title">{{ $facture->type_piece === 'Avoir' ? 'Avoir' : 'Détails de la Facture' }}</div>
                     <div class="info-row"><span class="info-label">N° :</span> {{ $facture->num_facture }}</div>
                     <div class="info-row"><span class="info-label">Date :</span> {{ \Carbon\Carbon::parse($facture->date_facture)->format('d/m/Y') }}</div>
+                    @if($facture->origine)<div class="info-row">Annule la facture {{ $facture->origine->num_facture }}. Motif : {{ $facture->motif_avoir }}</div>@endif
                     <div class="info-row" style="margin-top: 10px;">
                         <span class="status-badge status-{{ \Illuminate\Support\Str::slug($facture->statut) }}">{{ $facture->statut }}</span>
                     </div>
@@ -141,24 +144,27 @@
                 <td>Sous-total (HT)</td>
                 <td style="text-align: right;">{{ number_format($montant_ht, 2) }} {{ $devise }}</td>
             </tr>
+            @foreach($detail as $taxe)
             <tr>
-                <td>{{ $taxe_nom }} ({{ $taxe_taux }}%)</td>
-                <td style="text-align: right;">{{ number_format($montant_taxe, 2) }} {{ $devise }}</td>
+                <td>{{ $taxe_nom }} ({{ $taxe['taux'] }}%){{ count($detail) > 1 ? ', groupe ' . $taxe['groupe'] : '' }}</td>
+                <td style="text-align: right;">{{ number_format($taxe['taxe'], 2) }} {{ $devise }}</td>
             </tr>
+            @endforeach
             <tr class="total-row">
                 <td>Total Net</td>
                 <td style="text-align: right; font-family: monospace;">{{ number_format($montant_ttc, 2) }} {{ $devise }}</td>
             </tr>
-            @if($facture->part_entreprise > 0)
+            @if($facture->type_piece !== 'Avoir')
+            @foreach($facture->payeurs as $payeur)
             <tr>
-                <td>{{ $facture->entreprise?->nom_entrep }} ({{ (float) $facture->taux_prise_en_charge }} %)</td>
-                <td style="text-align: right;">- {{ number_format($facture->part_entreprise, 2) }} {{ $devise }}</td>
+                <td>{{ $payeur->entreprise->nom_entrep }}{{ $payeur->taux === null ? '' : " ({$payeur->taux} %)" }}</td>
+                <td style="text-align: right;">- {{ number_format($payeur->montant, 2) }} {{ $devise }}</td>
             </tr>
+            @endforeach
             <tr>
                 <td>À charge du patient</td>
                 <td style="text-align: right;">{{ number_format($facture->part_patient, 2) }} {{ $devise }}</td>
             </tr>
-            @endif
             <tr>
                 <td>Déjà payé</td>
                 <td style="text-align: right;">{{ number_format($facture->montant_paye, 2) }} {{ $devise }}</td>
@@ -167,6 +173,7 @@
                 <td><strong>Reste à payer</strong></td>
                 <td style="text-align: right;"><strong>{{ number_format(max(0, $facture->solde), 2) }} {{ $devise }}</strong></td>
             </tr>
+            @endif
         </table>
     </div>
 

@@ -22,6 +22,13 @@ class CaisseService
         return SessionCaisse::where('user_id', $user->id)->whereNull('fermee_le')->first();
     }
 
+    /** Caisse ouverte de l'agent, verrouillée : elle ne peut pas être clôturée pendant l'opération. */
+    public function exiger(User $user, int $hopital): SessionCaisse
+    {
+        return SessionCaisse::where('user_id', $user->id)->where('proprietaite_id', $hopital)->whereNull('fermee_le')->lockForUpdate()->first()
+            ?? throw ValidationException::withMessages(['caisse' => 'Ouvrez votre caisse avant de manipuler des espèces.']);
+    }
+
     /** @param  array<string, float>  $fonds  montant de départ par devise */
     public function ouvrir(User $user, int $hopital, array $fonds): SessionCaisse
     {
@@ -45,7 +52,7 @@ class CaisseService
     {
         $attendu = $session->fonds ?? [];
         $recus = $session->paiements()->valides()->where('mode', Paiement::ESPECES)
-            ->groupBy('devise')->selectRaw('devise, sum(montant) as total')->toBase()->pluck('total', 'devise');
+            ->groupBy('devise_recue')->selectRaw('devise_recue, sum(montant_recu) as total')->toBase()->pluck('total', 'devise_recue');
 
         foreach ($recus as $devise => $total) {
             $attendu[$devise] = round(($attendu[$devise] ?? 0) + (float) $total, 2);

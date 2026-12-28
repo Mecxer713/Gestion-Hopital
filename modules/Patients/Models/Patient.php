@@ -113,16 +113,6 @@ class Patient extends Model
 
     // Les autres modules ajoutent les leurs avec resolveRelationUsing (voir leur classe *Module).
 
-    /** Convention applicable à une nouvelle facture, ou null. @return array{nom: string, taux: float}|null */
-    public function conventionActive(): ?array
-    {
-        $e = $this->societe;
-
-        return $e && ! $e->trashed() && $e->actif && $e->taux_prise_en_charge > 0
-            ? ['nom' => $e->nom_entrep, 'taux' => $e->taux_prise_en_charge]
-            : null;
-    }
-
     public function societe()
     {
         return $this->belongsTo(Entreprise::class, 'entreprise_id')->withTrashed();

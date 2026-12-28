@@ -15,7 +15,6 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Modules\Patients\Models\Entreprise;
 use Modules\Patients\Models\Patient;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
@@ -42,11 +41,22 @@ class Facture extends Model
 
     const ANNULEE = 'Annulée';
 
+    /** Facture remplacée par un avoir : elle reste comptée, l'avoir la compense. */
+    const CREDITEE = 'Créditée';
+
+    const A_REMBOURSER = 'À rembourser';
+
+    const REMBOURSEE = 'Remboursée';
+
+    const FACTURE = 'Facture';
+
+    const AVOIR = 'Avoir';
+
     protected $guarded = [];
 
     protected $appends = ['part_patient', 'solde'];
 
-    /** Ce que le patient doit, une fois la part de l'entreprise retirée. */
+    /** Ce que le patient doit, une fois la part des payeurs retirée. */
     protected function partPatient(): Attribute
     {
         return Attribute::get(fn () => round((float) $this->montant_total - (float) $this->part_entreprise, 2));
@@ -66,10 +76,11 @@ class Facture extends Model
     /** Une facture encaissée, déclarée, relevée ou retenue par un autre module ne se modifie plus. */
     public function estModifiable(): bool
     {
-        return $this->statut === self::EN_ATTENTE
+        return $this->type_piece !== self::AVOIR
+            && $this->statut === self::EN_ATTENTE
             && (float) $this->montant_paye === 0.0
             && ! $this->kongo_code_dgi
-            && ! $this->releve_entreprise_id
+            && ! $this->estRelevee()
             && $this->verrou() === null;
     }
 
@@ -88,9 +99,25 @@ class Facture extends Model
         return $this->hasMany(TransactionGoPay::class)->orderBy('id');
     }
 
-    public function entreprise()
+    public function payeurs()
     {
-        return $this->belongsTo(Entreprise::class)->withTrashed();
+        return $this->hasMany(FacturePayeur::class)->orderBy('id');
+    }
+
+    /** Un payeur a déjà reçu un relevé qui contient cette facture. */
+    public function estRelevee(): bool
+    {
+        return $this->payeurs()->whereNotNull('releve_entreprise_id')->exists();
+    }
+
+    public function avoir()
+    {
+        return $this->hasOne(self::class, 'avoir_de_id');
+    }
+
+    public function origine()
+    {
+        return $this->belongsTo(self::class, 'avoir_de_id');
     }
 
     public function patient()

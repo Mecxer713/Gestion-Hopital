@@ -46,10 +46,10 @@ class AgendaModule extends Module
 
         Patient::resolveRelationUsing('rendezVous', fn (Patient $p) => $p->hasMany(RendezVous::class));
         Extensions::ajouter('patient.rattachements', 'rendezvous', fn () => [RendezVous::class, 'patient_id']);
-        Extensions::ajouter('patient.dossier', 'rendezvous', fn (Patient $p, $user) => ! $user->hasAnyRole(self::ROLES) ? null : [
+        Extensions::ajouter('patient.dossier', 'rendezvous', fn (Patient $p, $user, ?int $limite = 50) => ! $user->hasAnyRole(self::ROLES) ? null : [
             'titre' => 'Rendez-vous', 'ordre' => 70,
             'colonnes' => [['key' => 'date', 'label' => 'Date', 'type' => 'dateHeure'], ['key' => 'medecin', 'label' => 'Médecin'], ['key' => 'motif', 'label' => 'Motif'], ['key' => 'statut', 'label' => 'Statut', 'type' => 'statut']],
-            'lignes' => $p->rendezVous()->with('medecin:id,name')->latest('date_heure')->limit(50)->get()
+            'lignes' => $p->rendezVous()->with('medecin:id,name')->latest('date_heure')->limit($limite)->get()
                 ->map(fn ($r) => ['id' => $r->id, 'date' => $r->date_heure->format('Y-m-d H:i'), 'medecin' => $r->medecin?->name, 'motif' => $r->motif, 'statut' => $r->statut]),
         ]);
         Extensions::ajouter('rapport.activite', 'agenda', fn ($debut, $fin) => [

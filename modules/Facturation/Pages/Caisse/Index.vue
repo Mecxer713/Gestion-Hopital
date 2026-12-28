@@ -9,7 +9,8 @@ import Pagination from '@/Components/Pagination.vue';
 import TableauSimple from '@/Components/TableauSimple.vue';
 import { dateHeure, montant } from '@/format';
 
-const props = defineProps({ devises: Array, session: Object, historique: Object, responsable: Boolean });
+const props = defineProps({ devises: Array, session: Object, historique: Object, responsable: Boolean, taux: Array });
+const change = useForm({ de: 'USD', vers: 'CDF', taux: '' });
 
 const parDevise = () => Object.fromEntries(props.devises.map((d) => [d, '']));
 const ouverture = useForm({ fonds: parDevise() });
@@ -47,6 +48,19 @@ const colonnes = [
                     <Champ id="note" v-model="cloture.note" class="sm:col-span-3" type="textarea" label="Remarque" aide="Obligatoire s'il y a un écart." :error="cloture.errors.note || cloture.errors.compte" />
                 </div>
                 <Bouton class="mt-5" type="submit" :disabled="cloture.processing">Clôturer la caisse</Bouton>
+            </form>
+        </Carte>
+
+        <Carte v-if="responsable && devises.length > 1" titre="Taux de change" aide="Il sert quand un patient paie dans une autre devise que celle de la facture. Chaque paiement garde le taux du jour.">
+            <p v-if="!taux.length" class="mb-4 text-sm text-secondary-500">Aucun taux enregistré : les paiements se font dans la devise de la facture.</p>
+            <ul v-else class="mb-4 space-y-1 text-sm text-secondary-800">
+                <li v-for="t in taux" :key="t.id"><strong>1 {{ t.de }} = {{ t.taux }} {{ t.vers }}</strong> <span class="text-secondary-500">depuis le {{ dateHeure(t.created_at) }}</span></li>
+            </ul>
+            <form class="grid items-start gap-4 sm:grid-cols-4" @submit.prevent="change.post(route('caisse.taux'), { preserveScroll: true, onSuccess: () => change.reset('taux') })">
+                <Champ id="change-de" v-model="change.de" type="select" label="1" :options="devises" :error="change.errors.de" />
+                <Champ id="change-taux" v-model="change.taux" type="number" min="0.0001" step="0.0001" label="vaut" required :error="change.errors.taux" />
+                <Champ id="change-vers" v-model="change.vers" type="select" label="en" :options="devises" :error="change.errors.vers" />
+                <Bouton class="mt-7" type="submit" :disabled="change.processing">Enregistrer le taux</Bouton>
             </form>
         </Carte>
 

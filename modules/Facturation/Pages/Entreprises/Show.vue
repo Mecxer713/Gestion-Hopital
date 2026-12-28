@@ -10,10 +10,10 @@ import TableauSimple from '@/Components/TableauSimple.vue';
 import { aujourdhui, date, montant, teinte } from '@/format';
 import Formulaire from './Partials/Formulaire.vue';
 
-const props = defineProps({ entreprise: Object, a_relever: Array, releves: Array });
+const props = defineProps({ entreprise: Object, a_relever: Array, releves: Array, types: Array });
 const e = props.entreprise;
 
-const fiche = useForm({ nom_entrep: e.nom_entrep, telephone: e.telephone || '', email: e.email || '', adresse: e.adresse || '', taux_prise_en_charge: e.taux_prise_en_charge, actif: e.actif });
+const fiche = useForm({ nom_entrep: e.nom_entrep, type: e.type, telephone: e.telephone || '', email: e.email || '', adresse: e.adresse || '', taux_prise_en_charge: e.taux_prise_en_charge, actif: e.actif });
 const generation = useForm({ mois: aujourdhui().slice(0, 7) });
 const reglement = useForm({ date: aujourdhui(), reference: '' });
 const aRegler = ref(null);
@@ -32,14 +32,14 @@ const supprimer = () => {
         <template #actions><Bouton variante="danger" @click="supprimer">Supprimer</Bouton></template>
 
         <Carte titre="Convention" aide="Un nouveau taux s'applique aux prochaines factures seulement.">
-            <Formulaire :form="fiche" bouton="Enregistrer" @envoyer="fiche.put(route('entreprises.update', entreprise.id), { preserveScroll: true })" />
+            <Formulaire :form="fiche" :types="types" bouton="Enregistrer" @envoyer="fiche.put(route('entreprises.update', entreprise.id), { preserveScroll: true })" />
         </Carte>
 
         <Carte :titre="`Factures à relever (${a_relever.length})`">
-            <TableauSimple :colonnes="[{ key: 'date_facture', label: 'Date' }, { key: 'num_facture', label: 'Facture' }, { key: 'nom_patient', label: 'Patient' }, { key: 'part_entreprise', label: 'Part de l\'entreprise', droite: true }]" :lignes="a_relever" vide="Aucune facture en attente de relevé.">
+            <TableauSimple :colonnes="[{ key: 'date_facture', label: 'Date' }, { key: 'num_facture', label: 'Facture' }, { key: 'nom_patient', label: 'Patient' }, { key: 'num_affilie', label: 'N° d\'affilié' }, { key: 'montant', label: 'Part du payeur', droite: true }]" :lignes="a_relever" vide="Aucune facture en attente de relevé.">
                 <template #date_facture="{ ligne }">{{ date(ligne.date_facture) }}</template>
                 <template #num_facture="{ ligne }"><Link class="text-primary-600 hover:underline" :href="route('factures.show', ligne.id)">{{ ligne.num_facture }}</Link></template>
-                <template #part_entreprise="{ ligne }">{{ montant(ligne.part_entreprise, ligne.devise) }}</template>
+                <template #montant="{ ligne }">{{ montant(ligne.montant, ligne.devise) }}</template>
             </TableauSimple>
             <form v-if="a_relever.length" class="mt-4 flex flex-wrap items-start gap-3" @submit.prevent="generation.post(route('releves.store', entreprise.id), { preserveScroll: true })">
                 <Champ id="mois" v-model="generation.mois" type="month" label="Relever jusqu'à la fin de" required :error="generation.errors.mois" />

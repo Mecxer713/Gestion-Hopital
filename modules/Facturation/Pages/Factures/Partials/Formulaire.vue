@@ -12,10 +12,28 @@ import { montant } from '@/format';
 const props = defineProps({ form: Object, devises: Array, tarifs: Array, categories: Array, patient: Object, annuler: String });
 defineEmits(['envoyer']);
 
-const convention = ref(props.patient?.convention || null);
+const payeurs = ref(props.patient?.payeurs || []);
 const tarifsDevise = computed(() => props.tarifs.filter((t) => t.devise === props.form.devise));
 const total = computed(() => props.form.lignes.reduce((s, l) => s + Math.round(l.quantite * l.prix_unitaire * 100) / 100, 0));
-const partEntreprise = computed(() => (props.form.convention && convention.value ? (total.value * convention.value.taux) / 100 : 0));
+// Aperçu : le serveur refait le calcul à l'enregistrement.
+const parts = computed(() => {
+    const liste = [];
+    for (const l of props.form.lignes) {
+        const programme = props.tarifs.find((t) => t.id === l.tarif_id)?.programme;
+        if (!programme) continue;
+        const part = liste.find((p) => p.nom === programme.nom_entrep) || liste[liste.push({ nom: programme.nom_entrep, montant: 0 }) - 1];
+        part.montant += l.quantite * l.prix_unitaire;
+    }
+    const base = total.value - liste.reduce((s, p) => s + p.montant, 0);
+    let reste = base;
+    for (const p of props.form.convention ? payeurs.value : []) {
+        const montant = Math.min(reste, Math.round(base * p.taux) / 100);
+        reste -= montant;
+        liste.push({ nom: `${p.nom} (${p.taux} %)`, montant });
+    }
+    return liste;
+});
+const aPayer = computed(() => total.value - parts.value.reduce((s, p) => s + p.montant, 0));
 
 const ajouter = () => props.form.lignes.push({ tarif_id: null, categorie: 'Consultation', libelle: '', quantite: 1, prix_unitaire: '' });
 const choisirTarif = (ligne) => {
@@ -34,7 +52,7 @@ if (!props.form.lignes.length) ajouter();
     <form class="space-y-6" @submit.prevent="$emit('envoyer')">
         <Carte titre="Patient">
             <div class="grid gap-5 sm:grid-cols-2">
-                <PatientSelect v-model="form.patient_id" class="sm:col-span-2" :initial="patient" :error="form.errors.patient_id" @choisi="(p) => (convention = p?.convention || null)" />
+                <PatientSelect v-model="form.patient_id" class="sm:col-span-2" :initial="patient" :error="form.errors.patient_id" @choisi="(p) => (payeurs = p?.payeurs || [])" />
                 <Champ v-if="!form.patient_id" id="nom_patient" v-model="form.nom_patient" class="sm:col-span-2" label="Ou nom d'une personne sans dossier" :required="!form.patient_id" :error="form.errors.nom_patient" />
                 <Champ id="date_facture" v-model="form.date_facture" type="date" label="Date" required :error="form.errors.date_facture" />
                 <Champ id="devise" v-model="form.devise" type="select" label="Devise" :options="devises" :error="form.errors.devise" @change="changerDevise" />
@@ -55,13 +73,9 @@ if (!props.form.lignes.length) ajouter();
                 <Bouton variante="neutre" @click="ajouter"><Plus class="h-4 w-4" /> Ajouter une ligne</Bouton>
                 <dl class="ml-auto w-full max-w-xs space-y-1 text-sm text-secondary-600">
                     <div class="flex justify-between"><dt>Total</dt><dd class="tabular-nums">{{ montant(total, form.devise) }}</dd></div>
-                    <template v-if="convention">
-                        <div class="flex justify-between gap-3">
-                            <dt><label class="flex items-center gap-2"><input v-model="form.convention" type="checkbox" class="rounded border-secondary-300 text-primary-600"> {{ convention.nom }} ({{ convention.taux }} %)</label></dt>
-                            <dd class="tabular-nums">- {{ montant(partEntreprise, form.devise) }}</dd>
-                        </div>
-                    </template>
-                    <div class="flex justify-between border-t border-secondary-200 pt-2 text-lg font-bold text-secondary-900"><dt>À payer</dt><dd class="tabular-nums">{{ montant(total - partEntreprise, form.devise) }}</dd></div>
+                    <div v-if="payeurs.length"><label class="flex items-center gap-2"><input v-model="form.convention" type="checkbox" class="rounded border-secondary-300 text-primary-600"> Appliquer les couvertures du patient</label></div>
+                    <div v-for="p in parts" :key="p.nom" class="flex justify-between gap-3"><dt>{{ p.nom }}</dt><dd class="tabular-nums">- {{ montant(p.montant, form.devise) }}</dd></div>
+                    <div class="flex justify-between border-t border-secondary-200 pt-2 text-lg font-bold text-secondary-900"><dt>À payer</dt><dd class="tabular-nums">{{ montant(aPayer, form.devise) }}</dd></div>
                 </dl>
             </div>
         </Carte>
