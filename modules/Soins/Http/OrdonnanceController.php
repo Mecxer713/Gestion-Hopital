@@ -56,16 +56,18 @@ class OrdonnanceController extends Controller
     public function store(OrdonnanceRequest $request)
     {
         $data = $request->validated();
-        $ordonnance = $this->service->creer($data, $data['lignes'], $request->boolean('allergie_confirmee'), Tenant::id());
+        $ordonnance = $this->service->creer($data, $data['lignes'], $request->boolean('allergie_confirmee'), Tenant::id(), $request->user());
+        if ($request->boolean('valider') && $request->user()->can('ORDONNANCES:VALIDATE')) {
+            $this->service->signer($ordonnance, $request->user());
+        }
 
         return redirect()->route('ordonnances.index')->with('success', "Ordonnance {$ordonnance->num_ordonnance} créée avec succès.");
     }
 
     public function edit(Ordonnance $ordonnance)
     {
-        if ($ordonnance->estVerrouillee()) {
-            return redirect()->route('ordonnances.index')
-                ->with('error', 'Des médicaments de cette ordonnance sont déjà délivrés. Faites une nouvelle ordonnance.');
+        if ($verrou = $ordonnance->verrou()) {
+            return redirect()->route('ordonnances.index')->with('error', $verrou);
         }
 
         return Inertia::render('Ordonnances/Edit', [
@@ -78,9 +80,20 @@ class OrdonnanceController extends Controller
     public function update(OrdonnanceRequest $request, Ordonnance $ordonnance)
     {
         $data = $request->validated();
-        $this->service->modifier($ordonnance, $data, $data['lignes'], $request->boolean('allergie_confirmee'));
+        $ordonnance = $this->service->modifier($ordonnance, $data, $data['lignes'], $request->boolean('allergie_confirmee'));
+        if ($request->boolean('valider') && $request->user()->can('ORDONNANCES:VALIDATE')) {
+            $this->service->signer($ordonnance, $request->user());
+        }
 
         return redirect()->route('ordonnances.index')->with('success', 'Ordonnance mise à jour avec succès.');
+    }
+
+    /** Signée, l'ordonnance arrive à la pharmacie et ne change plus. */
+    public function valider(Request $request, Ordonnance $ordonnance)
+    {
+        $this->service->signer($ordonnance, $request->user());
+
+        return redirect()->back()->with('success', "Ordonnance {$ordonnance->num_ordonnance} validée et transmise à la pharmacie.");
     }
 
     public function destroy(Ordonnance $ordonnance)

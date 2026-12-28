@@ -6,7 +6,7 @@ import { aujourdhui } from '@/format';
 import Formulaire from './Partials/Formulaire.vue';
 
 const props = defineProps({ produits: Array, patient: Object, medecin: String });
-const form = useForm({ patient_id: props.patient?.id ?? null, nom_medecin: props.medecin, datedes: aujourdhui(), poids: '', allergie_confirmee: false, lignes: [] });
+const form = useForm({ patient_id: props.patient?.id ?? null, nom_medecin: props.medecin, datedes: aujourdhui(), poids: '', allergie_confirmee: false, valider: false, lignes: [] });
 </script>
 
 <template>

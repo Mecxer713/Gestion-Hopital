@@ -11,6 +11,7 @@ namespace Modules\Urgences\Models;
 
 use App\Models\Traits\BelongsToProprietaite;
 use App\Models\User;
+use App\Support\Constantes;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Patients\Models\Patient;
@@ -35,18 +36,7 @@ class Passage extends Model
 
     const ORIENTATIONS = ['Retour à domicile', 'Hospitalisation', 'Transfert', 'Parti sans soins', self::DECES];
 
-    /** Mesure => [libellé, unité, minimum, maximum] : hors de ces bornes, c'est une faute de frappe. */
-    const CONSTANTES = [
-        'ta_systolique' => ['Tension, maximum', 'mmHg', 30, 300],
-        'ta_diastolique' => ['Tension, minimum', 'mmHg', 10, 200],
-        'pouls' => ['Pouls', '/min', 10, 300],
-        'respiration' => ['Respiration', '/min', 3, 120],
-        'temperature' => ['Température', '°C', 25, 45],
-        'saturation' => ['Saturation en oxygène', '%', 20, 100],
-        'glasgow' => ['Score de Glasgow', '/15', 3, 15],
-        'douleur' => ['Douleur', '/10', 0, 10],
-        'poids' => ['Poids', 'kg', 0.3, 350],
-    ];
+    const CONSTANTES = Constantes::MESURES;
 
     protected $guarded = [];
 

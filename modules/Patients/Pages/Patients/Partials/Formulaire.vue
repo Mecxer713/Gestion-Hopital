@@ -1,15 +1,15 @@
 <!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
-import { usePage } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { peut } from '@/droits';
 import Bouton from '@/Components/Bouton.vue';
 import Carte from '@/Components/Carte.vue';
 import Champ from '@/Components/Champ.vue';
+import ChampsLibres from '@/Components/ChampsLibres.vue';
 
-defineProps({ form: Object, groupesSanguins: Array, entreprises: { type: Array, default: () => [] }, annuler: String });
+defineProps({ form: Object, champs: { type: Array, default: () => [] }, groupesSanguins: Array, entreprises: { type: Array, default: () => [] }, annuler: String });
 defineEmits(['envoyer']);
 
-const soignant = computed(() => usePage().props.auth.user.roles.some((r) => ['SuperAdmin', 'Admin', 'Médecin', 'Infirmier'].includes(r)));
+const soignant = peut('ANTECEDENTS:UPDATE');
 </script>
 
 <template>
@@ -44,6 +44,8 @@ const soignant = computed(() => usePage().props.auth.user.roles.some((r) => ['Su
                 <Champ v-if="form.type_pat === 'Abonné'" id="entreprise_id" v-model="form.entreprise_id" type="select" label="Entreprise" :options="[{ value: null, label: 'Choisir une entreprise' }, ...entreprises.map((e) => ({ value: e.id, label: e.nom_entrep }))]" :error="form.errors.entreprise_id" />
             </div>
         </Carte>
+
+        <Carte v-if="champs.length" titre="Informations complémentaires"><ChampsLibres v-model="form.complement" :champs="champs" :erreurs="form.errors" racine="complement" /></Carte>
 
         <div class="flex justify-end gap-3">
             <Bouton variante="neutre" :href="annuler">Annuler</Bouton>

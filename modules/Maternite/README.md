@@ -4,6 +4,7 @@ Suivi des grossesses, visites avant et après la naissance, accouchements et dos
 
 - **Dépend de** : [Patients](../Patients/README.md).
 - **Désactivable** : oui, avec `MODULES_DESACTIVES=Maternite` dans `.env`. Ses données restent en base.
+- **Droits** : `MATERNITE`.
 - **Modèles** : `Accouchement`, `Grossesse`, `NouveauNe`, `SuiviGrossesse`.
 - **Services** : `MaterniteService`.
 - **Points d'extension ouverts** : aucun.

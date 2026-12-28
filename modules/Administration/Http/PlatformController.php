@@ -11,9 +11,13 @@ namespace Modules\Administration\Http;
 
 use App\Http\Controllers\Controller;
 use App\Models\Proprietaite;
+use App\Models\Service;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
+use Modules\Administration\Services\AttributionService;
 
 class PlatformController extends Controller
 {
@@ -66,9 +70,6 @@ class PlatformController extends Controller
      */
     public function storeHospital(Request $request)
     {
-        $user = $request->user();
-        abort_unless($user->hasRole('SuperAdmin'), 403);
-
         $validated = $request->validate([
             'nom_firme' => 'required|string|max:255',
             'adresse'   => 'nullable|string|max:500',
@@ -90,9 +91,6 @@ class PlatformController extends Controller
     public function updateHospital(Request $request)
     {
         $user = $request->user();
-
-        // Seuls Admin et SuperAdmin peuvent modifier
-        abort_unless($user->hasRole(['Admin', 'SuperAdmin']), 403);
 
         // SuperAdmin peut cibler un hôpital spécifique via query param
         if ($user->hasRole('SuperAdmin') && $request->has('hospital_id')) {
@@ -131,7 +129,6 @@ class PlatformController extends Controller
     public function destroyLogo(Request $request)
     {
         $user = $request->user();
-        abort_unless($user->hasRole(['Admin', 'SuperAdmin']), 403);
 
         $hospital = $user->hasRole('SuperAdmin') && $request->has('hospital_id')
             ? Proprietaite::findOrFail($request->hospital_id)
@@ -153,7 +150,6 @@ class PlatformController extends Controller
     public function users(Request $request)
     {
         $user = $request->user();
-        abort_unless($user->hasRole(['Admin', 'SuperAdmin']), 403);
 
         // SuperAdmin peut filtrer par hôpital
         $selectedHospitalId = null;
@@ -162,58 +158,59 @@ class PlatformController extends Controller
         if ($user->hasRole('SuperAdmin')) {
             $hospitals = Proprietaite::orderBy('nom_firme')->get(['id', 'nom_firme', 'logo']);
             $selectedHospitalId = $request->get('hospital_id', $hospitals->first()?->id);
-            $query = \App\Models\User::with('roles')
+            $query = User::with('roles', 'services:id,nom')
                 ->when($selectedHospitalId, fn($q) => $q->where('proprietaite_id', $selectedHospitalId));
         } else {
             // Admin: seulement les utilisateurs de son hôpital
             $selectedHospitalId = $user->proprietaite_id;
-            $query = \App\Models\User::with('roles')
+            $query = User::with('roles', 'services:id,nom')
                 ->where('proprietaite_id', $user->proprietaite_id)
                 ->whereDoesntHave('roles', fn($q) => $q->where('name', 'SuperAdmin'));
         }
 
         $users = $query->latest()->paginate(15)->withQueryString();
 
-        // Rôles disponibles selon le contexte
-        $availableRoles = $user->hasRole('SuperAdmin')
-            ? ['SuperAdmin', 'Admin', 'Médecin', 'Infirmier', 'Réceptionniste', 'Comptable', 'Pharmacien']
-            : ['Admin', 'Médecin', 'Infirmier', 'Réceptionniste', 'Comptable', 'Pharmacien'];
+        $attribution = app(AttributionService::class);
+        $hopital = (int) $selectedHospitalId ?: null;
+        $roles = $attribution->roles($hopital)->map(fn ($r) => ['nom' => $r->name, 'libelle' => $r->libelle ?? $r->name, 'permis' => $attribution->peutDonner($user, $r, $hopital)])->values();
 
         return Inertia::render('Platform/Users/Index', [
             'users'             => $users,
             'hospitals'         => $hospitals,
             'selectedHospitalId'=> (int) $selectedHospitalId,
-            'availableRoles'    => $availableRoles,
+            'roles'             => $user->hasRole('SuperAdmin') ? $roles->prepend(['nom' => 'SuperAdmin', 'libelle' => 'SuperAdmin', 'permis' => true]) : $roles,
+            'services'          => $hopital ? Service::withoutGlobalScopes()->where(['proprietaite_id' => $hopital, 'deleted_at' => null])->orderBy('nom')->get(['id', 'nom']) : [],
             'isSuperAdmin'      => $user->hasRole('SuperAdmin'),
         ]);
     }
 
-    /**
-     * Met à jour le rôle d'un utilisateur.
-     */
-    public function updateUserRole(Request $request, \App\Models\User $user)
+    /** Rôles et services d'une personne. Elle peut en avoir plusieurs. */
+    public function updateUserRole(Request $request, User $user, AttributionService $attribution)
     {
-        $targetUser = $user;
-        $currentUser = $request->user();
-        abort_unless($currentUser->hasRole(['Admin', 'SuperAdmin']), 403);
-
-        // Évite de se retirer soi-même ses droits par erreur
-        abort_if($targetUser->is($currentUser), 403, 'Vous ne pouvez pas modifier votre propre rôle.');
-
-        // Admin ne peut modifier que les utilisateurs de son hôpital
-        if (! $currentUser->hasRole('SuperAdmin')) {
-            abort_if($targetUser->hasRole('SuperAdmin'), 403);
-            abort_unless($currentUser->proprietaite_id && $targetUser->proprietaite_id === $currentUser->proprietaite_id, 403);
-            // Admin ne peut pas assigner SuperAdmin
-            abort_if($request->role === 'SuperAdmin', 403);
-        }
-
-        $request->validate([
-            'role' => 'required|string|in:SuperAdmin,Admin,Médecin,Infirmier,Réceptionniste,Comptable,Pharmacien',
+        $auteur = $request->user();
+        $attribution->exigerCible($auteur, $user);
+        $data = $request->validate([
+            'role' => 'required_without:roles|string',
+            'roles' => 'array',
+            'roles.*' => 'string',
+            'services' => 'sometimes|array',
+            'services.*' => ['integer', Rule::exists('services', 'id')->where('proprietaite_id', $user->proprietaite_id)->whereNull('deleted_at')],
         ]);
 
-        $targetUser->syncRoles([$request->role]);
+        $connus = $attribution->roles($user->proprietaite_id)->keyBy('name');
+        $voulus = collect($data['roles'] ?? [$data['role']])->unique()->values();
+        $avant = $user->roles->pluck('name');
+        foreach ($voulus->diff($avant)->merge($avant->diff($voulus)) as $nom) {
+            $permis = $nom === 'SuperAdmin' ? $auteur->hasRole('SuperAdmin') : isset($connus[$nom]) && $attribution->peutDonner($auteur, $connus[$nom], $user->proprietaite_id);
+            abort_unless($permis, 403, 'Vous ne pouvez pas attribuer ou retirer ce rôle.');
+        }
 
-        return redirect()->back()->with('success', "Rôle mis à jour : {$request->role}.");
+        $user->syncRoles($voulus->all());
+        if (isset($data['services'])) {
+            $user->services()->sync($data['services']);
+        }
+        activity()->performedOn($user)->withProperties(['roles' => $voulus, 'services' => $data['services'] ?? null])->log("Rôles modifiés : {$user->name}");
+
+        return redirect()->back()->with('success', 'Rôles et services enregistrés.');
     }
 }

@@ -9,6 +9,8 @@
 
 namespace Modules\Patients\Http\Requests;
 
+use App\Modules\Extensions;
+use App\Support\ChampsLibres;
 use App\Support\Tenant;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
@@ -50,15 +52,30 @@ class StorePatientRequest extends FormRequest
             'entreprise_id' => ['exclude_unless:type_pat,Abonné', 'nullable', 'integer', Tenant::exists('entreprises')],
         ];
 
-        // Un champ médical envoyé par un autre rôle est ignoré, jamais enregistré.
-        if ($this->user()->estSoignant()) {
-            $regles += [
-                'groupe_sanguin' => ['nullable', Rule::in(Patient::GROUPES_SANGUINS)],
-                'allergies' => 'nullable|string|max:2000',
-                'antecedents' => 'nullable|string|max:5000',
-            ];
-        }
+        // Champs que l'hôpital a ajoutés au dossier.
+        $regles += ChampsLibres::regles(self::champs(), 'complement')[0];
 
-        return $regles;
+        // Un champ médical envoyé par un autre rôle est ignoré, jamais enregistré.
+        return $this->user()->can('ANTECEDENTS:UPDATE') ? $regles + self::reglesMedicales() : $regles;
+    }
+
+    public function attributes(): array
+    {
+        return ChampsLibres::regles(self::champs(), 'complement')[1];
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    public static function champs(): array
+    {
+        return array_merge(...array_values(Extensions::appeler('patient.champs')), ...[[]]);
+    }
+
+    public static function reglesMedicales(): array
+    {
+        return [
+            'groupe_sanguin' => ['nullable', Rule::in(Patient::GROUPES_SANGUINS)],
+            'allergies' => 'nullable|string|max:2000',
+            'antecedents' => 'nullable|string|max:5000',
+        ];
     }
 }

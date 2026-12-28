@@ -10,6 +10,7 @@
 namespace Modules\Soins\Models;
 
 use App\Models\Traits\BelongsToProprietaite;
+use App\Models\Traits\Validable;
 use App\Modules\Extensions;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -23,6 +24,7 @@ class Ordonnance extends Model
     use HasFactory;
     use SoftDeletes;
     use BelongsToProprietaite, LogsActivity;
+    use Validable;
 
     public function getActivitylogOptions(): LogOptions
     {
@@ -47,7 +49,8 @@ class Ordonnance extends Model
     /** Raison pour laquelle elle ne change plus, donnée par un autre module, ou null. */
     public function verrou(): ?string
     {
-        return array_values(Extensions::appeler('ordonnance.verrou', $this))[0] ?? null;
+        return array_values(Extensions::appeler('ordonnance.verrou', $this))[0]
+            ?? ($this->estValide() ? 'Cette ordonnance est validée et ne change plus. Faites une nouvelle ordonnance.' : null);
     }
 
     public function estVerrouillee(): bool

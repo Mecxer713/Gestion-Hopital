@@ -33,7 +33,7 @@ class ModulesTest extends TestCase
 
     public function test_un_module_coupe_disparait_sans_toucher_aux_autres(): void
     {
-        $this->desactives = ['Agenda', 'Pharmacie'];
+        $this->desactives = ['Agenda', 'RH', 'Pharmacie'];
         $this->refreshApplication();
 
         $this->assertFalse(Route::has('rendezvous.index'));

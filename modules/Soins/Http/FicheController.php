@@ -60,7 +60,7 @@ class FicheController extends Controller
     {
         $patients = Patient::latest()->get(['id', 'nom_pat', 'age_pat', 'date_naissance', 'adresse_pat']);
         return Inertia::render('Fiches/Edit', [
-            'fiche' => $fiche,
+            'fiche' => $fiche->load('validePar:id,name'),
             'patients' => $patients
         ]);
     }
@@ -82,6 +82,13 @@ class FicheController extends Controller
         $fiche->update($validated);
 
         return redirect()->route('fiches.index')->with('success', 'Fiche médicale mise à jour avec succès.');
+    }
+
+    public function valider(Request $request, Fiche $fiche)
+    {
+        $fiche->valider($request->user());
+
+        return redirect()->back()->with('success', 'Fiche validée. Elle ne se modifie plus.');
     }
 
     public function destroy(Fiche $fiche)

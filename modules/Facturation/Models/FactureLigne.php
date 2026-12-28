@@ -22,4 +22,9 @@ class FactureLigne extends Model
     {
         return $this->belongsTo(Facture::class);
     }
+
+    public function tarif()
+    {
+        return $this->belongsTo(Tarif::class)->withTrashed();
+    }
 }

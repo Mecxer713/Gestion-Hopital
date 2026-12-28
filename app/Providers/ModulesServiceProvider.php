@@ -20,9 +20,9 @@ class ModulesServiceProvider extends ServiceProvider
 {
     /** Paramètres d'adresse qui sont des identifiants de la base. */
     private const IDENTIFIANTS = [
-        'agent', 'chambre', 'client', 'code', 'commande', 'consultation', 'couverture', 'delivrance', 'demande', 'diagnostic', 'entreprise', 'facture', 'fiche',
+        'agent', 'beneficiaire', 'chambre', 'conge', 'client', 'code', 'commande', 'consultation', 'contrat', 'couverture', 'delivrance', 'dossier', 'demande', 'diagnostic', 'entreprise', 'equipement', 'etiquette', 'formulaire', 'imprimante', 'intervention', 'maintenance', 'poste', 'priseEnCharge', 'role', 'salle', 'service', 'soin', 'visite', 'acte', 'constante', 'facture', 'fiche',
         'fournisseur', 'garde', 'grossesse', 'groupe', 'hebergement', 'hospital', 'image', 'labo', 'license', 'lien', 'modele', 'ordonnance', 'paiement', 'passage',
-        'patient', 'produit', 'reception', 'releve', 'rendezvou', 'tarif', 'transfert', 'user',
+        'patient', 'produit', 'reception', 'rejet', 'releve', 'rendezvou', 'tarif', 'transfert', 'user',
     ];
 
     public function register(): void
@@ -51,6 +51,13 @@ class ModulesServiceProvider extends ServiceProvider
             $morphes["App\\Models\\{$modele}"] = 'Modules\\' . basename(dirname($fichier, 2)) . "\\Models\\{$modele}";
         }
         Relation::morphMap($morphes ?? []);
+
+        // Chaque route ne garde que les règles de ses propres paramètres : la liste envoyée au navigateur devient dix fois plus courte.
+        $this->app->booted(function () {
+            foreach (Route::getRoutes() as $route) {
+                $route->wheres = array_intersect_key($route->wheres, array_flip($route->parameterNames()));
+            }
+        });
 
         // Les fabriques restent dans database/factories, quel que soit le module du modèle.
         Factory::guessFactoryNamesUsing(fn (string $modele) => 'Database\\Factories\\' . class_basename($modele) . 'Factory');

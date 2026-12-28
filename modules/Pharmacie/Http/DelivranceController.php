@@ -30,7 +30,7 @@ class DelivranceController extends Controller
         $terme = trim((string) $request->input('search'));
 
         return Inertia::render('Pharmacie/Index', [
-            'ordonnances' => Ordonnance::latest('datedes')->latest('id')
+            'ordonnances' => Ordonnance::whereNotNull('valide_le')->latest('datedes')->latest('id')
                 ->whereHas('lignes', fn ($q) => $q->whereColumn('quantite_delivree', '<', 'quantite'))
                 ->when($terme !== '', fn ($q) => $q->where(fn ($q) => $q
                     ->whereLike('num_ordonnance', "%{$terme}%")->orWhereLike('nom_malade', "%{$terme}%")))

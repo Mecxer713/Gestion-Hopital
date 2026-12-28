@@ -2,6 +2,7 @@
 <script setup>
 import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
+import { peutUrl } from '@/droits';
 
 const props = defineProps({
     href: String,
@@ -18,7 +19,9 @@ const couleurs = {
 </script>
 
 <template>
+    <!-- Un lien vers une page interdite à cette personne n'est pas affiché. -->
     <component
+        v-if="peutUrl(href)"
         :is="balise"
         :href="href"
         :type="href ? undefined : type"

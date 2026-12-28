@@ -10,6 +10,7 @@
 namespace Modules\Facturation\Http;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Extensions;
 use App\Support\Devise;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
@@ -30,6 +31,7 @@ class TarifController extends Controller
             'categories' => Tarif::CATEGORIES,
             'groupes' => $this->fiscal->groupes(Tenant::current()),
             'programmes' => Entreprise::whereIn('type', Entreprise::PROGRAMMES)->orderBy('nom_entrep')->get(['id', 'nom_entrep']),
+            'declencheurs' => array_merge(...array_values(Extensions::appeler('facturation.declencheurs')), ...[[]]),
             'devises' => Devise::autorisees(Tenant::current()),
         ]);
     }
@@ -65,6 +67,7 @@ class TarifController extends Controller
             'prix' => 'required|numeric|min:0.01|max:99999999',
             'devise' => ['required', Rule::in(Devise::autorisees(Tenant::current()))],
             'actif' => 'boolean',
+            'declencheur' => 'nullable|string|max:80',
             'groupe_taxe' => ['nullable', Rule::in(array_map('strval', array_keys($this->fiscal->groupes(Tenant::current()))))],
             'programme_id' => ['nullable', 'integer', Tenant::exists('entreprises')->whereIn('type', Entreprise::PROGRAMMES)],
         ]);

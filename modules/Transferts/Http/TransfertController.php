@@ -80,7 +80,7 @@ class TransfertController extends Controller
         return Inertia::render('Transferts/Show', [
             'transfert' => $transfert->load('proprietaite:id,nom_firme,telephone', 'destination:id,nom_firme,telephone')->makeVisible('dossier'),
             'recu' => $recu,
-            'medecin' => $request->user()->hasRole('Médecin'),
+            'medecin' => $request->user()->can('TRANSFERTS:VALIDATE'),
             'ressemblants' => $recu && $transfert->statut === Transfert::ENVOYE ? $this->transferts->ressemblants($transfert) : [],
         ]);
     }

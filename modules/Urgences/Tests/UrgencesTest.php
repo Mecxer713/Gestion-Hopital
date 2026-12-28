@@ -46,6 +46,8 @@ class UrgencesTest extends HospitalTestCase
         $this->post("/urgences/{$c->id}/appel", ['salle' => 'Salle 2'])->assertSessionHasNoErrors();
         $this->get('/urgences/ecran')->assertInertia(fn (Assert $p) => $p->where('appels.0.numero', 'U003')->missing('appels.0.patient')->missing('appels.0.patient_id'));
         $this->post("/urgences/{$c->id}/prise-en-charge")->assertRedirect("/urgences/{$c->id}");
+        $this->post("/urgences/{$c->id}/sortie", ['orientation' => 'Domicile'])->assertForbidden();
+        $this->actingAs($this->utilisateur('Médecin', $this->hopitalA));
         $this->post("/urgences/{$c->id}/sortie", ['orientation' => 'Hospitalisation'])->assertSessionHasErrors('compte_rendu');
         $this->post("/urgences/{$c->id}/sortie", ['orientation' => 'Hospitalisation', 'compte_rendu' => 'Choc traité.'])->assertSessionHasNoErrors();
         $this->put("/urgences/{$c->id}/tri", ['niveau' => 5])->assertSessionHasErrors('passage');

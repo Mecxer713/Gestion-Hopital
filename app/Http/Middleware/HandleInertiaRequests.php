@@ -39,6 +39,8 @@ class HandleInertiaRequests extends Middleware
                     'email'         => $user->email,
                     'avatar_url'    => $user->avatar_url,
                     'roles'         => $user->getRoleNames(),
+                    'roles_libelles' => $user->roles->map(fn ($r) => $r->libelle ?? $r->name),
+                    'droits'        => app(\App\Droits\Droits::class)->pour($user),
                     'is_super_admin'=> $user->hasRole('SuperAdmin'),
                     'two_factor_enabled' => $user->hasEnabledTwoFactorAuthentication(),
                     'proprietaite'  => $proprietaite ? [

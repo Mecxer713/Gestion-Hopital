@@ -131,8 +131,20 @@ class StockService
         });
     }
 
-    /** Sort les lots qui périment en premier. Les lots périmés ne sont jamais délivrés. */
+    /** Délivrance d'une ligne d'ordonnance. */
     public function delivrer(Produit $produit, int $quantite, int $delivranceId, int $ligneId): void
+    {
+        $this->prelever($produit, $quantite, 'Délivrance', ['delivrance_id' => $delivranceId, 'ordonnance_ligne_id' => $ligneId]);
+    }
+
+    /** Sortie interne, par exemple des consommables pour un service. */
+    public function sortir(Produit $produit, int $quantite, string $motif): void
+    {
+        DB::transaction(fn () => $this->prelever($produit, $quantite, 'Sortie interne', ['motif' => $motif]));
+    }
+
+    /** Sort les lots qui périment en premier. Un lot périmé ne sort jamais. */
+    private function prelever(Produit $produit, int $quantite, string $type, array $details): void
     {
         $lots = $produit->lots()->disponibles()->lockForUpdate()->get();
         if ($lots->sum('quantite') < $quantite) {
@@ -143,7 +155,7 @@ class StockService
 
         foreach ($lots as $lot) {
             $pris = min($quantite, $lot->quantite);
-            $this->mouvoir($lot, -$pris, 'Délivrance', ['delivrance_id' => $delivranceId, 'ordonnance_ligne_id' => $ligneId]);
+            $this->mouvoir($lot, -$pris, $type, $details);
             $quantite -= $pris;
             if ($quantite === 0) {
                 return;

@@ -8,6 +8,7 @@
  */
 
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SearchController;
 use Illuminate\Support\Facades\Route;
@@ -23,6 +24,9 @@ Route::get('/license-error', fn () => Inertia::render('LicenseError'))->name('li
 Route::middleware(['auth', 'check.license'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->middleware('verified')->name('dashboard');
     Route::get('/search', [SearchController::class, 'index'])->name('search');
+
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('/notifications/lire', [NotificationController::class, 'lire'])->name('notifications.lire');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::post('/profile', [ProfileController::class, 'update'])->name('profile.update');

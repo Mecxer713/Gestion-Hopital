@@ -58,7 +58,7 @@ class PaiementTest extends HospitalTestCase
 
     public function test_paiement_en_especes_garde_la_devise_de_la_facture(): void
     {
-        $this->actingAs($this->utilisateur('Réceptionniste', $this->hopitalA));
+        $this->actingAs($this->utilisateur('Comptable', $this->hopitalA));
         $facture = $this->facture();
         $this->post('/caisse/ouvrir');
 

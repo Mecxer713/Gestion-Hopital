@@ -2,21 +2,24 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import DataTable from '@/Components/DataTable.vue';
-import { Head, router, useForm } from '@inertiajs/vue3';
-import { ref, computed, watch } from 'vue';
-import { Users, Building2, Shield, ChevronDown, X } from 'lucide-vue-next';
+import Bouton from '@/Components/Bouton.vue';
+import InputError from '@/Components/InputError.vue';
+import Modal from '@/Components/Modal.vue';
+import { peutRoute } from '@/droits';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import { ref, computed } from 'vue';
+import { Users, Building2, Shield } from 'lucide-vue-next';
 
 const props = defineProps({
     users:              { type: Object, required: true },
     hospitals:          { type: Array,  default: () => [] },
     selectedHospitalId: { type: Number, default: null },
-    availableRoles:     { type: Array,  default: () => [] },
+    roles:              { type: Array,  default: () => [] },
+    services:           { type: Array,  default: () => [] },
     isSuperAdmin:       { type: Boolean, default: false },
 });
 
 const selectedHospital = ref(props.selectedHospitalId);
-const roleDropdown = ref(null);
-const editingUserId = ref(null);
 
 const columns = [
     { key: 'name',  label: 'Utilisateur' },
@@ -34,13 +37,16 @@ const selectedHospitalName = computed(() =>
     props.hospitals.find(h => h.id === selectedHospital.value)?.nom_firme || 'Tous les hôpitaux'
 );
 
-// Changer le rôle d'un utilisateur
-const updateRole = (userId, role) => {
-    router.put(route('platform.users.role', userId), { role }, {
-        preserveScroll: true,
-        onSuccess: () => { editingUserId.value = null; },
-    });
+// Rôles et services d'une personne
+const choisi = ref(null);
+const form = useForm({ roles: [], services: [] });
+const ouvrir = (u) => {
+    choisi.value = u;
+    form.clearErrors();
+    form.roles = u.roles.map((r) => r.name);
+    form.services = u.services.map((s) => s.id);
 };
+const enregistrer = () => form.put(route('platform.users.role', choisi.value.id), { preserveScroll: true, onSuccess: () => { choisi.value = null; } });
 
 const roleColors = {
     'SuperAdmin':     'bg-violet-50 text-violet-700 border border-violet-200',
@@ -130,37 +136,42 @@ const roleColors = {
                                 :class="roleColors[role.name] || 'bg-secondary-50 text-secondary-700 border border-secondary-200'"
                             >
                                 <Shield class="w-3 h-3" />
-                                {{ role.name }}
+                                {{ role.libelle || role.name }}
                             </span>
+                            <span v-if="item.services?.length" class="text-xs text-secondary-500">{{ item.services.map((s) => s.nom).join(', ') }}</span>
                             <span v-if="!item.roles?.length" class="text-xs text-secondary-400 italic">Sans rôle</span>
                         </div>
                     </div>
                 </template>
 
-                <!-- Actions: changer rôle -->
                 <template #actions="{ item }">
-                    <div class="relative group">
-                        <div class="flex items-center gap-1.5">
-                            <!-- Role selector -->
-                            <select
-                                @change="updateRole(item.id, $event.target.value)"
-                                class="text-xs font-semibold rounded-lg border border-secondary-200 bg-secondary-50 px-2.5 py-1.5 text-secondary-700 focus:outline-none focus:ring-2 focus:ring-primary-500 cursor-pointer hover:border-primary-300 transition-colors"
-                                :value="item.roles?.[0]?.name || ''"
-                            >
-                                <option value="" disabled>Changer de rôle...</option>
-                                <option
-                                    v-for="role in availableRoles"
-                                    :key="role"
-                                    :value="role"
-                                    :selected="item.roles?.[0]?.name === role"
-                                >
-                                    {{ role }}
-                                </option>
-                            </select>
-                        </div>
-                    </div>
+                    <template v-if="item.id !== $page.props.auth.user.id && peutRoute('platform.users.role')">
+                        <button type="button" class="rounded-lg border border-secondary-200 bg-white px-3 py-1.5 text-xs font-semibold text-secondary-700 hover:border-primary-300" @click="ouvrir(item)">Rôles et services</button>
+                        <Link v-if="item.proprietaite_id" :href="route('droits.personne', item.id)" class="rounded-lg border border-secondary-200 bg-white px-3 py-1.5 text-xs font-semibold text-secondary-700 hover:border-primary-300">Droits personnels</Link>
+                    </template>
                 </template>
             </DataTable>
         </div>
+
+        <Modal :show="!!choisi" @close="choisi = null">
+            <form v-if="choisi" class="space-y-6 p-6" @submit.prevent="enregistrer">
+                <h3 class="text-lg font-semibold text-secondary-900">{{ choisi.name }}</h3>
+                <fieldset>
+                    <legend class="text-sm font-medium text-secondary-900">Rôles</legend>
+                    <div class="mt-2 grid gap-2 sm:grid-cols-2">
+                        <label v-for="r in roles" :key="r.nom" class="flex items-center gap-2 text-sm" :class="r.permis ? 'text-secondary-800' : 'text-secondary-400'"><input v-model="form.roles" type="checkbox" :value="r.nom" :disabled="!r.permis" class="rounded border-secondary-300">{{ r.libelle }}</label>
+                    </div>
+                    <InputError :message="form.errors.roles" />
+                </fieldset>
+                <fieldset v-if="services.length">
+                    <legend class="text-sm font-medium text-secondary-900">Services</legend>
+                    <p class="text-xs text-secondary-500">Affectée à un service, la personne ne modifie que les dossiers des patients de ce service.</p>
+                    <div class="mt-2 grid gap-2 sm:grid-cols-2">
+                        <label v-for="s in services" :key="s.id" class="flex items-center gap-2 text-sm text-secondary-800"><input v-model="form.services" type="checkbox" :value="s.id" class="rounded border-secondary-300">{{ s.nom }}</label>
+                    </div>
+                </fieldset>
+                <div class="flex justify-end gap-3"><Bouton variante="neutre" @click="choisi = null">Annuler</Bouton><Bouton type="submit" :disabled="form.processing">Enregistrer</Bouton></div>
+            </form>
+        </Modal>
     </AuthenticatedLayout>
 </template>

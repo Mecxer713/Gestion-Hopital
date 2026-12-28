@@ -9,11 +9,16 @@
 
 namespace Modules\Imagerie\Http;
 
+use App\Droits\Droits;
 use App\Http\Controllers\Controller;
+use App\Notifications\Avis;
+use App\Support\Acte;
+use App\Support\Disponibilite;
 use App\Support\Numero;
 use App\Support\Tenant;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -64,8 +69,11 @@ class ImagerieController extends Controller
                 'prescripteur' => 'required|string|max:255',
                 'urgent' => 'boolean',
             ]),
+            'prescripteur_id' => $request->user()->id,
             'num_demande' => Numero::suivant(Tenant::id(), 'imagerie', 'IMG', 'demandes_imagerie', 'num_demande'),
         ]);
+
+        Avis::envoyer(app(Droits::class)->personnes('IMAGERIE:SCHEDULE'), 'Nouvelle demande d\'imagerie', "{$demande->num_demande}, {$demande->modalite}", route('imagerie.show', $demande, false), (bool) $demande->urgent);
 
         return redirect()->route('imagerie.show', $demande)->with('success', "Demande {$demande->num_demande} enregistrée.");
     }
@@ -73,9 +81,8 @@ class ImagerieController extends Controller
     public function show(Request $request, DemandeImagerie $demande)
     {
         return Inertia::render('Imagerie/Show', [
-            'demande' => $demande->load('patient:id,nom_pat,num_dossier', 'images', 'interprete:id,name'),
+            'demande' => $demande->load('patient:id,nom_pat,num_dossier', 'images', 'interprete:id,name', 'validePar:id,name', 'avenants'),
             'taille_max' => config('imagerie.taille_max'),
-            'medecin' => $this->estMedecin($request),
         ]);
     }
 
@@ -110,17 +117,38 @@ class ImagerieController extends Controller
         return redirect()->back()->with('success', 'Image retirée.');
     }
 
-    /** Seul un médecin signe un compte rendu. */
+    /** Signe le compte rendu : il ne change plus ensuite. */
     public function interpreter(Request $request, DemandeImagerie $demande)
     {
-        abort_unless($this->estMedecin($request), 403);
         $data = $request->validate(['compte_rendu' => 'required|string|max:20000', 'conclusion' => 'required|string|max:5000']);
-        $demande->update([
+        $demande->valider($request->user(), [
             ...$data, 'statut' => DemandeImagerie::INTERPRETE, 'realise_le' => $demande->realise_le ?? now(),
             'interprete_par_id' => $request->user()->id, 'interprete_le' => now(),
         ]);
 
-        return redirect()->back()->with('success', 'Compte rendu enregistré.');
+        Acte::realise($demande, $demande->patient_id, ["imagerie:{$demande->modalite}", 'imagerie'], "{$demande->modalite}, {$demande->region}", 'Imagerie');
+        Avis::envoyer($demande->prescripteurCompte, 'Compte rendu d\'imagerie disponible', "{$demande->num_demande}, {$demande->modalite}", route('imagerie.show', $demande, false), (bool) $demande->urgent);
+
+        return redirect()->back()->with('success', 'Compte rendu signé. Le prescripteur est prévenu.');
+    }
+
+    public function avenant(Request $request, DemandeImagerie $demande)
+    {
+        $demande->ajouterAvenant($request->user(), ...$request->validate(['motif' => 'required|string|max:255', 'texte' => 'required|string|max:10000']));
+        Avis::envoyer($demande->prescripteurCompte, 'Compte rendu rectifié', "{$demande->num_demande} : un avenant a été ajouté.", route('imagerie.show', $demande, false), true);
+
+        return redirect()->back()->with('success', 'Avenant ajouté, le prescripteur est prévenu.');
+    }
+
+    /** Réserve la salle : deux examens ne peuvent pas s'y chevaucher. */
+    public function planifier(Request $request, DemandeImagerie $demande)
+    {
+        $data = $request->validate(['planifie_le' => 'required|date', 'duree' => 'required|integer|min:5|max:480', 'salle' => 'required|string|max:60'], [], ['planifie_le' => 'date', 'duree' => 'durée']);
+        $debut = Carbon::parse($data['planifie_le']);
+        Disponibilite::exiger('planifie_le', null, $data['salle'], $debut, $debut->copy()->addMinutes((int) $data['duree']), ['imagerie', $demande->id]);
+        $demande->update($data);
+
+        return redirect()->back()->with('success', 'Examen planifié.');
     }
 
     public function destroy(DemandeImagerie $demande)
@@ -139,13 +167,8 @@ class ImagerieController extends Controller
             return redirect()->back()->with('error', 'Le compte rendu est disponible après l\'interprétation.');
         }
 
-        return Pdf::loadView('imagerie::compte-rendu', ['demande' => $demande->load('patient', 'interprete'), 'hopital' => $demande->proprietaite])
+        return Pdf::loadView('imagerie::compte-rendu', ['demande' => $demande->load('patient', 'interprete', 'avenants'), 'hopital' => $demande->proprietaite])
             ->stream("imagerie-{$demande->num_demande}.pdf");
-    }
-
-    private function estMedecin(Request $request): bool
-    {
-        return $request->user()->hasRole('Médecin');
     }
 
     private function exigerNonInterprete(DemandeImagerie $demande): void
