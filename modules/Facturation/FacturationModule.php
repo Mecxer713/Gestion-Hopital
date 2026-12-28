@@ -15,6 +15,7 @@ use App\Support\Devise;
 use App\Support\Tenant;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Database\Eloquent\Model;
+use Modules\Facturation\Http\FactureController;
 use Modules\Facturation\Models\ActeFacturable;
 use Modules\Facturation\Models\ComptePatient;
 use Modules\Facturation\Models\Couverture;
@@ -168,5 +169,7 @@ class FacturationModule extends Module
                     ->groupBy(fn (Paiement $p) => $p->recu_le->format('Y-m'))->map(fn ($lot) => (float) $lot->sum('montant_recu'))->all()],
             ];
         });
+        Extensions::ajouter('documents', 'facture', fn () => ['titre' => 'Facture et reçu', 'module' => 'Facturation', 'droit' => 'FACTURES:PRINT', 'url' => fn (int $id) => route('factures.pdf', $id),
+            'pdf' => fn (int $id) => app(FactureController::class)->generatePdf(Facture::findOrFail($id))]);
     }
 }

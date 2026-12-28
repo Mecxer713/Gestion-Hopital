@@ -11,6 +11,7 @@ namespace Modules\Patients;
 
 use App\Modules\Extensions;
 use App\Modules\Module;
+use App\Support\Etiquette;
 use Modules\Patients\Fhir\PatientFhir;
 use Modules\Patients\Models\Patient;
 
@@ -69,5 +70,23 @@ class PatientsModule extends Module
             ])->all());
 
         Extensions::ajouter('rapport.activite', 'patients', fn ($debut, $fin) => ['Nouveaux patients' => Patient::whereBetween('created_at', [$debut, $fin])->count()]);
+        // Étiquettes du dossier. Les données médicales n'y vont que pour un soignant.
+        $etiquette = fn (Patient $p) => [
+            'nom' => $p->nom_pat, 'num_dossier' => $p->num_dossier, 'naissance' => $p->date_naissance_estimee ? '' : $p->date_naissance?->format('d/m/Y'), 'age' => $p->ageTexte(), 'sexe' => $p->sexe, 'telephone' => $p->tel_pat,
+            'groupe' => auth()->user()?->can('ANTECEDENTS:READ') ? $p->groupe_sanguin : '', 'allergies' => auth()->user()?->can('ANTECEDENTS:READ') ? str_replace("\n", ', ', (string) $p->allergies) : '',
+        ];
+        $commun = [
+            'module' => 'Patients', 'droit' => 'PATIENTS:READ', 'donnees' => fn (int $id) => [$etiquette(Patient::findOrFail($id))],
+            'champs' => ['nom' => 'Nom', 'num_dossier' => 'N° de dossier', 'naissance' => 'Date de naissance', 'age' => 'Âge', 'sexe' => 'Sexe', 'telephone' => 'Téléphone', 'groupe' => 'Groupe sanguin', 'allergies' => 'Allergies'],
+            'exemple' => ['nom' => 'KABONGO Marie', 'num_dossier' => 'P-2026-00012', 'naissance' => '14/03/1990', 'age' => '36 ans', 'sexe' => 'F', 'telephone' => '+243 810 000 000', 'groupe' => 'O+', 'allergies' => 'Pénicilline'],
+        ];
+        Extensions::ajouter('etiquettes', 'patient', fn () => [...$commun, 'titre' => 'Dossier du patient', 'largeur' => 62, 'hauteur' => 29, 'elements' => [
+            Etiquette::texte('{nom}', 2, 2, 58, 5, 11, true), Etiquette::texte('{sexe}  {naissance}  {age}', 2, 7.5, 58, 4), Etiquette::texte('Dossier {num_dossier}', 2, 11.5, 58, 4, 8, true),
+            Etiquette::code('code128', '{num_dossier}', 2, 16.5, 58, 10.5),
+        ]]);
+        Extensions::ajouter('etiquettes', 'bracelet', fn () => [...$commun, 'titre' => 'Bracelet du patient', 'largeur' => 150, 'hauteur' => 25, 'elements' => [
+            Etiquette::code('qr', '{num_dossier}', 3, 3, 19, 19), Etiquette::texte('{nom}', 26, 3, 80, 7, 14, true), Etiquette::texte('{sexe}  {naissance}  {age}', 26, 10.5, 80, 5, 10),
+            Etiquette::texte('Dossier {num_dossier}', 26, 16, 80, 5, 10), Etiquette::texte('{groupe}', 110, 3, 37, 7, 14, true, 'droite'), Etiquette::texte('{allergies}', 110, 11, 37, 11, 8, true, 'droite'),
+        ]]);
     }
 }

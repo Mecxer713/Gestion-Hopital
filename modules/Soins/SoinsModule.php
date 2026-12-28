@@ -15,6 +15,7 @@ use Modules\Patients\Models\Patient;
 use Modules\Patients\PatientsModule;
 use Modules\Soins\Fhir\ConsultationFhir;
 use Modules\Soins\Fhir\PrescriptionFhir;
+use Modules\Soins\Http\OrdonnanceController;
 use Modules\Soins\Models\Consultation;
 use Modules\Soins\Models\Fiche;
 use Modules\Soins\Models\Ordonnance;
@@ -115,5 +116,7 @@ class SoinsModule extends Module
             'Consultations' => Consultation::whereBetween('dateCreation', [$debut->toDateString(), $fin->toDateString()])->count(),
             'Ordonnances' => Ordonnance::whereBetween('datedes', [$debut->toDateString(), $fin->toDateString()])->count(),
         ]);
+        Extensions::ajouter('documents', 'ordonnance', fn () => ['titre' => 'Ordonnance', 'module' => 'Soins', 'droit' => 'ORDONNANCES:PRINT', 'url' => fn (int $id) => route('ordonnances.pdf', $id),
+            'pdf' => fn (int $id) => app(OrdonnanceController::class)->generatePdf(Ordonnance::findOrFail($id)), 'patient' => fn (int $id) => Ordonnance::findOrFail($id)->patient]);
     }
 }

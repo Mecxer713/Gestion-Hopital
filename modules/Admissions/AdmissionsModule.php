@@ -12,6 +12,7 @@ namespace Modules\Admissions;
 use App\Models\User;
 use App\Modules\Extensions;
 use App\Modules\Module;
+use App\Support\Etiquette;
 use Modules\Admissions\Models\Visite;
 use Modules\Admissions\Services\AdmissionService;
 use Modules\Facturation\FacturationModule;
@@ -63,5 +64,18 @@ class AdmissionsModule extends Module
             ]),
         ]);
         Extensions::ajouter('rapport.activite', 'admissions', fn ($debut, $fin) => ['Visites' => Visite::where('statut', '!=', Visite::ANNULEE)->whereBetween('arrivee_le', [$debut, $fin])->count()]);
+        Extensions::ajouter('etiquettes', 'visite', fn () => [
+            'titre' => 'Visite', 'module' => 'Admissions', 'droit' => 'ADMISSIONS:READ', 'largeur' => 62, 'hauteur' => 29,
+            'champs' => ['numero' => 'N° de visite', 'type' => 'Type', 'service' => 'Service', 'medecin' => 'Médecin', 'arrivee' => 'Arrivée', 'nom' => 'Patient', 'num_dossier' => 'N° de dossier'],
+            'exemple' => ['numero' => 'VIS-2026-00101', 'type' => 'Consultation', 'service' => 'Médecine interne', 'medecin' => 'Dr Ilunga', 'arrivee' => '28/12/2026 08:00', 'nom' => 'KABONGO Marie', 'num_dossier' => 'P-2026-00012'],
+            'elements' => [Etiquette::texte('{nom}', 2, 2, 58, 5, 11, true), Etiquette::texte('Dossier {num_dossier}', 2, 7.5, 58, 4), Etiquette::texte('{type}  {service}', 2, 11.5, 58, 4), Etiquette::code('code128', '{numero}', 2, 16, 58, 7), Etiquette::texte('{numero}  {arrivee}', 2, 24, 58, 4, 7)],
+            'donnees' => function (int $id) {
+                $v = Visite::with('patient', 'service', 'medecin')->findOrFail($id);
+
+                return [[
+                'numero' => $v->numero, 'type' => $v->type, 'service' => $v->service?->nom, 'medecin' => $v->medecin?->name, 'arrivee' => $v->arrivee_le->format('d/m/Y H:i'), 'nom' => $v->patient->nom_pat, 'num_dossier' => $v->patient->num_dossier,
+            ]];
+            },
+        ]);
     }
 }

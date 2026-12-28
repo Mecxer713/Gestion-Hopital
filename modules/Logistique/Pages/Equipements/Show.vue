@@ -5,6 +5,7 @@ import { ref } from 'vue';
 import Bouton from '@/Components/Bouton.vue';
 import Carte from '@/Components/Carte.vue';
 import Champ from '@/Components/Champ.vue';
+import Imprimer from '@/Components/Imprimer.vue';
 import PageModule from '@/Components/PageModule.vue';
 import TableauSimple from '@/Components/TableauSimple.vue';
 import FormulaireEquipement from '@modules/Logistique/Components/FormulaireEquipement.vue';
@@ -23,7 +24,7 @@ const options = (f, apres) => ({ preserveScroll: true, onSuccess: () => { f.rese
 
 <template>
     <PageModule :titre="equipement.nom" :sous-titre="`${equipement.code}, ${equipement.statut.toLowerCase()}`" :retour="route('equipements.index')" largeur="max-w-5xl">
-        <template #actions><Bouton v-if="peutRoute('equipements.destroy')" variante="danger" @click="supprimer">Retirer</Bouton></template>
+        <template #actions><Imprimer type="equipement" :id="equipement.id" texte="Étiquette" /><Bouton v-if="peutRoute('equipements.destroy')" variante="danger" @click="supprimer">Retirer</Bouton></template>
         <Carte v-if="peutRoute('maintenances.store')" titre="Signaler une panne ou planifier un entretien">
             <form class="grid items-start gap-4 sm:grid-cols-4" @submit.prevent="panne.post(route('maintenances.store', e.id), options(panne))">
                 <Champ id="type" v-model="panne.type" type="select" label="Type" :options="['Panne', 'Entretien']" />

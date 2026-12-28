@@ -5,9 +5,10 @@ import { computed } from 'vue';
 import Bouton from '@/Components/Bouton.vue';
 import Carte from '@/Components/Carte.vue';
 import ChampsLibres from '@/Components/ChampsLibres.vue';
+import Imprimer from '@/Components/Imprimer.vue';
 import PageModule from '@/Components/PageModule.vue';
 import Validation from '@/Components/Validation.vue';
-import { peutRoute } from '@/droits';
+import { peut, peutRoute } from '@/droits';
 import { dateHeure } from '@/format';
 
 const props = defineProps({ fiche: Object, reponses: Array });
@@ -20,6 +21,7 @@ const supprimer = () => confirm('Supprimer ce brouillon ?') && router.delete(rou
 <template>
     <PageModule :titre="fiche.titre" :sous-titre="`${fiche.patient.nom_pat}, dossier ${fiche.patient.num_dossier}. Remplie le ${dateHeure(fiche.created_at)} par ${fiche.user?.name || 'inconnu'}`" :retour="route('patients.show', fiche.patient.id)" largeur="max-w-4xl">
         <template #actions>
+            <Imprimer v-if="peut('FICHES_PATIENT:PRINT')" genre="document" type="fiche" :id="fiche.id" texte="Imprimante du poste" />
             <Bouton variante="neutre" externe target="_blank" :href="route('fiches-patient.pdf', fiche.id)">Imprimer</Bouton>
             <Bouton v-if="!fiche.valide_le && peutRoute('fiches-patient.destroy')" variante="neutre" @click="supprimer">Supprimer</Bouton>
         </template>

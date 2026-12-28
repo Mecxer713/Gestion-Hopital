@@ -8,6 +8,6 @@ Demandes de radiographie, échographie et scanner, images et comptes rendus.
 - **Modèles** : `DemandeImagerie`, `ImageImagerie`.
 - **Services** : `ImageService`.
 - **Points d'extension ouverts** : `acte.realise`.
-- **Points d'extension utilisés** : `facturation.declencheurs`, `salle.occupee`, `fhir`, `patient.rattachements`, `patient.dossier`, `rapport.activite`, `sauvegarde.dossiers`.
+- **Points d'extension utilisés** : `facturation.declencheurs`, `salle.occupee`, `fhir`, `patient.rattachements`, `patient.dossier`, `rapport.activite`, `sauvegarde.dossiers`, `etiquettes`, `documents`.
 
 Tests du module : `php artisan test modules/Imagerie/Tests`

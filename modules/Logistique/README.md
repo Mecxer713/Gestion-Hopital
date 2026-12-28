@@ -8,6 +8,6 @@
 - **Modèles** : `DemandeMateriel`, `Equipement`, `Maintenance`.
 - **Services** : aucun.
 - **Points d'extension ouverts** : aucun.
-- **Points d'extension utilisés** : aucun.
+- **Points d'extension utilisés** : `etiquettes`.
 
 Tests du module : `php artisan test modules/Logistique/Tests`

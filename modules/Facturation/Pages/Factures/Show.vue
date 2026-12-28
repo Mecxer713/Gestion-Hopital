@@ -1,5 +1,6 @@
 <!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
+import Imprimer from '@/Components/Imprimer.vue';
 import { peut } from '@/droits';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { computed } from 'vue';
@@ -62,6 +63,7 @@ const colonnesPaiements = [
             <Bouton v-if="creditable" variante="neutre" @click="crediter">Établir un avoir</Bouton>
             <Bouton v-if="modifiable" variante="neutre" :href="route('factures.edit', facture.id)">Modifier</Bouton>
             <Bouton v-if="gopay_en_attente" variante="neutre" :href="route('factures.payment.success', facture.id)">Vérifier le paiement GoPay</Bouton>
+            <Imprimer v-if="peut('FACTURES:PRINT')" genre="document" type="facture" :id="facture.id" texte="Imprimer" />
             <Bouton variante="neutre" externe :href="route('factures.pdf', facture.id)">PDF</Bouton>
             <Bouton variante="neutre" @click="imprimer">Imprimer</Bouton>
             <Bouton v-if="payable" :href="route('factures.checkout', facture.id)">Encaisser</Bouton>
