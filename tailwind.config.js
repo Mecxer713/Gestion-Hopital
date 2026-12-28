@@ -10,6 +10,8 @@ export default {
         './storage/framework/views/*.php',
         './resources/views/**/*.blade.php',
         './resources/js/**/*.vue',
+        './modules/**/*.vue',
+        './modules/**/*.blade.php',
         './resources/js/**/*.jsx',
         './app/View/Components/**/*.php',
         './app/Livewire/**/*.php',
