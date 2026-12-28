@@ -14,10 +14,14 @@ use App\Modules\Module;
 use App\Support\Devise;
 use App\Support\Tenant;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Database\Eloquent\Model;
+use Modules\Facturation\Models\ActeFacturable;
+use Modules\Facturation\Models\ComptePatient;
 use Modules\Facturation\Models\Couverture;
 use Modules\Facturation\Models\Facture;
 use Modules\Facturation\Models\Paiement;
 use Modules\Facturation\Portail\FacturePortail;
+use Modules\Facturation\Services\CompteService;
 use Modules\Facturation\Services\PayeurService;
 use Modules\Patients\Models\Patient;
 use Modules\Patients\PatientsModule;
@@ -40,8 +44,13 @@ class FacturationModule extends Module
         return [
             'FACTURES' => [
                 'libelle' => 'Factures',
-                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Créer', 'UPDATE' => 'Modifier', 'DELETE' => 'Annuler', 'VALIDATE' => 'Solder les prises en charge et valider', 'EXPORT' => 'Exporter', 'PRINT' => 'Imprimer'],
-                'roles' => ['SuperAdmin' => 'READ', 'Directeur médical' => 'READ', 'Réceptionniste' => 'READ PRINT', 'Comptable' => 'READ CREATE UPDATE VALIDATE EXPORT PRINT'],
+                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Créer', 'UPDATE' => 'Modifier', 'DELETE' => 'Annuler', 'VALIDATE' => 'Solder les prises en charge et valider', 'DISCOUNT' => 'Accorder une remise', 'EXPORT' => 'Exporter', 'PRINT' => 'Imprimer'],
+                'roles' => ['SuperAdmin' => 'READ', 'Directeur médical' => 'READ', 'Réceptionniste' => 'READ PRINT', 'Comptable' => 'READ CREATE UPDATE VALIDATE DISCOUNT EXPORT PRINT'],
+            ],
+            'COMPTES' => [
+                'libelle' => 'Compte du patient, actes à facturer',
+                'actions' => ['READ' => 'Consulter', 'UPDATE' => 'Donner ou corriger un prix', 'DELETE' => 'Retirer un acte'],
+                'roles' => ['Directeur médical' => 'READ', 'Réceptionniste' => 'READ', 'Comptable' => 'READ UPDATE DELETE'],
             ],
             'PAIEMENTS' => [
                 'libelle' => 'Encaissements',
@@ -89,6 +98,7 @@ class FacturationModule extends Module
 
         return [
             $entree('billing', 'factures.index', 'CreditCard', 300),
+            $entree('accounts', 'comptes.index', 'ClipboardList', 299),
             $entree('cash', 'caisse.index', 'Wallet', 301),
             $entree('tariffs', 'tarifs.index', 'Tags', 302),
             $entree('companies', 'entreprises.index', 'Handshake', 303),
@@ -97,6 +107,20 @@ class FacturationModule extends Module
 
     protected function demarrer(): void
     {
+        Extensions::ajouter('acte.realise', 'compte', fn (Model $source, int $patient, array $cles, string $libelle, string $categorie, float $quantite) => app(CompteService::class)
+            ->ajouter($source, $patient, $cles, $libelle, $categorie, $quantite));
+        Extensions::ajouter('acte.annule', 'compte', function (Model $source) {
+            app(CompteService::class)->annuler($source);
+        });
+        Extensions::ajouter('patient.rattachements', 'comptes', fn () => [ComptePatient::class, 'patient_id']);
+        Extensions::ajouter('patient.rattachements', 'actes', fn () => [ActeFacturable::class, 'patient_id']);
+        Extensions::ajouter('patient.dossier', 'compte', fn (Patient $p, $user, ?int $limite = 50) => ! $user->can('COMPTES:READ') ? null : [
+            'titre' => 'Compte', 'ordre' => 59, 'action' => ['texte' => 'Ouvrir le compte', 'url' => route('comptes.show', $p), 'entete' => true],
+            'colonnes' => [['key' => 'date', 'label' => 'Date', 'type' => 'dateHeure'], ['key' => 'libelle', 'label' => 'Acte'], ['key' => 'montant', 'label' => 'Montant', 'type' => 'montant', 'droite' => true], ['key' => 'statut', 'label' => 'Statut']],
+            'lignes' => ActeFacturable::where('patient_id', $p->id)->latest('realise_le')->limit($limite)->get()->map(fn (ActeFacturable $a) => [
+                'id' => $a->id, 'date' => $a->realise_le->format('Y-m-d H:i'), 'libelle' => $a->libelle, 'montant' => $a->prix === null ? null : $a->quantite * $a->prix, 'devise' => $a->devise, 'statut' => $a->statut,
+            ]),
+        ]);
         Extensions::ajouter('portail', 'facture', fn () => app(FacturePortail::class));
         // Sommes du mois par devise.
         Extensions::ajouter('rapport.recettes', 'facturation', fn ($debut, $fin) => [

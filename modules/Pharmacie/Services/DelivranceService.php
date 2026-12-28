@@ -14,6 +14,7 @@ use App\Support\Devise;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Facturation\Models\Facture;
+use Modules\Facturation\Services\CompteService;
 use Modules\Facturation\Services\FacturationService;
 use Modules\Pharmacie\Models\Delivrance;
 use Modules\Soins\Models\Ordonnance;
@@ -28,6 +29,7 @@ class DelivranceService
         private AllergieService $allergies,
         private StockService $stock,
         private FacturationService $facturation,
+        private CompteService $comptes,
     ) {}
 
     /**
@@ -75,10 +77,20 @@ class DelivranceService
                 ];
             }
 
+            $devise = Devise::parDefaut($ordonnance->proprietaite);
+            // Pendant un séjour, les médicaments vont sur le compte et se règlent à la sortie.
+            if ($this->comptes->regleALaSortie($ordonnance->patient_id)) {
+                foreach ($facturees as $i => $l) {
+                    $this->comptes->ajouter($delivrance, $ordonnance->patient_id, [], $l['libelle'], 'Pharmacie', $l['quantite'], ['prix' => $l['prix_unitaire'], 'devise' => $devise, 'cle' => "ligne-{$i}"]);
+                }
+
+                return $delivrance;
+            }
+
             if (collect($facturees)->sum(fn ($l) => $l['quantite'] * $l['prix_unitaire']) > 0) {
                 $facture = $this->facturation->creer([
                     'date_facture' => now()->toDateString(),
-                    'devise' => Devise::parDefaut($ordonnance->proprietaite),
+                    'devise' => $devise,
                     'patient_id' => $ordonnance->patient_id,
                     'nom_patient' => $ordonnance->nom_malade,
                 ], $facturees, $ordonnance->proprietaite_id);
@@ -99,6 +111,7 @@ class DelivranceService
             }
 
             $delivrance->update(['annulee_le' => now()]);
+            $this->comptes->annuler($delivrance);
             // Une facture déjà payée se corrige par un avoir ; il ne reste alors que le stock à reprendre.
             if ($delivrance->facture && $delivrance->facture->statut !== Facture::CREDITEE) {
                 $this->facturation->annuler($delivrance->facture);

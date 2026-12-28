@@ -10,6 +10,7 @@
 namespace Modules\Hospitalisation\Http;
 
 use App\Http\Controllers\Controller;
+use App\Models\Service;
 use App\Support\Devise;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
@@ -25,7 +26,7 @@ class ChambreController extends Controller
      */
     public function index()
     {
-        $chambres = Chambre::latest()->paginate(10);
+        $chambres = Chambre::with('service:id,nom')->latest()->paginate(10);
         return Inertia::render('Chambres/Index', [
             'chambres' => $chambres,
             'devise' => $this->devise(),
@@ -34,7 +35,7 @@ class ChambreController extends Controller
 
     public function create()
     {
-        return Inertia::render('Chambres/Create', ['devise' => $this->devise()]);
+        return Inertia::render('Chambres/Create', ['devise' => $this->devise(), 'services' => Service::choix()]);
     }
 
     public function store(Request $request)
@@ -45,6 +46,7 @@ class ChambreController extends Controller
             'capacite' => 'required|integer|min:1',
             'etat' => 'boolean',
             'prix_journalier' => 'nullable|numeric|min:0|max:9999999',
+            'service_id' => ['nullable', 'integer', Tenant::exists('services')],
         ]);
 
         Chambre::create($validated);
@@ -56,6 +58,7 @@ class ChambreController extends Controller
     {
         return Inertia::render('Chambres/Edit', [
             'chambre' => $chambre,
+            'services' => Service::choix(),
             'devise' => $this->devise(),
         ]);
     }
@@ -68,6 +71,7 @@ class ChambreController extends Controller
             'capacite' => 'required|integer|min:1',
             'etat' => 'boolean',
             'prix_journalier' => 'nullable|numeric|min:0|max:9999999',
+            'service_id' => ['nullable', 'integer', Tenant::exists('services')],
         ]);
 
         $chambre->update($validated);
