@@ -44,7 +44,7 @@ class SoinsInfirmiersModule extends Module
 
     public static function menu(): array
     {
-        return [['section' => 'hospitalization', 'nom' => 'nursing', 'route' => 'soins.index', 'icone' => 'HeartPulse', 'couleur' => 'text-rose-500', 'ordre' => 202]];
+        return [['section' => 'hospitalization', 'nom' => 'nursing', 'route' => 'soins.index', 'icone' => 'HeartPulse', 'ordre' => 202]];
     }
 
     protected function demarrer(): void

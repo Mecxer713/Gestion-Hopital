@@ -55,7 +55,7 @@ abstract class Module extends ServiceProvider
     /**
      * Entrées du menu latéral. Une entrée apparaît si la personne peut ouvrir sa page.
      *
-     * @return array<int, array{section: string, nom: string, route: string, icone: string, couleur: string, ordre: int}>
+     * @return array<int, array{section: string, nom: string, route: string, icone: string, ordre: int}>
      */
     public static function menu(): array
     {

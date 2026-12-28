@@ -1,6 +1,7 @@
 <!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
 import { Head, useForm } from '@inertiajs/vue3';
+import ApplicationLogo from '@/Components/ApplicationLogo.vue';
 import Bouton from '@/Components/Bouton.vue';
 import Champ from '@/Components/Champ.vue';
 import { date, montant } from '@/format';
@@ -37,6 +38,7 @@ const paiement = useForm({ telephone: props.document?.payer?.telephone || '' });
                 </template>
                 <p v-if="hopital.telephone" class="mt-4 text-xs text-secondary-500">Une question ? Appelez le {{ hopital.telephone }}.</p>
             </template>
+            <ApplicationLogo class="mx-auto mt-8 h-8 w-auto" />
         </div>
     </main>
 </template>

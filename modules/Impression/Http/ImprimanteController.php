@@ -85,7 +85,7 @@ class ImprimanteController extends Controller
 
     public function essai(Imprimante $imprimante, Reseau $reseau)
     {
-        $reseau->envoyer($imprimante, $imprimante->mode === 'zpl' ? '^XA^CI28^FO30,30^A0N,30,30^FDEssai MedicarePro^FS^XZ' : \Barryvdh\DomPDF\Facade\Pdf::loadHTML('<h1>Essai MedicarePro</h1>')->output());
+        $reseau->envoyer($imprimante, $imprimante->mode === 'zpl' ? '^XA^CI28^FO30,30^A0N,30,30^FDEssai FAVORIX HEALTH^FS^XZ' : \Barryvdh\DomPDF\Facade\Pdf::loadHTML('<h1>Essai FAVORIX HEALTH</h1>')->output());
 
         return redirect()->back()->with('success', "Essai envoyé à {$imprimante->nom}.");
     }

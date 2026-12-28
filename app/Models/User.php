@@ -64,7 +64,7 @@ class User extends Authenticatable
         }
 
         // Generate initials avatar
-        return \App\Support\Initiale::image($this->name, '#EBF4FF', '#7F9CF5');
+        return \App\Support\Initiale::image($this->name, '#e8f4fb', '#0f74ad');
     }
 
     public function services()

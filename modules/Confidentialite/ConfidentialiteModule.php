@@ -63,8 +63,8 @@ class ConfidentialiteModule extends Module
     public static function menu(): array
     {
         return [
-            ['section' => 'system', 'nom' => 'access_log', 'route' => 'confidentialite.index', 'icone' => 'FileHeart', 'couleur' => 'text-primary-500', 'ordre' => 406],
-            ['section' => 'system', 'nom' => 'emergency_access', 'route' => 'acces-urgence.index', 'icone' => 'Siren', 'couleur' => 'text-primary-500', 'ordre' => 407],
+            ['section' => 'system', 'nom' => 'access_log', 'route' => 'confidentialite.index', 'icone' => 'FileHeart', 'ordre' => 406],
+            ['section' => 'system', 'nom' => 'emergency_access', 'route' => 'acces-urgence.index', 'icone' => 'Siren', 'ordre' => 407],
         ];
     }
 
