@@ -9,114 +9,36 @@
 
 namespace App\Http\Controllers;
 
+use App\Modules\Extensions;
+use App\Support\Devise;
+use App\Support\Tenant;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
-use App\Models\Patient;
-use App\Models\Consultation;
-use App\Models\Facture;
-use App\Models\Chambre;
-use App\Models\Hebergement;
-use App\Models\Paiement;
-use App\Models\Produit;
-use App\Services\FacturationService;
-use App\Support\Tenant;
 
 class DashboardController extends Controller
 {
-    public function index(FacturationService $facturation)
+    /** Chaque module actif apporte ses chiffres par le point d'extension « tableau ». */
+    public function index(Request $request)
     {
-        $devise = $facturation->deviseParDefaut(Tenant::current());
+        $debut = now()->startOfMonth()->subMonths(5);
+        $mois = collect(range(0, 5))->map(fn (int $i) => $debut->copy()->addMonths($i));
+        $cles = $mois->map->format('Y-m')->all();
 
-        // KPIs
-        $totalPatients = Patient::count();
-        $totalConsultations = Consultation::count();
-        // Un total par devise : additionner des USD et des CDF n'a pas de sens.
-        $revenusParDevise = Paiement::valides()
-            ->groupBy('devise')
-            ->selectRaw('devise, sum(montant) as total')
-            ->toBase()->pluck('total', 'devise')
-            ->map(fn ($total) => (float) $total);
+        $donnees = array_replace_recursive([
+            'stats' => ['patients' => 0, 'consultations' => 0, 'revenus' => [], 'devise' => Devise::parDefaut(Tenant::current()), 'lits_total' => 0, 'lits_occupes' => 0],
+            'alertes_stock' => null,
+            'recent_factures' => [],
+            'recent_patients' => [],
+            'chart_data' => ['revenus' => [], 'patients' => []],
+        ], ...array_values(Extensions::appeler('tableau', $cles, $request->user())));
 
-        // Occupation des lits
-        $totalLits = (int) Chambre::sum('capacite');
-        $litsOccupes = Hebergement::enCours()->count();
-
-        // Activité récente (les 5 dernières factures)
-        $recentFactures = Facture::latest()->take(5)->get();
-
-        // Les 5 derniers patients enregistrés
-        $recentPatients = Patient::latest()->take(5)->get();
-
-        // Données pour les graphiques (6 derniers mois)
-        $sixMonthsAgo = now()->startOfMonth()->subMonths(5);
-
-        // Initialisation des tableaux avec les 6 derniers mois (Y-m)
-        $revenusParMois = [];
-        $patientsParMois = [];
-        $labelsMois = [];
-        for ($i = 5; $i >= 0; $i--) {
-            $date = now()->startOfMonth()->subMonths($i);
-            $monthKey = $date->format('Y-m');
-            $labelsMois[] = $date->translatedFormat('M Y'); // ex: Jan 2024
-            $revenusParMois[$monthKey] = 0;
-            $patientsParMois[$monthKey] = 0;
-        }
-
-        // Récupération des revenus (courbe dans la devise par défaut)
-        $paiements = Paiement::valides()->where('devise', $devise)
-            ->where('recu_le', '>=', $sixMonthsAgo)
-            ->get(['id', 'recu_le', 'montant']);
-        foreach ($paiements as $paiement) {
-            $monthKey = $paiement->recu_le->format('Y-m');
-            if (isset($revenusParMois[$monthKey])) {
-                $revenusParMois[$monthKey] += $paiement->montant;
-            }
-        }
-
-        // Récupération des patients
-        $patients = Patient::where('created_at', '>=', $sixMonthsAgo)
-            ->get(['id', 'created_at']);
-        foreach ($patients as $patient) {
-            $monthKey = $patient->created_at->format('Y-m');
-            if (isset($patientsParMois[$monthKey])) {
-                $patientsParMois[$monthKey]++;
-            }
-        }
-
-        return Inertia::render('Dashboard', [
-            'stats' => [
-                'patients' => $totalPatients,
-                'consultations' => $totalConsultations,
-                'revenus' => $revenusParDevise,
-                'devise' => $devise,
-                'lits_total' => $totalLits,
-                'lits_occupes' => $litsOccupes,
-            ],
-            'alertes_stock' => $this->alertesStock(),
-            'recent_factures' => $recentFactures,
-            'recent_patients' => $recentPatients,
-            'chart_data' => [
-                'labels' => $labelsMois,
-                'revenus' => array_values($revenusParMois),
-                'patients' => array_values($patientsParMois),
-            ]
-        ]);
-    }
-
-    /** Produits sous le seuil minimum ou périmés (gestionnaires de la pharmacie). */
-    private function alertesStock(): ?array
-    {
-        if (! auth()->user()->hasAnyRole(['SuperAdmin', 'Admin', 'Pharmacien'])) {
-            return null;
-        }
-
-        // Quantités et seuils sont stockés en texte : la comparaison se fait en PHP.
-        $produits = Produit::get(['id', 'quantite', 'seuil_min', 'date_expiration']);
-        $aujourdhui = now()->toDateString();
-
-        return [
-            'stock_faible' => $produits->filter(fn ($p) => (int) $p->quantite <= (int) $p->seuil_min)->count(),
-            'perimes' => $produits->filter(fn ($p) => $p->date_expiration && $p->date_expiration < $aujourdhui)->count(),
+        $serie = fn (array $valeurs) => array_map(fn (string $cle) => $valeurs[$cle] ?? 0, $cles);
+        $donnees['chart_data'] = [
+            'labels' => $mois->map->translatedFormat('M Y')->all(),
+            'revenus' => $serie($donnees['chart_data']['revenus']),
+            'patients' => $serie($donnees['chart_data']['patients']),
         ];
+
+        return Inertia::render('Dashboard', $donnees);
     }
 }

@@ -10,10 +10,13 @@
 namespace Database\Factories;
 
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Modules\Hospitalisation\Models\Chambre;
 use App\Models\Proprietaite;
 
 class ChambreFactory extends Factory
 {
+    protected $model = Chambre::class;
+
     public function definition(): array
     {
         return [

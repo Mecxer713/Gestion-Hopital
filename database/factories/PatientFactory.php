@@ -10,10 +10,13 @@
 namespace Database\Factories;
 
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Modules\Patients\Models\Patient;
 use App\Models\Proprietaite;
 
 class PatientFactory extends Factory
 {
+    protected $model = Patient::class;
+
     public function definition(): array
     {
         $types = ['Privé', 'Abonné', 'Indigent'];

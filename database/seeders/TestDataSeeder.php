@@ -12,18 +12,18 @@ namespace Database\Seeders;
 use Illuminate\Database\Seeder;
 use App\Models\Proprietaite;
 use App\Models\User;
-use App\Models\Patient;
-use App\Models\Consultation;
-use App\Models\Fiche;
-use App\Models\RendezVous;
-use App\Models\Facture;
-use App\Models\LotProduit;
-use App\Models\Paiement;
-use App\Models\Produit;
-use App\Models\Tarif;
+use Modules\Patients\Models\Patient;
+use Modules\Soins\Models\Consultation;
+use Modules\Soins\Models\Fiche;
+use Modules\Agenda\Models\RendezVous;
+use Modules\Facturation\Models\Facture;
+use Modules\Stock\Models\LotProduit;
+use Modules\Facturation\Models\Paiement;
+use Modules\Stock\Models\Produit;
+use Modules\Facturation\Models\Tarif;
 use App\Support\Numero;
-use App\Models\Chambre;
-use App\Models\Ordonnance;
+use Modules\Hospitalisation\Models\Chambre;
+use Modules\Soins\Models\Ordonnance;
 
 class TestDataSeeder extends Seeder
 {

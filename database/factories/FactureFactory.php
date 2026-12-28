@@ -10,10 +10,13 @@
 namespace Database\Factories;
 
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Modules\Facturation\Models\Facture;
 use App\Models\Proprietaite;
 
 class FactureFactory extends Factory
 {
+    protected $model = Facture::class;
+
     public function definition(): array
     {
         $statuts = ['En attente', 'Payée', 'Annulée'];
