@@ -14,6 +14,7 @@ import 'dayjs/locale/fr';
 const pages = { ...import.meta.glob('./Pages/**/*.vue'), ...import.meta.glob('../../modules/*/Pages/**/*.vue') };
 const traductions = import.meta.glob('../../modules/*/lang/*.json', { eager: true, import: 'default' });
 
+import { directivePeut } from './droits';
 import fr from './locales/fr.json';
 import en from './locales/en.json';
 
@@ -49,6 +50,7 @@ createInertiaApp({
             .use(plugin)
             .use(ZiggyVue)
             .use(i18n)
+            .directive('peut', directivePeut)
             .mount(el);
     },
     progress: {

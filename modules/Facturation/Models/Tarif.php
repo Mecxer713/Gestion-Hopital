@@ -33,7 +33,7 @@ class Tarif extends Model
             ->dontSubmitEmptyLogs();
     }
 
-    const CATEGORIES = ['Consultation', 'Hospitalisation', 'Laboratoire', 'Pharmacie', 'Acte', 'Autre'];
+    const CATEGORIES = ['Consultation', 'Hospitalisation', 'Laboratoire', 'Imagerie', 'Pharmacie', 'Soins', 'Urgences', 'Bloc opératoire', 'Acte', 'Autre'];
 
     protected $casts = ['actif' => 'boolean'];
 

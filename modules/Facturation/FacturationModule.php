@@ -14,19 +14,21 @@ use App\Modules\Module;
 use App\Support\Devise;
 use App\Support\Tenant;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Database\Eloquent\Model;
+use Modules\Facturation\Http\FactureController;
+use Modules\Facturation\Models\ActeFacturable;
+use Modules\Facturation\Models\ComptePatient;
 use Modules\Facturation\Models\Couverture;
 use Modules\Facturation\Models\Facture;
 use Modules\Facturation\Models\Paiement;
 use Modules\Facturation\Portail\FacturePortail;
+use Modules\Facturation\Services\CompteService;
 use Modules\Facturation\Services\PayeurService;
 use Modules\Patients\Models\Patient;
 use Modules\Patients\PatientsModule;
 
 class FacturationModule extends Module
 {
-    private const GUICHET = ['SuperAdmin', 'Admin', 'Comptable', 'Réceptionniste'];
-
-    private const COMPTABILITE = ['SuperAdmin', 'Admin', 'Comptable'];
 
     public static function description(): string
     {
@@ -38,22 +40,88 @@ class FacturationModule extends Module
         return [PatientsModule::class];
     }
 
+    public static function droits(): array
+    {
+        return [
+            'FACTURES' => [
+                'libelle' => 'Factures',
+                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Créer', 'UPDATE' => 'Modifier', 'DELETE' => 'Annuler', 'VALIDATE' => 'Solder les prises en charge et valider', 'DISCOUNT' => 'Accorder une remise', 'EXPORT' => 'Exporter', 'PRINT' => 'Imprimer'],
+                'roles' => ['SuperAdmin' => 'READ', 'Directeur médical' => 'READ', 'Réceptionniste' => 'READ PRINT', 'Comptable' => 'READ CREATE UPDATE VALIDATE DISCOUNT EXPORT PRINT'],
+            ],
+            'COMPTES' => [
+                'libelle' => 'Compte du patient, actes à facturer',
+                'actions' => ['READ' => 'Consulter', 'UPDATE' => 'Donner ou corriger un prix', 'DELETE' => 'Retirer un acte'],
+                'roles' => ['Directeur médical' => 'READ', 'Réceptionniste' => 'READ', 'Comptable' => 'READ UPDATE DELETE'],
+            ],
+            'PAIEMENTS' => [
+                'libelle' => 'Encaissements',
+                'actions' => ['CREATE' => 'Encaisser', 'DELETE' => 'Annuler un paiement', 'PRINT' => 'Imprimer un reçu'],
+                'roles' => ['Comptable' => 'CREATE PRINT'],
+            ],
+            'AVOIRS' => [
+                'libelle' => 'Avoirs et remboursements',
+                'actions' => ['CREATE' => 'Faire un avoir', 'VALIDATE' => 'Rembourser'],
+                'roles' => ['Comptable' => 'CREATE VALIDATE'],
+            ],
+            'CAISSE' => [
+                'libelle' => 'Caisse',
+                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Ouvrir et fermer sa caisse', 'VALIDATE' => 'Voir toutes les caisses', 'RATE' => 'Fixer le taux de change'],
+                'roles' => ['Comptable' => 'READ CREATE VALIDATE RATE'],
+            ],
+            'TARIFS' => [
+                'libelle' => 'Tarifs',
+                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Créer', 'UPDATE' => 'Modifier', 'DELETE' => 'Supprimer'],
+                'roles' => ['SuperAdmin' => 'READ', 'Directeur médical' => 'READ', 'Réceptionniste' => 'READ', 'Comptable' => 'READ CREATE UPDATE DELETE'],
+            ],
+            'PAYEURS' => [
+                'libelle' => 'Payeurs et conventions',
+                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Créer', 'UPDATE' => 'Modifier', 'DELETE' => 'Supprimer'],
+                'roles' => ['SuperAdmin' => 'READ', 'Directeur médical' => 'READ', 'Réceptionniste' => 'READ', 'Comptable' => 'READ CREATE UPDATE DELETE'],
+            ],
+            'COUVERTURES' => [
+                'libelle' => 'Couvertures des patients',
+                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Créer', 'UPDATE' => 'Modifier', 'DELETE' => 'Supprimer', 'VALIDATE' => 'Confirmer les droits'],
+                'roles' => ['SuperAdmin' => 'READ', 'Directeur médical' => 'READ', 'Réceptionniste' => 'READ CREATE UPDATE', 'Comptable' => 'READ UPDATE DELETE VALIDATE'],
+            ],
+            'RELEVES' => [
+                'libelle' => 'Relevés envoyés aux payeurs',
+                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Créer', 'VALIDATE' => 'Enregistrer un règlement', 'DELETE' => 'Supprimer'],
+                'roles' => ['SuperAdmin' => 'READ', 'Directeur médical' => 'READ', 'Comptable' => 'READ CREATE VALIDATE DELETE'],
+            ],
+        ];
+    }
+
     public static function menu(): array
     {
-        $entree = fn (string $nom, string $route, string $icone, array $roles, int $ordre) => [
-            'section' => 'administration', 'nom' => $nom, 'route' => $route, 'icone' => $icone, 'couleur' => 'text-amber-500', 'roles' => $roles, 'ordre' => $ordre,
+        $entree = fn (string $nom, string $route, string $icone, int $ordre) => [
+            'section' => 'administration', 'nom' => $nom, 'route' => $route, 'icone' => $icone, 'couleur' => 'text-amber-500', 'ordre' => $ordre,
         ];
 
         return [
-            $entree('billing', 'factures.index', 'CreditCard', self::GUICHET, 300),
-            $entree('cash', 'caisse.index', 'Wallet', self::GUICHET, 301),
-            $entree('tariffs', 'tarifs.index', 'Tags', self::COMPTABILITE, 302),
-            $entree('companies', 'entreprises.index', 'Handshake', self::COMPTABILITE, 303),
+            $entree('billing', 'factures.index', 'CreditCard', 300),
+            $entree('accounts', 'comptes.index', 'ClipboardList', 299),
+            $entree('cash', 'caisse.index', 'Wallet', 301),
+            $entree('tariffs', 'tarifs.index', 'Tags', 302),
+            $entree('companies', 'entreprises.index', 'Handshake', 303),
         ];
     }
 
     protected function demarrer(): void
     {
+        Extensions::ajouter('acte.realise', 'compte', fn (Model $source, int $patient, array $cles, string $libelle, string $categorie, float $quantite) => app(CompteService::class)
+            ->ajouter($source, $patient, $cles, $libelle, $categorie, $quantite));
+        Extensions::ajouter('acte.annule', 'compte', function (Model $source) {
+            app(CompteService::class)->annuler($source);
+        });
+        Extensions::ajouter('patient.rattachements', 'comptes', fn () => [ComptePatient::class, 'patient_id']);
+        Extensions::ajouter('patient.rattachements', 'actes', fn () => [ActeFacturable::class, 'patient_id']);
+        Extensions::ajouter('patient.dossier', 'compte', fn (Patient $p, $user, ?int $limite = 50) => ! $user->can('COMPTES:READ') ? null : [
+            'titre' => 'Compte', 'ordre' => 59, 'action' => ['texte' => 'Ouvrir le compte', 'url' => route('comptes.show', $p), 'entete' => true],
+            'colonnes' => [['key' => 'date', 'label' => 'Date', 'type' => 'dateHeure'], ['key' => 'libelle', 'label' => 'Acte'], ['key' => 'montant', 'label' => 'Montant', 'type' => 'montant', 'droite' => true], ['key' => 'statut', 'label' => 'Statut']],
+            'lignes' => ActeFacturable::where('patient_id', $p->id)->latest('realise_le')->limit($limite)->get()->map(fn (ActeFacturable $a) => [
+                'id' => $a->id, 'date' => $a->realise_le->format('Y-m-d H:i'), 'libelle' => $a->libelle, 'montant' => $a->prix === null ? null : $a->quantite * $a->prix, 'devise' => $a->devise, 'statut' => $a->statut,
+            ]),
+        ]);
         Extensions::ajouter('portail', 'facture', fn () => app(FacturePortail::class));
         // Sommes du mois par devise.
         Extensions::ajouter('rapport.recettes', 'facturation', fn ($debut, $fin) => [
@@ -69,7 +137,7 @@ class FacturationModule extends Module
         Extensions::ajouter('patient.rattachements', 'factures', fn () => [Facture::class, 'patient_id']);
         Extensions::ajouter('patient.rattachements', 'couvertures', fn () => [Couverture::class, 'patient_id']);
         Extensions::ajouter('patient.resume', 'payeurs', fn (Patient $p) => ['payeurs' => app(PayeurService::class)->pour($p)]);
-        Extensions::ajouter('patient.dossier', 'couvertures', fn (Patient $p, $user, ?int $limite = 50) => ! $user->gereFinances() ? null : [
+        Extensions::ajouter('patient.dossier', 'couvertures', fn (Patient $p, $user, ?int $limite = 50) => ! $user->can('COUVERTURES:READ') ? null : [
             'titre' => 'Couvertures', 'ordre' => 65, 'action' => ['texte' => 'Gérer les couvertures', 'url' => route('couvertures.index', $p)],
             'colonnes' => [['key' => 'payeur', 'label' => 'Payeur'], ['key' => 'num_affilie', 'label' => 'N° d\'affilié'], ['key' => 'taux', 'label' => 'Taux'], ['key' => 'fin', 'label' => 'Valable jusqu\'au', 'type' => 'date', 'vide' => 'Sans limite']],
             'lignes' => Couverture::with('entreprise')->where('patient_id', $p->id)->orderBy('ordre')->get()->map(fn (Couverture $c) => [
@@ -77,7 +145,7 @@ class FacturationModule extends Module
             ]),
         ]);
         Extensions::ajouter('patient.documents', 'facture', fn () => [Facture::class, 'num_facture', 'nom_patient', 'date_facture']);
-        Extensions::ajouter('patient.dossier', 'factures', fn (Patient $p, $user, ?int $limite = 50) => ! $user->gereFinances() ? null : [
+        Extensions::ajouter('patient.dossier', 'factures', fn (Patient $p, $user, ?int $limite = 50) => ! $user->can('FACTURES:READ') ? null : [
             'titre' => 'Factures', 'ordre' => 60, 'action' => ['texte' => 'Facturer', 'url' => route('factures.create', ['patient' => $p->id]), 'principale' => true, 'entete' => true],
             'colonnes' => [['key' => 'date', 'label' => 'Date', 'type' => 'date'], ['key' => 'lien', 'label' => 'Numéro', 'type' => 'lien'], ['key' => 'motif', 'label' => 'Motif'], ['key' => 'montant', 'label' => 'Montant', 'type' => 'montant', 'droite' => true], ['key' => 'statut', 'label' => 'Statut', 'type' => 'statut']],
             'lignes' => $p->factures()->latest('date_facture')->limit($limite)->get()->map(fn ($f) => [
@@ -86,7 +154,10 @@ class FacturationModule extends Module
             ]),
         ]);
 
-        Extensions::ajouter('tableau', 'facturation', function (array $mois) {
+        Extensions::ajouter('tableau', 'facturation', function (array $mois, $user) {
+            if (! $user->can('FACTURES:READ')) {
+                return null;
+            }
             $devise = Devise::parDefaut(Tenant::current());
 
             return [
@@ -98,5 +169,7 @@ class FacturationModule extends Module
                     ->groupBy(fn (Paiement $p) => $p->recu_le->format('Y-m'))->map(fn ($lot) => (float) $lot->sum('montant_recu'))->all()],
             ];
         });
+        Extensions::ajouter('documents', 'facture', fn () => ['titre' => 'Facture et reçu', 'module' => 'Facturation', 'droit' => 'FACTURES:PRINT', 'url' => fn (int $id) => route('factures.pdf', $id),
+            'pdf' => fn (int $id) => app(FactureController::class)->generatePdf(Facture::findOrFail($id))]);
     }
 }

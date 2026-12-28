@@ -28,6 +28,7 @@ class OrdonnanceRequest extends FormRequest
             'datedes' => 'required|date|before_or_equal:today',
             'nom_medecin' => 'required|string|max:255',
             'allergie_confirmee' => 'boolean',
+            'valider' => 'boolean',
             'lignes' => 'required|array|min:1|max:50',
             'lignes.*.produit_id' => ['nullable', 'integer', Tenant::exists('produits')],
             'lignes.*.medicament' => 'required_without:lignes.*.produit_id|nullable|string|max:255',

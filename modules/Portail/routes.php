@@ -10,8 +10,6 @@
 use Illuminate\Support\Facades\Route;
 use Modules\Portail\Http\LienController;
 
-Route::middleware('role:SuperAdmin|Admin|Médecin|Comptable|Réceptionniste')->group(function () {
-    Route::get('liens-patient/{patient}', [LienController::class, 'index'])->name('liens.index');
-    Route::post('liens-patient/{patient}', [LienController::class, 'store'])->name('liens.store');
-    Route::delete('liens-patient/{lien}', [LienController::class, 'destroy'])->name('liens.destroy');
-});
+Route::get('liens-patient/{patient}', [LienController::class, 'index'])->name('liens.index')->middleware('can:LIENS_PATIENT:READ');
+Route::post('liens-patient/{patient}', [LienController::class, 'store'])->name('liens.store')->middleware('can:LIENS_PATIENT:CREATE');
+Route::delete('liens-patient/{lien}', [LienController::class, 'destroy'])->name('liens.destroy')->middleware('can:LIENS_PATIENT:DELETE');

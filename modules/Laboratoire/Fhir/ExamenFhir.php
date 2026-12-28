@@ -26,12 +26,12 @@ class ExamenFhir extends Ressource
     {
         return [
             'identifier' => [['value' => $e->num_examen]],
-            'status' => $e->statut === 'Terminé' ? 'final' : 'registered',
+            'status' => $e->estValide() ? 'final' : 'registered',
             'category' => [['coding' => [$this->code('http://terminology.hl7.org/CodeSystem/v2-0074', 'LAB', 'Laboratory')]]],
             'code' => ['text' => $e->type_examen],
             'subject' => $this->patient($e->patient_id),
             'effectiveDateTime' => $e->created_at->toIso8601String(),
-            'issued' => $e->statut === 'Terminé' ? $e->updated_at->toIso8601String() : null,
+            'issued' => $e->estValide() ? $e->valide_le->toIso8601String() : null,
             'result' => $e->resultats->map(fn ($r) => ['reference' => "Observation/labo-{$r->id}"])->all(),
         ];
     }

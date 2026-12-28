@@ -67,7 +67,7 @@ class FhirTest extends HospitalTestCase
     public function test_ressources_cliniques_et_pages_suivantes(): void
     {
         $patient = $this->patient();
-        $examen = ExamenLabo::forceCreate(['proprietaite_id' => $this->hopitalA->id, 'patient_id' => $patient->id, 'type_examen' => 'NFS', 'statut' => 'Terminé', 'num_examen' => 'EX-1']);
+        $examen = ExamenLabo::forceCreate(['proprietaite_id' => $this->hopitalA->id, 'patient_id' => $patient->id, 'type_examen' => 'NFS', 'statut' => 'Terminé', 'valide_le' => now(), 'num_examen' => 'EX-1']);
         $examen->resultats()->createMany([
             ['parametre' => 'Hémoglobine', 'valeur' => '8,5', 'unite' => 'g/dL', 'valeur_min' => 12, 'valeur_max' => 16, 'anormal' => true],
             ['parametre' => 'Malaria', 'valeur' => 'Positif', 'anormal' => true],

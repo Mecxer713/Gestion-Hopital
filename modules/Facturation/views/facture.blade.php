@@ -131,7 +131,7 @@
             <tr>
                 <td>{{ $ligne->libelle }}</td>
                 <td style="text-align: right;">{{ (float) $ligne->quantite }}</td>
-                <td style="text-align: right;">{{ number_format($ligne->prix_unitaire, 2) }}</td>
+                <td style="text-align: right;">{{ number_format($ligne->prix_brut ?? $ligne->prix_unitaire, 2) }}</td>
                 <td style="text-align: right; white-space: nowrap;">{{ number_format($ligne->total, 2) }} {{ $devise }}</td>
             </tr>
             @endforeach

@@ -3,6 +3,7 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
+import { peutRoute } from '@/droits';
 import { 
     TrendingUp, Users, Calendar, CreditCard, Building2,
     Plus, ArrowRight, Activity
@@ -52,6 +53,7 @@ const kpiCards = computed(() => {
     const _lang = locale.value;
     return [
         {
+            cle: 'revenus',
             title: t('dashboard_page.total_revenue'),
             value: Object.entries(props.stats?.revenus || {}).map(([d, total]) => `${Number(total).toFixed(2)} ${d}`).join(' · ') || `0.00 ${props.stats?.devise}`,
             subtitle: t('dashboard_page.paid_invoices'),
@@ -62,6 +64,7 @@ const kpiCards = computed(() => {
             badgeBg: 'bg-emerald-100 text-emerald-700',
         },
         {
+            cle: 'patients',
             title: t('dashboard_page.registered_patients'),
             value: props.stats?.patients || 0,
             subtitle: t('dashboard_page.active_files'),
@@ -72,6 +75,7 @@ const kpiCards = computed(() => {
             badgeBg: 'bg-primary-100 text-primary-700',
         },
         {
+            cle: 'consultations',
             title: t('dashboard_page.consultations'),
             value: props.stats?.consultations || 0,
             subtitle: t('dashboard_page.this_month'),
@@ -82,6 +86,7 @@ const kpiCards = computed(() => {
             badgeBg: 'bg-violet-100 text-violet-700',
         },
         {
+            cle: 'lits_total',
             title: t('dashboard_page.occupancy_rate'),
             value: occupationRate.value + '%',
             subtitle: `${props.stats?.lits_occupes || 0} / ${props.stats?.lits_total || 0} ${t('dashboard_page.beds')}`,
@@ -92,7 +97,8 @@ const kpiCards = computed(() => {
             badgeBg: 'bg-amber-100 text-amber-700',
             isOccupation: true,
         },
-    ];
+    // Un chiffre que la personne n'a pas le droit de voir n'est pas envoyé.
+    ].filter((k) => props.stats?.[k.cle] !== undefined);
 });
 
 // Quick Actions
@@ -102,7 +108,7 @@ const quickActions = computed(() => {
         { label: t('nav.items.patients'), route: 'patients.create', gradient: 'from-primary-500 to-primary-700', icon: Users },
         { label: t('nav.items.consultations'), route: 'consultations.create', gradient: 'from-violet-500 to-violet-700', icon: Calendar },
         { label: t('nav.items.billing'), route: 'factures.create', gradient: 'from-emerald-500 to-emerald-700', icon: CreditCard },
-    ];
+    ].filter((a) => peutRoute(a.route));
 });
 
 // Chart options
@@ -254,7 +260,7 @@ const patientsChartData = computed(() => ({
             <!-- Charts Row -->
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
                 <!-- Revenue Chart -->
-                <div class="bg-white rounded-2xl shadow-sm border border-secondary-200 p-5">
+                <div v-if="stats?.revenus" class="bg-white rounded-2xl shadow-sm border border-secondary-200 p-5">
                     <div class="flex items-center justify-between mb-5">
                         <div>
                             <h3 class="text-base font-bold text-secondary-900">{{ $t('dashboard_page.revenue_trend') }}</h3>
@@ -271,7 +277,7 @@ const patientsChartData = computed(() => ({
                 </div>
 
                 <!-- Patients Chart -->
-                <div class="bg-white rounded-2xl shadow-sm border border-secondary-200 p-5">
+                <div v-if="peutRoute('patients.index')" class="bg-white rounded-2xl shadow-sm border border-secondary-200 p-5">
                     <div class="flex items-center justify-between mb-5">
                         <div>
                             <h3 class="text-base font-bold text-secondary-900">{{ $t('dashboard_page.new_patients') }}</h3>
@@ -292,7 +298,7 @@ const patientsChartData = computed(() => ({
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
 
                 <!-- Dernières Factures -->
-                <div v-if="route().has('factures.index')" class="bg-white rounded-2xl shadow-sm border border-secondary-200 overflow-hidden">
+                <div v-if="peutRoute('factures.index')" class="bg-white rounded-2xl shadow-sm border border-secondary-200 overflow-hidden">
                     <div class="px-5 py-4 border-b border-secondary-100 flex justify-between items-center">
                         <div>
                             <h3 class="text-base font-bold text-secondary-900">{{ $t('dashboard_page.recent_invoices') }}</h3>
@@ -328,7 +334,7 @@ const patientsChartData = computed(() => ({
                 </div>
 
                 <!-- Derniers Patients -->
-                <div class="bg-white rounded-2xl shadow-sm border border-secondary-200 overflow-hidden">
+                <div v-if="peutRoute('patients.index')" class="bg-white rounded-2xl shadow-sm border border-secondary-200 overflow-hidden">
                     <div class="px-5 py-4 border-b border-secondary-100 flex justify-between items-center">
                         <div>
                             <h3 class="text-base font-bold text-secondary-900">{{ $t('dashboard_page.new_patients') }}</h3>

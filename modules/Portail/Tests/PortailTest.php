@@ -82,7 +82,7 @@ class PortailTest extends HospitalTestCase
         $examen = ExamenLabo::forceCreate(['proprietaite_id' => $this->hopitalA->id, 'patient_id' => $this->patient->id, 'type_examen' => 'NFS', 'statut' => 'En attente', 'num_examen' => 'EX-1']);
         $envoyer = fn (string $role) => $this->actingAs($this->utilisateur($role, $this->hopitalA))->post("/liens-patient/{$this->patient->id}", ['document' => "examen:{$examen->id}"]);
         $envoyer('Médecin')->assertSessionHasErrors('document'); // pas encore terminé
-        $examen->update(['statut' => 'Terminé']);
+        $examen->update(['statut' => 'Terminé', 'valide_le' => now()]);
         $envoyer('Comptable')->assertSessionHasErrors('document');
 
         $adresse = $this->lien('Médecin', "examen:{$examen->id}");

@@ -69,7 +69,7 @@ class FacturationTest extends HospitalTestCase
 
     public function test_acomptes_recus_et_cloture_de_caisse(): void
     {
-        $this->actingAs($this->utilisateur('Réceptionniste', $this->hopitalA));
+        $this->actingAs($this->utilisateur('Comptable', $this->hopitalA));
         $facture = $this->facturer($this->patient(), [self::LIBRE]);
         $payer = fn ($montant) => $this->post("/factures/{$facture->id}/checkout", ['payment_method' => 'cash', 'montant' => $montant]);
 
@@ -145,7 +145,7 @@ class FacturationTest extends HospitalTestCase
 
     public function test_programme_gratuit_puis_deux_couvertures(): void
     {
-        $this->agent('Comptable');
+        $this->agent('Admin');
         $payeur = fn (string $nom, string $type, float $taux) => Entreprise::create(['nom_entrep' => $nom, 'type' => $type, 'taux_prise_en_charge' => $taux, 'telephone' => '', 'adresse' => '']);
         $programme = $payeur('Programme maternité', 'Programme public', 0);
         $mutuelle = $payeur('Mutuelle', 'Mutuelle', 50);

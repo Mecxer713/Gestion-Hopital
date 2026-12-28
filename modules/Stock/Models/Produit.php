@@ -20,6 +20,8 @@ class Produit extends Model
     use SoftDeletes;
     use BelongsToProprietaite;
 
+    const NATURES = ['Médicament', 'Consommable', 'Réactif'];
+
     protected $guarded = [];
 
     protected static function booted(): void

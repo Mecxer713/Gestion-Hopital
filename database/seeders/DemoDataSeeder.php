@@ -9,6 +9,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Service;
 use App\Models\User;
 use App\Models\Proprietaite;
 use App\Models\License;
@@ -26,7 +27,9 @@ use Illuminate\Support\Str;
  *  - 1 Réceptionniste
  *  - 1 Comptable
  *  - 1 Pharmacien
- * 
+ *  - 1 Directeur médical, 1 Technicien de laboratoire, 1 Radiologue, 1 Responsable RH
+ *  - des services. Personne n'y est affecté : le cloisonnement commence avec la première affectation.
+ *
  * Le SuperAdmin n'appartient à aucun hôpital.
  */
 class DemoDataSeeder extends Seeder
@@ -96,6 +99,10 @@ class DemoDataSeeder extends Seeder
                 ['reception@sainte-marie.com', 'password', 'Réceptionniste', 'Clinique Sainte-Marie'],
                 ['comptable@sainte-marie.com', 'password', 'Comptable', 'Clinique Sainte-Marie'],
                 ['pharmacien@sainte-marie.com', 'password', 'Pharmacien', 'Clinique Sainte-Marie'],
+                ['directeur@sainte-marie.com', 'password', 'Directeur médical', 'Clinique Sainte-Marie'],
+                ['labo@sainte-marie.com', 'password', 'Technicien de laboratoire', 'Clinique Sainte-Marie'],
+                ['radiologue@sainte-marie.com', 'password', 'Radiologue', 'Clinique Sainte-Marie'],
+                ['rh@sainte-marie.com', 'password', 'Responsable RH', 'Clinique Sainte-Marie'],
                 // Hôpital 2
                 ['admin@polymoderne.com', 'password', 'Admin', 'Polyclinique Moderne (freemium)'],
                 ['medecin@polymoderne.com', 'password', 'Médecin', 'Polyclinique Moderne'],
@@ -119,7 +126,15 @@ class DemoDataSeeder extends Seeder
             ['name' => 'Marie Lukusa',           'email' => "reception@{$slug}.com",  'role' => 'Réceptionniste'],
             ['name' => 'Paul Mutombo',           'email' => "comptable@{$slug}.com",  'role' => 'Comptable'],
             ['name' => 'Grâce Ilunga',           'email' => "pharmacien@{$slug}.com", 'role' => 'Pharmacien'],
+            ['name' => 'Dr. Aline Mbuyi',        'email' => "directeur@{$slug}.com",  'role' => 'Directeur médical'],
+            ['name' => 'Patrick Ngoy',           'email' => "labo@{$slug}.com",       'role' => 'Technicien de laboratoire'],
+            ['name' => 'Dr. Chantal Kasongo',    'email' => "radiologue@{$slug}.com", 'role' => 'Radiologue'],
+            ['name' => 'Joseph Kalala',          'email' => "rh@{$slug}.com",         'role' => 'Responsable RH'],
         ];
+
+        foreach (['Médecine interne' => 'Clinique', 'Pédiatrie' => 'Clinique', 'Urgences' => 'Urgences', 'Bloc opératoire' => 'Bloc opératoire', 'Laboratoire' => 'Médico-technique'] as $nom => $type) {
+            Service::firstOrCreate(['proprietaite_id' => $hopital->id, 'nom' => $nom], ['type' => $type]);
+        }
 
         foreach ($users as $userData) {
             $user = User::firstOrCreate(

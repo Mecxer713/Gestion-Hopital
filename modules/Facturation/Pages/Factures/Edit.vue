@@ -20,7 +20,7 @@ const form = useForm({
         categorie: l.categorie,
         libelle: l.libelle,
         quantite: Number(l.quantite),
-        prix_unitaire: Number(l.prix_unitaire),
+        prix_unitaire: Number(l.prix_brut ?? l.prix_unitaire),
     })),
 });
 </script>

@@ -8,6 +8,7 @@
  */
 
 namespace Modules\Hospitalisation\Models;
+use App\Models\Service;
 use App\Models\Traits\BelongsToProprietaite;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -21,5 +22,8 @@ class Chambre extends Model
 
     protected $guarded = [];
 
-    //
+    public function service()
+    {
+        return $this->belongsTo(Service::class);
+    }
 }

@@ -12,6 +12,8 @@ namespace Modules\Stock\Http\Requests;
 use App\Support\Tenant;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+use Modules\Stock\Models\Produit;
 
 class UpdateProduitRequest extends FormRequest
 {
@@ -33,6 +35,7 @@ class UpdateProduitRequest extends FormRequest
         return [
             'id_prod' => ['required', 'string', 'max:255', Tenant::unique('produits', 'id_prod')->ignore($this->route('produit'))],
             'designation_prod' => 'required|string',
+            'nature' => ['nullable', Rule::in(Produit::NATURES)],
             'unite_mesure' => 'required|string',
             'prix_unitaire' => 'required|numeric|min:0',
             // Quantité et péremption viennent des lots : elles se corrigent par l'inventaire.

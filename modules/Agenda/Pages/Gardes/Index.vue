@@ -1,6 +1,7 @@
 <!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
-import { router, useForm, usePage } from '@inertiajs/vue3';
+import { peut, peutRoute } from '@/droits';
+import { router, useForm } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import dayjs from 'dayjs';
 import Bouton from '@/Components/Bouton.vue';
@@ -9,8 +10,7 @@ import Champ from '@/Components/Champ.vue';
 import PageModule from '@/Components/PageModule.vue';
 import { date } from '@/format';
 
-const props = defineProps({ lundi: String, gardes: Array, agents: Array, types: Array });
-const admin = usePage().props.auth.user.roles.some((r) => ['SuperAdmin', 'Admin'].includes(r));
+const props = defineProps({ tout: Boolean, lundi: String, gardes: Array, agents: Array, types: Array });
 
 const jours = computed(() => ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'].map((nom, i) => {
     const jour = dayjs(props.lundi).add(i, 'day').format('YYYY-MM-DD');
@@ -26,6 +26,7 @@ const heures = (g, jour) => {
 const couleurs = {
     Service: 'bg-emerald-50 text-emerald-800 border-emerald-200',
     Garde: 'bg-blue-50 text-blue-800 border-blue-200',
+    Astreinte: 'bg-amber-50 text-amber-800 border-amber-200',
     Absence: 'bg-rose-50 text-rose-800 border-rose-200',
 };
 const aller = (semaines) => router.get(route('gardes.index'), { semaine: dayjs(props.lundi).add(semaines * 7, 'day').format('YYYY-MM-DD') }, { preserveState: true, preserveScroll: true });
@@ -37,8 +38,9 @@ const retirer = (g) => {
 </script>
 
 <template>
-    <PageModule titre="Planning du personnel" :sous-titre="`Semaine du ${date(lundi)}`">
+    <PageModule :titre="tout ? 'Planning du personnel' : 'Mon planning'" :sous-titre="`Semaine du ${date(lundi)}`">
         <template #actions>
+            <Bouton v-if="peutRoute('gardes.valider') && gardes.some((g) => !g.valide_le)" @click="router.post(route('gardes.valider'), { semaine: lundi }, { preserveScroll: true })">Valider la semaine</Bouton>
             <Bouton variante="neutre" @click="aller(-1)">Semaine précédente</Bouton>
             <Bouton variante="neutre" :href="route('gardes.index')">Aujourd'hui</Bouton>
             <Bouton variante="neutre" @click="aller(1)">Semaine suivante</Bouton>
@@ -52,12 +54,13 @@ const retirer = (g) => {
                     <p class="font-semibold">{{ g.user?.name }}</p>
                     <p>{{ g.type }} · {{ heures(g, j.jour) }}</p>
                     <p v-if="g.note">{{ g.note }}</p>
-                    <button v-if="admin" type="button" class="mt-1 underline" :aria-label="`Retirer ${g.user?.name}`" @click="retirer(g)">Retirer</button>
+                    <p v-if="!g.valide_le" class="italic">À valider</p>
+                    <button v-if="peut('PLANNING:DELETE')" type="button" class="mt-1 underline" :aria-label="`Retirer ${g.user?.name}`" @click="retirer(g)">Retirer</button>
                 </div>
             </section>
         </div>
 
-        <Carte v-if="admin" titre="Ajouter au planning" aide="Une absence empêche de donner un rendez-vous à ce médecin.">
+        <Carte v-if="peut('PLANNING:CREATE')" titre="Ajouter au planning" aide="Une absence empêche de donner un rendez-vous ou une opération à cette personne. Une astreinte la laisse disponible.">
             <form class="grid items-start gap-4 sm:grid-cols-3" @submit.prevent="form.post(route('gardes.store'), { preserveScroll: true, onSuccess: () => form.reset('user_id', 'note', 'semaines') })">
                 <Champ id="user_id" v-model="form.user_id" type="select" label="Agent" required :options="[{ value: null, label: 'Choisir' }, ...agents.map((a) => ({ value: a.id, label: a.role ? `${a.name} (${a.role})` : a.name }))]" :error="form.errors.user_id" />
                 <Champ id="type" v-model="form.type" type="select" label="Type" :options="types" :error="form.errors.type" />

@@ -7,14 +7,12 @@
  * @copyright 2026 Mecxer Inc.
  */
 
+use App\Droits\Acces;
 use Illuminate\Support\Facades\Route;
 use Modules\Hospitalisation\Http\ChambreController;
 use Modules\Hospitalisation\Http\HebergementController;
 
-Route::middleware('role:SuperAdmin|Admin|Médecin|Infirmier|Réceptionniste')->group(function () {
-    Route::resource('chambres', ChambreController::class)->except('show');
-    Route::resource('hebergements', HebergementController::class)->except('show');
-    Route::patch('hebergements/{hebergement}/sortie', [HebergementController::class, 'sortie'])->name('hebergements.sortie');
-});
-Route::post('hebergements/{hebergement}/facturer', [HebergementController::class, 'facturer'])->name('hebergements.facturer')
-    ->middleware('role:SuperAdmin|Admin|Comptable|Réceptionniste');
+Acces::ressource('chambres', ChambreController::class, 'CHAMBRES', ['index', 'create', 'store', 'edit', 'update', 'destroy']);
+Acces::ressource('hebergements', HebergementController::class, 'HEBERGEMENTS', ['index', 'create', 'store', 'edit', 'update', 'destroy']);
+Route::patch('hebergements/{hebergement}/sortie', [HebergementController::class, 'sortie'])->name('hebergements.sortie')->middleware('can:HEBERGEMENTS:DISCHARGE');
+Route::post('hebergements/{hebergement}/facturer', [HebergementController::class, 'facturer'])->name('hebergements.facturer')->middleware('can:HEBERGEMENTS:BILL');

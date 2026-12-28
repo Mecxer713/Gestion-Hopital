@@ -10,6 +10,7 @@
 namespace Modules\Imagerie\Models;
 
 use App\Models\Traits\BelongsToProprietaite;
+use App\Models\Traits\Validable;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -21,6 +22,7 @@ class DemandeImagerie extends Model
 {
     use BelongsToProprietaite, LogsActivity;
     use SoftDeletes;
+    use Validable;
 
     const MODALITES = ['Radiographie', 'Échographie', 'Scanner', 'IRM', 'Mammographie', 'Autre'];
 
@@ -34,7 +36,7 @@ class DemandeImagerie extends Model
 
     protected $guarded = [];
 
-    protected $casts = ['urgent' => 'boolean', 'realise_le' => 'datetime:Y-m-d H:i', 'interprete_le' => 'datetime:Y-m-d H:i', 'created_at' => 'datetime:Y-m-d H:i'];
+    protected $casts = ['urgent' => 'boolean', 'planifie_le' => 'datetime:Y-m-d H:i', 'realise_le' => 'datetime:Y-m-d H:i', 'interprete_le' => 'datetime:Y-m-d H:i', 'created_at' => 'datetime:Y-m-d H:i'];
 
     public function getActivitylogOptions(): LogOptions
     {
@@ -49,6 +51,11 @@ class DemandeImagerie extends Model
     public function images()
     {
         return $this->hasMany(ImageImagerie::class, 'demande_id')->orderBy('id');
+    }
+
+    public function prescripteurCompte()
+    {
+        return $this->belongsTo(User::class, 'prescripteur_id');
     }
 
     public function interprete()

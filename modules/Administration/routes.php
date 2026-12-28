@@ -7,21 +7,26 @@
  * @copyright 2026 Mecxer Inc.
  */
 
+use App\Droits\Acces;
 use Illuminate\Support\Facades\Route;
 use Modules\Administration\Http\AgentController;
 use Modules\Administration\Http\AuditLogController;
 use Modules\Administration\Http\LicenseManagerController;
 use Modules\Administration\Http\PlatformController;
+use Modules\Administration\Http\RoleController;
+use Modules\Administration\Http\ServiceController;
 use Modules\Administration\Http\SettingController;
 use Modules\Administration\Http\TenantSwitchController;
 
-// Le contrôleur vérifie lui-même que la personne administre cet hôpital.
-Route::post('hospital/update', [PlatformController::class, 'updateHospital'])->name('hospital.update');
-Route::delete('hospital/logo', [PlatformController::class, 'destroyLogo'])->name('hospital.logo.destroy');
+// Appelé depuis le profil ; le contrôleur vérifie de quel hôpital il s'agit.
+Route::middleware('can:PARAMETRES:UPDATE')->group(function () {
+    Route::post('hospital/update', [PlatformController::class, 'updateHospital'])->name('hospital.update');
+    Route::delete('hospital/logo', [PlatformController::class, 'destroyLogo'])->name('hospital.logo.destroy');
+});
 
-Route::middleware('role:SuperAdmin|Admin')->group(function () {
-    Route::prefix('settings')->name('settings.')->controller(SettingController::class)->group(function () {
-        Route::get('/', 'index')->name('index');
+Route::prefix('settings')->name('settings.')->controller(SettingController::class)->group(function () {
+    Route::get('/', 'index')->name('index')->middleware('can:PARAMETRES:READ');
+    Route::middleware('can:PARAMETRES:UPDATE')->group(function () {
         Route::post('general', 'updateGeneral')->name('general.update');
         Route::post('financial', 'updateFinancial')->name('financial.update');
         Route::post('fiscal', 'updateFiscal')->name('fiscal.update');
@@ -31,25 +36,31 @@ Route::middleware('role:SuperAdmin|Admin')->group(function () {
         Route::post('logo', 'uploadLogo')->name('logo.upload');
         Route::delete('logo', 'deleteLogo')->name('logo.delete');
     });
-
-    Route::resource('agents', AgentController::class)->except('show');
-    Route::get('audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
-
-    // SuperAdmin : tous les hôpitaux. Admin : le sien.
-    Route::get('platform/users', [PlatformController::class, 'users'])->name('platform.users.index');
-    Route::put('platform/users/{user}/role', [PlatformController::class, 'updateUserRole'])->name('platform.users.role');
 });
 
-Route::prefix('platform')->name('platform.')->middleware('role:SuperAdmin')->group(function () {
-    Route::get('hospitals', [PlatformController::class, 'index'])->name('hospitals.index');
-    Route::post('hospitals', [PlatformController::class, 'storeHospital'])->name('hospitals.store');
-    Route::post('hospitals/{hospital}/license', [PlatformController::class, 'generateLicense'])->name('hospitals.license');
+Acces::ressource('agents', AgentController::class, 'AGENTS', ['index', 'create', 'store', 'edit', 'update', 'destroy']);
+Acces::ressource('services', ServiceController::class, 'SERVICES', ['index', 'store', 'update', 'destroy']);
+Route::get('audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index')->middleware('can:AUDIT:READ');
 
-    Route::get('licenses', [LicenseManagerController::class, 'index'])->name('licenses.index');
-    Route::post('licenses', [LicenseManagerController::class, 'store'])->name('licenses.store');
-    Route::put('licenses/{license}/revoke', [LicenseManagerController::class, 'revoke'])->name('licenses.revoke');
-    Route::put('licenses/{license}/renew', [LicenseManagerController::class, 'renew'])->name('licenses.renew');
+// SuperAdmin : tous les hôpitaux. Admin : le sien.
+Route::get('platform/users', [PlatformController::class, 'users'])->name('platform.users.index')->middleware('can:UTILISATEURS:READ');
+Route::put('platform/users/{user}/role', [PlatformController::class, 'updateUserRole'])->name('platform.users.role')->middleware('can:UTILISATEURS:UPDATE');
+Route::get('platform/users/{user}/droits', [RoleController::class, 'personne'])->name('droits.personne')->middleware('can:UTILISATEURS:READ');
+Route::put('platform/users/{user}/droits', [RoleController::class, 'reglerPersonne'])->name('droits.personne.update')->middleware('can:UTILISATEURS:UPDATE');
+
+Acces::ressource('roles', RoleController::class, 'ROLES', ['index', 'store', 'show', 'update', 'destroy']);
+Route::post('roles/{role}/depart', [RoleController::class, 'depart'])->name('roles.depart')->middleware('can:ROLES:UPDATE');
+
+Route::prefix('platform')->name('platform.')->group(function () {
+    Route::get('hospitals', [PlatformController::class, 'index'])->name('hospitals.index')->middleware('can:HOPITAUX:READ');
+    Route::post('hospitals', [PlatformController::class, 'storeHospital'])->name('hospitals.store')->middleware('can:HOPITAUX:CREATE');
+    Route::post('hospitals/{hospital}/license', [PlatformController::class, 'generateLicense'])->name('hospitals.license')->middleware('can:LICENCES:CREATE');
+
+    Route::get('licenses', [LicenseManagerController::class, 'index'])->name('licenses.index')->middleware('can:LICENCES:READ');
+    Route::post('licenses', [LicenseManagerController::class, 'store'])->name('licenses.store')->middleware('can:LICENCES:CREATE');
+    Route::put('licenses/{license}/revoke', [LicenseManagerController::class, 'revoke'])->name('licenses.revoke')->middleware('can:LICENCES:UPDATE');
+    Route::put('licenses/{license}/renew', [LicenseManagerController::class, 'renew'])->name('licenses.renew')->middleware('can:LICENCES:UPDATE');
 
     // Hôpital sur lequel le SuperAdmin travaille.
-    Route::post('tenant/switch', [TenantSwitchController::class, 'switch'])->name('tenant.switch');
+    Route::post('tenant/switch', [TenantSwitchController::class, 'switch'])->name('tenant.switch')->middleware('can:HOPITAUX:READ');
 });

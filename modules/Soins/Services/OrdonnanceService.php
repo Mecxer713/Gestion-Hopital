@@ -9,8 +9,12 @@
 
 namespace Modules\Soins\Services;
 
+use App\Droits\Droits;
+use App\Models\User;
+use App\Notifications\Avis;
 use App\Support\Numero;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Validation\ValidationException;
 use Modules\Patients\Models\Patient;
 use Modules\Soins\Models\Ordonnance;
@@ -20,10 +24,11 @@ class OrdonnanceService
 {
     public function __construct(private AllergieService $allergies) {}
 
-    public function creer(array $data, array $lignes, bool $allergieConfirmee, int $hopital): Ordonnance
+    public function creer(array $data, array $lignes, bool $allergieConfirmee, int $hopital, ?User $auteur = null): Ordonnance
     {
         return DB::transaction(fn () => $this->remplir(new Ordonnance([
             'proprietaite_id' => $hopital,
+            'prescripteur_id' => $auteur?->id,
             'num_ordonnance' => Numero::suivant($hopital, 'ordonnance', 'ORD', 'ordonnances', 'num_ordonnance'),
         ]), $data, $lignes, $allergieConfirmee));
     }
@@ -36,6 +41,13 @@ class OrdonnanceService
 
             return $this->remplir($ordonnance, $data, $lignes, $allergieConfirmee);
         });
+    }
+
+    public function signer(Ordonnance $ordonnance, User $medecin): void
+    {
+        $ordonnance->valider($medecin, ['prescripteur_id' => $ordonnance->prescripteur_id ?? $medecin->id]);
+        Avis::envoyer(app(Droits::class)->personnes('DELIVRANCES:VALIDATE', $ordonnance->proprietaite_id), 'Ordonnance à préparer', "Ordonnance {$ordonnance->num_ordonnance}",
+            Route::has('delivrances.create') ? route('delivrances.create', $ordonnance, false) : null);
     }
 
     public function exigerModifiable(Ordonnance $ordonnance): void
