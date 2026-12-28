@@ -1,3 +1,4 @@
+/*! @author Mecxer Inc. | © 2026 Mecxer Inc. */
 import axios from 'axios';
 window.axios = axios;
 

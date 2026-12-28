@@ -1,7 +1,9 @@
+{{-- @author Mecxer Inc. | © 2026 Mecxer Inc. --}}
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
         <meta charset="utf-8">
+        <meta name="author" content="Mecxer Inc.">
         <meta name="viewport" content="width=device-width, initial-scale=1">
 
         <title inertia>{{ config('app.name', 'Laravel') }}</title>

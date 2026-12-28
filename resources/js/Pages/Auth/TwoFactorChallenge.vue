@@ -1,3 +1,4 @@
+<!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
 import { nextTick, ref } from 'vue';
 import { Head, useForm } from '@inertiajs/vue3';

@@ -1,3 +1,4 @@
+<!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import DataTable from '@/Components/DataTable.vue';

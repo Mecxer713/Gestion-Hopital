@@ -1,3 +1,4 @@
+<!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
 import { usePage } from '@inertiajs/vue3';
 import { computed, watch, ref, onMounted } from 'vue';

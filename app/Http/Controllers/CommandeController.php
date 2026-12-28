@@ -1,11 +1,19 @@
 <?php
 
+/**
+ * Gestion Hôpital (MedicarePro)
+ *
+ * @author    Mecxer Inc.
+ * @copyright 2026 Mecxer Inc.
+ */
+
 namespace App\Http\Controllers;
 
 use App\Models\Commande;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use App\Services\StockService;
+use App\Support\Tenant;
 
 class CommandeController extends Controller
 {
@@ -35,17 +43,16 @@ class CommandeController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'num_cmd' => 'required|string|unique:commandes',
+            'num_cmd' => ['required', 'string', Tenant::unique('commandes', 'num_cmd')],
             'date_creation' => 'required|date',
             'num_produit' => 'required|string',
             'nom_produit' => 'required|string',
-            'prix_unit' => 'required|integer',
-            'qte' => 'required|string',
+            'prix_unit' => 'required|numeric|min:0',
+            'qte' => 'required|integer|min:1',
             'unite_mesure' => 'required|string',
-            'prix_total' => 'required|string',
         ]);
 
-        $this->stockService->createCommande($validated);
+        $this->stockService->createCommande($this->avecTotal($validated));
 
         return redirect()->route('commandes.index')->with('success', 'Commande créée avec succès.');
     }
@@ -63,17 +70,16 @@ class CommandeController extends Controller
     public function update(Request $request, \App\Models\Commande $commande)
     {
         $validated = $request->validate([
-            'num_cmd' => 'required|string|unique:commandes,num_cmd,' . $commande->id,
+            'num_cmd' => ['required', 'string', Tenant::unique('commandes', 'num_cmd')->ignore($commande)],
             'date_creation' => 'required|date',
             'num_produit' => 'required|string',
             'nom_produit' => 'required|string',
-            'prix_unit' => 'required|integer',
-            'qte' => 'required|string',
+            'prix_unit' => 'required|numeric|min:0',
+            'qte' => 'required|integer|min:1',
             'unite_mesure' => 'required|string',
-            'prix_total' => 'required|string',
         ]);
 
-        $this->stockService->updateCommande($commande, $validated);
+        $this->stockService->updateCommande($commande, $this->avecTotal($validated));
 
         return redirect()->route('commandes.index')->with('success', 'Commande mise à jour avec succès.');
     }
@@ -82,5 +88,11 @@ class CommandeController extends Controller
     {
         $this->stockService->deleteCommande($commande);
         return redirect()->route('commandes.index')->with('success', 'Commande supprimée avec succès.');
+    }
+
+    /** Le total est toujours calculé par le serveur. */
+    private function avecTotal(array $data): array
+    {
+        return [...$data, 'prix_total' => (string) round($data['prix_unit'] * $data['qte'], 2)];
     }
 }

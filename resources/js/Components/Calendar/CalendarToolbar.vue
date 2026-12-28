@@ -1,3 +1,4 @@
+<!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
 import { computed } from 'vue';
 import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, Filter, Search, User } from 'lucide-vue-next';

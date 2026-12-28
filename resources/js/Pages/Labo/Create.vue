@@ -1,18 +1,17 @@
+<!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import InputLabel from '@/Components/InputLabel.vue';
 import TextInput from '@/Components/TextInput.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
-import VueSelect from 'vue3-select';
-import 'vue3-select/dist/vue3-select.css';
 
 const props = defineProps({
     patients: Array,
 });
 
 const form = useForm({
-    num_examen: 'EX-' + Math.floor(Math.random() * 10000),
+    num_examen: 'EX-' + Math.floor(Math.random() * 1000000),
     patient_id: '',
     medecin_prescripteur: '',
     type_examen: 'Hématologie',
@@ -48,11 +47,13 @@ const submit = () => {
                         <select v-model="form.patient_id" class="mt-1 block w-full rounded-xl border-secondary-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm">
                             <option value="">Sélectionnez un patient</option>
                             <option v-for="patient in patients" :key="patient.id" :value="patient.id">
-                                {{ patient.nom }} {{ patient.post_nom }} {{ patient.prenom }}
+                                {{ patient.nom_pat }}
                             </option>
                         </select>
                         <div v-if="form.errors.patient_id" class="text-red-500 text-xs mt-1">{{ form.errors.patient_id }}</div>
                     </div>
+
+                    <div v-if="form.errors.num_examen" class="text-red-500 text-xs">{{ form.errors.num_examen }}</div>
 
                     <div>
                         <InputLabel for="type_examen" value="Type d'examen" />

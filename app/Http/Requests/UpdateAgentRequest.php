@@ -1,5 +1,12 @@
 <?php
 
+/**
+ * Gestion Hôpital (MedicarePro)
+ *
+ * @author    Mecxer Inc.
+ * @copyright 2026 Mecxer Inc.
+ */
+
 namespace App\Http\Requests;
 
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -23,14 +30,14 @@ class UpdateAgentRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'dateCreation' => 'required|string',
+            'dateCreation' => 'required|date',
             'noms' => 'required|string',
             'telephone' => 'required|string',
             'adresse' => 'required|string',
             'categorie' => 'required|string',
             'qualification' => 'required|string',
             'etatcivil' => 'required|string',
-            'nombreEnfant' => 'required|string',
+            'nombreEnfant' => 'required|integer|min:0',
         ];
     }
 }

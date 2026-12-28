@@ -1,3 +1,4 @@
+<!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
@@ -14,20 +15,15 @@ const props = defineProps({
         type: String,
         default: ''
     },
-    allowed_currencies: {
-        type: Array,
-        default: () => ['USD', 'CDF', 'EUR']
-    },
-    default_currency: {
+    devise: {
         type: String,
-        default: 'USD'
+        required: true
     }
 });
 
 const form = useForm({
     payment_method: 'gopay',
     telephone: props.default_telephone,
-    devise: props.default_currency
 });
 
 const submit = () => {
@@ -66,25 +62,15 @@ const submit = () => {
                 </div>
                 <div class="flex justify-between items-center py-4 mt-2">
                     <span class="text-lg font-semibold text-secondary-900">Total à Payer</span>
-                    <span class="text-2xl font-bold text-primary-600 font-mono">{{ facture.montant_total }} $</span>
+                    <span class="text-2xl font-bold text-primary-600 font-mono">{{ facture.montant_total }} {{ devise }}</span>
                 </div>
             </div>
 
             <!-- Choix du mode de paiement et devise -->
             <form @submit.prevent="submit" class="bg-white rounded-2xl shadow-soft-sm border border-secondary-200 p-6">
                 
-                <div class="flex items-center justify-between mb-6">
+                <div class="mb-6">
                     <h3 class="text-lg font-semibold text-secondary-900">Moyen de paiement</h3>
-                    <div class="flex items-center gap-2">
-                        <InputLabel for="devise" value="Devise" class="text-secondary-600 mb-0" />
-                        <select 
-                            id="devise" 
-                            v-model="form.devise" 
-                            class="border-secondary-200 rounded-lg text-sm shadow-sm focus:ring-primary-500 focus:border-primary-500 bg-secondary-50 font-medium text-secondary-900"
-                        >
-                            <option v-for="currency in allowed_currencies" :key="currency" :value="currency">{{ currency }}</option>
-                        </select>
-                    </div>
                 </div>
                 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
@@ -120,6 +106,7 @@ const submit = () => {
                         required
                         placeholder="Ex: 0991234567"
                     />
+                    <p v-if="form.errors.telephone" class="text-sm text-danger-600 mt-2">{{ form.errors.telephone }}</p>
                     <p class="text-xs text-primary-600 mt-2">Modifiez ce numéro s'il diffère du numéro habituel du patient.</p>
                 </div>
 

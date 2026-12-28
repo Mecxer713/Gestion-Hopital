@@ -1,10 +1,17 @@
 <?php
 
+/**
+ * Gestion Hôpital (MedicarePro)
+ *
+ * @author    Mecxer Inc.
+ * @copyright 2026 Mecxer Inc.
+ */
+
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Inertia\Inertia;
-use App\Models\Proprietaite;
+use App\Support\Tenant;
 use Illuminate\Support\Facades\Storage;
 
 class SettingController extends Controller
@@ -14,7 +21,7 @@ class SettingController extends Controller
      */
     public function index(Request $request)
     {
-        $proprietaire = $request->user()?->proprietaite;
+        $proprietaire = Tenant::current();
         
         if (!$proprietaire) {
             abort(403, "Aucun établissement associé.");
@@ -97,7 +104,7 @@ class SettingController extends Controller
             'description' => 'nullable|string',
         ]);
 
-        $proprietaire = $request->user()?->proprietaite;
+        $proprietaire = Tenant::current();
         if ($proprietaire) {
             $proprietaire->update($validated);
         }
@@ -111,10 +118,10 @@ class SettingController extends Controller
     public function uploadLogo(Request $request)
     {
         $request->validate([
-            'logo' => 'required|image|mimes:jpeg,png,jpg,gif,svg,webp|max:2048',
+            'logo' => 'required|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
         ]);
 
-        $proprietaire = $request->user()?->proprietaite;
+        $proprietaire = Tenant::current();
         if (!$proprietaire) {
             return redirect()->back()->with('error', 'Établissement introuvable.');
         }
@@ -135,7 +142,7 @@ class SettingController extends Controller
      */
     public function deleteLogo(Request $request)
     {
-        $proprietaire = $request->user()?->proprietaite;
+        $proprietaire = Tenant::current();
         if ($proprietaire && $proprietaire->logo && $proprietaire->logo !== 'default.png') {
             Storage::disk('public')->delete($proprietaire->logo);
             $proprietaire->update(['logo' => null]);
@@ -157,7 +164,7 @@ class SettingController extends Controller
             'symbol_position'    => 'required|string|in:before,after',
         ]);
 
-        $proprietaire = $request->user()?->proprietaite;
+        $proprietaire = Tenant::current();
         if ($proprietaire) {
             $proprietaire->update(['financial_settings' => $validated]);
         }
@@ -179,7 +186,7 @@ class SettingController extends Controller
             'regime_fiscal' => 'nullable|string|max:100',
         ]);
 
-        $proprietaire = $request->user()?->proprietaite;
+        $proprietaire = Tenant::current();
         if ($proprietaire) {
             $proprietaire->update(['fiscal_settings' => $validated]);
         }
@@ -200,7 +207,7 @@ class SettingController extends Controller
             'autorite_tutelle'   => 'nullable|string|max:255',
         ]);
 
-        $proprietaire = $request->user()?->proprietaite;
+        $proprietaire = Tenant::current();
         if ($proprietaire) {
             $proprietaire->update(['legal_settings' => $validated]);
         }
@@ -222,7 +229,7 @@ class SettingController extends Controller
             'mobile_money' => 'nullable|string|max:100',
         ]);
 
-        $proprietaire = $request->user()?->proprietaite;
+        $proprietaire = Tenant::current();
         if ($proprietaire) {
             $proprietaire->update(['bank_settings' => $validated]);
         }
@@ -243,7 +250,7 @@ class SettingController extends Controller
             'terms'             => 'nullable|string',
         ]);
 
-        $proprietaire = $request->user()?->proprietaite;
+        $proprietaire = Tenant::current();
         if ($proprietaire) {
             $proprietaire->update(['document_settings' => $validated]);
         }

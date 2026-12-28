@@ -1,8 +1,16 @@
 <?php
 
+/**
+ * Gestion Hôpital (MedicarePro)
+ *
+ * @author    Mecxer Inc.
+ * @copyright 2026 Mecxer Inc.
+ */
+
 namespace App\Models\Traits;
 
 use App\Models\Proprietaite;
+use App\Support\Tenant;
 use Illuminate\Database\Eloquent\Builder;
 
 trait BelongsToProprietaite
@@ -10,29 +18,33 @@ trait BelongsToProprietaite
     protected static function bootBelongsToProprietaite()
     {
         static::addGlobalScope('proprietaite', function (Builder $builder) {
-            if (auth()->check()) {
-                $user = auth()->user();
-                if ($user->hasRole('SuperAdmin')) {
-                    if (session()->has('selected_hospital_id')) {
-                        $builder->where('proprietaite_id', session('selected_hospital_id'));
-                    }
-                } elseif ($user->proprietaite_id) {
-                    $builder->where('proprietaite_id', $user->proprietaite_id);
-                }
+            if (! auth()->check()) {
+                return; // console, files d'attente
+            }
+
+            $column = $builder->getModel()->qualifyColumn('proprietaite_id');
+
+            if ($tenantId = Tenant::id()) {
+                $builder->where($column, $tenantId);
+            } elseif (! auth()->user()->hasRole('SuperAdmin')) {
+                // Un compte sans hôpital ne doit voir aucune donnée.
+                $builder->whereRaw('1 = 0');
             }
         });
 
         static::creating(function ($model) {
-            if (auth()->check()) {
-                $user = auth()->user();
-                if ($user->hasRole('SuperAdmin')) {
-                    if (session()->has('selected_hospital_id') && empty($model->proprietaite_id)) {
-                        $model->proprietaite_id = session('selected_hospital_id');
-                    }
-                } elseif ($user->proprietaite_id && empty($model->proprietaite_id)) {
-                    $model->proprietaite_id = $user->proprietaite_id;
-                }
+            if (! auth()->check()) {
+                return;
             }
+
+            if (auth()->user()->hasRole('SuperAdmin')) {
+                $model->proprietaite_id ??= Tenant::id();
+            } else {
+                // Jamais d'écriture dans un autre hôpital que le sien.
+                $model->proprietaite_id = Tenant::id();
+            }
+
+            abort_unless($model->proprietaite_id, 403, 'Aucun hôpital associé à votre compte.');
         });
     }
 

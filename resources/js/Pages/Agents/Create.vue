@@ -1,3 +1,4 @@
+<!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import TextInput from '@/Components/TextInput.vue';
@@ -10,6 +11,7 @@ import { Head, useForm, Link } from '@inertiajs/vue3';
 const form = useForm({
     dateCreation: '',
     noms: '',
+    email: '',
     telephone: '',
     adresse: '',
     categorie: 'Médecin',
@@ -56,6 +58,11 @@ const submit = () => { form.post(route('agents.store')); };
                             <TextInput id="noms" v-model="form.noms" type="text" class="mt-2" required placeholder="Ex: Dr. Martin Leblanc" />
                             <InputError class="mt-2" :message="form.errors.noms" />
                         </div>
+                        <div class="sm:col-span-2">
+                            <InputLabel for="email" value="E-mail de connexion" />
+                            <TextInput id="email" v-model="form.email" type="email" class="mt-2" required placeholder="agent@hopital.cd" />
+                            <InputError class="mt-2" :message="form.errors.email" />
+                        </div>
                         <div>
                             <InputLabel for="telephone" value="Téléphone" />
                             <TextInput id="telephone" v-model="form.telephone" type="text" class="mt-2" required placeholder="+243..." />
@@ -76,6 +83,7 @@ const submit = () => { form.post(route('agents.store')); };
                             <select id="categorie" v-model="form.categorie" class="mt-2 block w-full rounded-xl border-0 px-4 py-2.5 text-secondary-900 shadow-sm ring-1 ring-inset ring-secondary-300 focus:ring-2 focus:ring-inset focus:ring-primary-600 sm:text-sm sm:leading-6 transition-all">
                                 <option value="Médecin">Médecin</option>
                                 <option value="Infirmier">Infirmier(ère)</option>
+                                <option value="Comptable">Comptable</option>
                                 <option value="Administratif">Administratif</option>
                                 <option value="Réceptionniste">Réceptionniste</option>
                             </select>

@@ -1,3 +1,4 @@
+<!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
 import { computed } from 'vue';
 import { Clock, User, AlertCircle } from 'lucide-vue-next';

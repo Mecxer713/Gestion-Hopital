@@ -1,5 +1,12 @@
 <?php
 
+/**
+ * Gestion Hôpital (MedicarePro)
+ *
+ * @author    Mecxer Inc.
+ * @copyright 2026 Mecxer Inc.
+ */
+
 namespace App\Http\Controllers;
 
 use App\Models\RendezVous;
@@ -10,6 +17,7 @@ use Inertia\Inertia;
 use Carbon\Carbon;
 use App\Jobs\SendAppointmentReminderEmail;
 use App\Events\PatientArrived;
+use App\Support\Tenant;
 
 class RendezVousController extends Controller
 {
@@ -38,9 +46,7 @@ class RendezVousController extends Controller
 
         // Listes pour les filtres
         $medecins = User::role('Médecin')
-            ->when(!$user->hasRole('SuperAdmin') && $user->proprietaite_id,
-                fn($q) => $q->where('proprietaite_id', $user->proprietaite_id)
-            )
+            ->when(Tenant::id(), fn ($q, $id) => $q->where('proprietaite_id', $id))
             ->select('id', 'name')
             ->get();
 
@@ -97,9 +103,10 @@ class RendezVousController extends Controller
             'patient_id'       => $rdv->patient_id,
             'medecin'          => $rdv->medecin?->name,
             'medecin_id'       => $rdv->medecin_id,
-            'start'            => $rdv->date_heure->toIso8601String(),
-            'end'              => $rdv->date_heure_fin?->toIso8601String()
-                                  ?? $rdv->date_heure->addMinutes(30)->toIso8601String(),
+            // Heure locale de l'hôpital, sans fuseau, pour que l'agenda affiche l'heure saisie.
+            'start'            => $rdv->date_heure->format('Y-m-d\TH:i:s'),
+            'end'              => $rdv->date_heure_fin?->format('Y-m-d\TH:i:s')
+                                  ?? $rdv->date_heure->copy()->addMinutes(30)->format('Y-m-d\TH:i:s'),
             'date_heure'       => $rdv->date_heure->format('Y-m-d\TH:i'),
             'date_heure_fin'   => $rdv->date_heure_fin?->format('Y-m-d\TH:i'),
             'motif'            => $rdv->motif,
@@ -120,9 +127,7 @@ class RendezVousController extends Controller
             )->select('id', 'nom_pat')->orderBy('nom_pat')->get();
 
         $medecins = User::role('Médecin')
-            ->when(!$user->hasRole('SuperAdmin') && $user->proprietaite_id,
-                fn($q) => $q->where('proprietaite_id', $user->proprietaite_id)
-            )->select('id', 'name')->get();
+            ->when(Tenant::id(), fn ($q, $id) => $q->where('proprietaite_id', $id))->select('id', 'name')->get();
 
         return Inertia::render('Agenda/Create', [
             'patients' => $patients,
@@ -134,8 +139,8 @@ class RendezVousController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'patient_id'        => 'required|exists:patients,id',
-            'medecin_id'        => 'required|exists:users,id',
+            'patient_id'        => ['required', 'integer', Tenant::exists('patients')],
+            'medecin_id'        => ['required', 'integer', Tenant::exists('users', 'id', false)],
             'date_heure'        => 'required|date',
             'date_heure_fin'    => 'nullable|date|after:date_heure',
             'motif'             => 'required|string|max:255',
@@ -144,11 +149,6 @@ class RendezVousController extends Controller
             'notes'             => 'nullable|string|max:2000',
             'statut'            => 'required|in:' . implode(',', RendezVous::STATUTS),
         ]);
-
-        $user = $request->user();
-        if ($user->proprietaite_id) {
-            $validated['proprietaite_id'] = $user->proprietaite_id;
-        }
 
         RendezVous::create($validated);
 
@@ -168,8 +168,8 @@ class RendezVousController extends Controller
     public function update(Request $request, RendezVous $rendezvou)
     {
         $validated = $request->validate([
-            'patient_id'        => 'required|exists:patients,id',
-            'medecin_id'        => 'required|exists:users,id',
+            'patient_id'        => ['required', 'integer', Tenant::exists('patients')],
+            'medecin_id'        => ['required', 'integer', Tenant::exists('users', 'id', false)],
             'date_heure'        => 'required|date',
             'date_heure_fin'    => 'nullable|date|after:date_heure',
             'motif'             => 'required|string|max:255',
@@ -213,7 +213,14 @@ class RendezVousController extends Controller
             'date_heure_fin' => 'nullable|date|after:date_heure',
         ]);
 
-        $rendezvou->update($request->only(['date_heure', 'date_heure_fin']));
+        $debut = Carbon::parse($request->date_heure);
+
+        // Sans nouvelle heure de fin, le rendez-vous garde sa durée.
+        $fin = $request->filled('date_heure_fin')
+            ? Carbon::parse($request->date_heure_fin)
+            : $debut->copy()->addMinutes($rendezvou->duration_minutes);
+
+        $rendezvou->update(['date_heure' => $debut, 'date_heure_fin' => $fin]);
 
         return response()->json($this->formatEvent($rendezvou->fresh(['patient', 'medecin'])));
     }
@@ -225,6 +232,11 @@ class RendezVousController extends Controller
     {
         $user  = $request->user();
 
+        // Appelé depuis l'en-tête de toutes les pages, quel que soit le rôle.
+        if (! $user->hasAnyRole(['SuperAdmin', 'Admin', 'Médecin', 'Infirmier', 'Réceptionniste'])) {
+            return response()->json(['notifications' => [], 'count' => 0]);
+        }
+
         $query = RendezVous::with(['patient:id,nom_pat', 'medecin:id,name'])
             ->upcoming(24);
 
@@ -235,7 +247,7 @@ class RendezVousController extends Controller
         $rdvs = $query->orderBy('date_heure')->limit(20)->get();
 
         $notifications = $rdvs->map(function ($rdv) {
-            $minutesDiff = now()->diffInMinutes($rdv->date_heure, false);
+            $minutesDiff = (int) now()->diffInMinutes($rdv->date_heure, false);
             $label = match (true) {
                 $minutesDiff <= 15  => '⚡ Dans ' . $minutesDiff . ' min',
                 $minutesDiff <= 60  => '⏰ Dans ' . round($minutesDiff / 60, 1) . 'h',
@@ -263,6 +275,14 @@ class RendezVousController extends Controller
 
     public function sendReminder(RendezVous $rendezvou)
     {
+        if (! $rendezvou->patient?->email) {
+            $message = "Ce patient n'a pas d'adresse e-mail enregistrée.";
+
+            return request()->wantsJson()
+                ? response()->json(['message' => $message], 422)
+                : redirect()->back()->with('error', $message);
+        }
+
         SendAppointmentReminderEmail::dispatch($rendezvou);
 
         if (request()->wantsJson()) {

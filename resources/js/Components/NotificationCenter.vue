@@ -1,3 +1,4 @@
+<!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
 import { ref, onMounted, onBeforeUnmount, computed } from 'vue';
 import { Bell, X, Check, Calendar, Clock, AlertCircle } from 'lucide-vue-next';

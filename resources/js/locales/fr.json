@@ -35,6 +35,7 @@
             "medical_files": "Fiches Médicales",
             "prescriptions": "Ordonnances",
             "appointments": "Rendez-vous",
+            "laboratory": "Laboratoire",
             "rooms": "Chambres",
             "hospitalizations": "Hospitalisations",
             "billing": "Facturation",
@@ -83,6 +84,8 @@
         "quiet_day": "Profitez de cette journée calme !"
     },
     "dashboard_page": {
+        "low_stock": "{n} produit(s) sous le seuil minimum",
+        "expired_products": "{n} produit(s) périmé(s)",
         "overview": "Vue d'ensemble",
         "total_revenue": "Recettes Totales",
         "paid_invoices": "Factures payées",

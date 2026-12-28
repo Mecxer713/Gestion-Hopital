@@ -1,11 +1,19 @@
 <?php
 
+/**
+ * Gestion Hôpital (MedicarePro)
+ *
+ * @author    Mecxer Inc.
+ * @copyright 2026 Mecxer Inc.
+ */
+
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use App\Models\Fiche;
 use App\Models\Patient;
+use App\Support\Tenant;
 
 class FicheController extends Controller
 {
@@ -31,15 +39,15 @@ class FicheController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'numF' => 'required|string|unique:fiches',
+            'numF' => ['required', 'string', Tenant::unique('fiches', 'numF')],
             'dateCreation' => 'required|date',
             'nomComplet' => 'required|string',
-            'age' => 'required|integer',
+            'age' => 'required|integer|min:0|max:150',
             'adresse' => 'required|string',
             'poids' => 'required|numeric',
             'temperature' => 'required|numeric',
             'taille' => 'required|numeric',
-            'numP' => 'required|integer',
+            'numP' => ['required', 'integer', Tenant::exists('patients')],
         ]);
 
         Fiche::create($validated);
@@ -59,15 +67,15 @@ class FicheController extends Controller
     public function update(Request $request, Fiche $fiche)
     {
         $validated = $request->validate([
-            'numF' => 'required|string|unique:fiches,numF,' . $fiche->id,
+            'numF' => ['required', 'string', Tenant::unique('fiches', 'numF')->ignore($fiche)],
             'dateCreation' => 'required|date',
             'nomComplet' => 'required|string',
-            'age' => 'required|integer',
+            'age' => 'required|integer|min:0|max:150',
             'adresse' => 'required|string',
             'poids' => 'required|numeric',
             'temperature' => 'required|numeric',
             'taille' => 'required|numeric',
-            'numP' => 'required|integer',
+            'numP' => ['required', 'integer', Tenant::exists('patients')],
         ]);
 
         $fiche->update($validated);

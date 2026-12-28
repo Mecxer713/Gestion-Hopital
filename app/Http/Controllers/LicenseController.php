@@ -1,16 +1,24 @@
 <?php
 
+/**
+ * Gestion Hôpital (MedicarePro)
+ *
+ * @author    Mecxer Inc.
+ * @copyright 2026 Mecxer Inc.
+ */
+
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use App\Services\LicenseService;
+use App\Support\Tenant;
 
 class LicenseController extends Controller
 {
     public function index()
     {
-        $proprietaite = auth()->user()->proprietaite;
+        $proprietaite = Tenant::current();
         $activeLicense = $proprietaite ? $proprietaite->activeLicense : null;
 
         return Inertia::render('License/Index', [
@@ -24,7 +32,7 @@ class LicenseController extends Controller
             'license_key' => 'required|string',
         ]);
 
-        $proprietaite = auth()->user()->proprietaite;
+        $proprietaite = Tenant::current();
         
         if (!$proprietaite) {
             return redirect()->back()->with('error', 'Hôpital introuvable.');

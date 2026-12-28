@@ -1,97 +1,90 @@
 <?php
 
+/**
+ * Gestion Hôpital (MedicarePro)
+ *
+ * @author    Mecxer Inc.
+ * @copyright 2026 Mecxer Inc.
+ */
+
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-
-use Inertia\Inertia;
-use App\Models\Hebergement;
-use App\Models\Fiche;
 use App\Models\Chambre;
+use App\Models\Fiche;
+use App\Models\Hebergement;
+use App\Services\HebergementService;
+use App\Support\Tenant;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
 
 class HebergementController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
+    public function __construct(private HebergementService $service) {}
+
     public function index()
     {
-        $hebergements = Hebergement::latest()->paginate(10);
         return Inertia::render('Hebergements/Index', [
-            'hebergements' => $hebergements
+            'hebergements' => Hebergement::latest()->paginate(10),
         ]);
     }
 
     public function create()
     {
-        // On récupère les fiches (pour avoir les infos patients) et les chambres disponibles
-        $fiches = Fiche::latest()->get(['id', 'numF', 'nomComplet']);
-        $chambres = Chambre::where('etat', false)->get(['id', 'numero', 'localisation', 'capacite']);
-        
         return Inertia::render('Hebergements/Create', [
-            'fiches' => $fiches,
-            'chambres' => $chambres
+            'fiches'   => Fiche::latest()->get(['id', 'numF', 'nomComplet']),
+            'chambres' => Chambre::where('etat', false)->get(['id', 'numero', 'localisation', 'capacite']),
         ]);
     }
 
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'dateCreation' => 'required|date',
-            'numF' => 'required|string',
-            'nomComplet' => 'required|string',
-            'numero' => 'required|string',
-            'localisation' => 'required|string',
-            'motif' => 'required|string',
-            'chambre_id' => 'nullable|integer', // Optional logic to link to chambre id if we want
-        ]);
-
-        Hebergement::create($validated);
-
-        // Si on a l'ID de la chambre, on la marque comme occupée
-        if ($request->has('chambre_id') && $request->chambre_id) {
-            $chambre = Chambre::find($request->chambre_id);
-            if ($chambre) {
-                $chambre->update(['etat' => true]);
-            }
-        }
+        $this->service->admettre($this->valider($request));
 
         return redirect()->route('hebergements.index')->with('success', 'Hébergement créé avec succès.');
     }
 
     public function edit(Hebergement $hebergement)
     {
-        $fiches = Fiche::latest()->get(['id', 'numF', 'nomComplet']);
-        // Ici on prend aussi les chambres occupées (au moins celle de l'hébergement) ou on laisse textuel
-        $chambres = Chambre::all(['id', 'numero', 'localisation', 'capacite', 'etat']);
-
         return Inertia::render('Hebergements/Edit', [
             'hebergement' => $hebergement,
-            'fiches' => $fiches,
-            'chambres' => $chambres
+            'fiches'      => Fiche::latest()->get(['id', 'numF', 'nomComplet']),
+            'chambres'    => Chambre::all(['id', 'numero', 'localisation', 'capacite', 'etat']),
         ]);
     }
 
     public function update(Request $request, Hebergement $hebergement)
     {
-        $validated = $request->validate([
-            'dateCreation' => 'required|date',
-            'numF' => 'required|string',
-            'nomComplet' => 'required|string',
-            'numero' => 'required|string',
-            'localisation' => 'required|string',
-            'motif' => 'required|string',
-        ]);
-
-        $hebergement->update($validated);
+        $this->service->modifier($hebergement, $this->valider($request));
 
         return redirect()->route('hebergements.index')->with('success', 'Hébergement mis à jour avec succès.');
     }
 
+    /** Enregistre la sortie du patient et libère son lit. */
+    public function sortie(Hebergement $hebergement)
+    {
+        if ($hebergement->dateSortie) {
+            return redirect()->back()->with('error', 'La sortie de ce patient est déjà enregistrée.');
+        }
+
+        $this->service->enregistrerSortie($hebergement, now()->toDateString());
+
+        return redirect()->back()->with('success', 'Sortie enregistrée, le lit est libéré.');
+    }
+
     public function destroy(Hebergement $hebergement)
     {
-        // Note: On pourrait libérer la chambre ici si on stockait son ID
-        $hebergement->delete();
+        $this->service->supprimer($hebergement);
+
         return redirect()->route('hebergements.index')->with('success', 'Hébergement supprimé avec succès.');
+    }
+
+    private function valider(Request $request): array
+    {
+        return $request->validate([
+            'dateCreation' => 'required|date',
+            'numF'         => ['required', 'string', Tenant::exists('fiches', 'numF')],
+            'chambre_id'   => ['required', 'integer', Tenant::exists('chambres')],
+            'motif'        => 'required|string|max:2000',
+        ]);
     }
 }

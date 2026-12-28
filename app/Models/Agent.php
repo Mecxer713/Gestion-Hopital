@@ -1,5 +1,12 @@
 <?php
 
+/**
+ * Gestion Hôpital (MedicarePro)
+ *
+ * @author    Mecxer Inc.
+ * @copyright 2026 Mecxer Inc.
+ */
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
@@ -13,5 +20,8 @@ class Agent extends Model
 
     protected $guarded = [];
 
-    //
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
 }

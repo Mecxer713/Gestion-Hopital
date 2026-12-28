@@ -1,3 +1,4 @@
+<!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
 import { Link, usePage } from '@inertiajs/vue3';
 import { computed, ref, inject } from 'vue';
@@ -8,6 +9,7 @@ import {
     FileText, 
     Calendar, 
     Pill, 
+    FlaskConical,
     ShoppingCart, 
     BedDouble, 
     CreditCard, 
@@ -55,7 +57,7 @@ const handleMenuClick = (e, item) => {
 const isVisible = computed(() => isExpanded.value || isHovered.value);
 
 const showAgenda = computed(() =>
-    userRoles.value.some(r => ['SuperAdmin', 'Admin', 'Médecin', 'Réceptionniste'].includes(r))
+    userRoles.value.some(r => ['SuperAdmin', 'Admin', 'Médecin', 'Infirmier', 'Réceptionniste'].includes(r))
 );
 const showSystem = computed(() =>
     userRoles.value.some(r => ['SuperAdmin', 'Admin'].includes(r))
@@ -85,6 +87,7 @@ const menuCategories = computed(() => {
         medicalItems.push({ name: t('nav.items.consultations'), route: 'consultations.index', icon: Calendar, color: 'text-blue-500' });
         medicalItems.push({ name: t('nav.items.medical_files'), route: 'fiches.index', icon: FileText, color: 'text-indigo-500' });
         medicalItems.push({ name: t('nav.items.prescriptions'), route: 'ordonnances.index', icon: Pill, color: 'text-violet-500' });
+        medicalItems.push({ name: t('nav.items.laboratory'), route: 'labo.index', icon: FlaskConical, color: 'text-fuchsia-500' });
     }
     if (showAgenda.value) {
         medicalItems.push({ name: t('nav.items.appointments'), route: 'rendezvous.index', icon: Calendar, color: 'text-blue-500' });
