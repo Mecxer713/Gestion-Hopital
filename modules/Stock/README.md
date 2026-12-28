@@ -1,0 +1,12 @@
+# Stock
+
+Produits, lots et péremptions, fournisseurs, commandes et réceptions.
+
+- **Dépend de** : aucun autre module.
+- **Désactivable** : oui, avec `MODULES_DESACTIVES=Stock` dans `.env`. Ses données restent en base.
+- **Modèles** : `Commande`, `Fournisseur`, `LotProduit`, `MouvementStock`, `Produit`, `Reception`.
+- **Services** : `StockService`.
+- **Points d'extension ouverts** : aucun.
+- **Points d'extension utilisés** : `tableau`.
+
+Tests du module : `php artisan test modules/Stock/Tests`

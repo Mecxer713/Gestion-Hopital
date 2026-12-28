@@ -1,6 +1,5 @@
 import defaultTheme from 'tailwindcss/defaultTheme';
 import forms from '@tailwindcss/forms';
-import typography from '@tailwindcss/typography';
 import aspectRatio from '@tailwindcss/aspect-ratio';
 
 /** @type {import('tailwindcss').Config} */
@@ -10,6 +9,8 @@ export default {
         './storage/framework/views/*.php',
         './resources/views/**/*.blade.php',
         './resources/js/**/*.vue',
+        './modules/**/*.vue',
+        './modules/**/*.blade.php',
         './resources/js/**/*.jsx',
         './app/View/Components/**/*.php',
         './app/Livewire/**/*.php',
@@ -20,8 +21,8 @@ export default {
         extend: {
             // Typographie
             fontFamily: {
-                sans: ['Outfit', ...defaultTheme.fontFamily.sans],
-                heading: ['"Outfit"', ...defaultTheme.fontFamily.sans],
+                sans: ['"Outfit Variable"', ...defaultTheme.fontFamily.sans],
+                heading: ['"Outfit Variable"', ...defaultTheme.fontFamily.sans],
                 mono: ['"JetBrains Mono"', ...defaultTheme.fontFamily.mono],
             },
             
@@ -207,7 +208,6 @@ export default {
         forms({
             strategy: 'class', // Utilisation avec des classes personnalisées
         }),
-        typography,
         aspectRatio,
         require('@tailwindcss/container-queries'),
         // Plugin personnalisé pour les scrollbars

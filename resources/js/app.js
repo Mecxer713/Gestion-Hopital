@@ -1,3 +1,4 @@
+/*! @author Mecxer Inc. | © 2026 Mecxer Inc. */
 import '../css/app.css';
 import './bootstrap';
 
@@ -6,9 +7,21 @@ import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createApp, h } from 'vue';
 import { ZiggyVue } from '../../vendor/tightenco/ziggy';
 import { createI18n } from 'vue-i18n';
+import dayjs from 'dayjs';
+import 'dayjs/locale/fr';
+
+// Pages et traductions des modules : un nouveau module est pris en compte sans toucher ce fichier.
+const pages = { ...import.meta.glob('./Pages/**/*.vue'), ...import.meta.glob('../../modules/*/Pages/**/*.vue') };
+const traductions = import.meta.glob('../../modules/*/lang/*.json', { eager: true, import: 'default' });
 
 import fr from './locales/fr.json';
 import en from './locales/en.json';
+
+for (const [chemin, textes] of Object.entries(traductions)) {
+    Object.assign((chemin.endsWith('/en.json') ? en : fr).nav.items, textes);
+}
+
+dayjs.locale(localStorage.getItem('locale') === 'en' ? 'en' : 'fr');
 
 const i18n = createI18n({
     legacy: false,
@@ -27,8 +40,9 @@ createInertiaApp({
     title: (title) => `${title} - ${appName}`,
     resolve: (name) =>
         resolvePageComponent(
-            `./Pages/${name}.vue`,
-            import.meta.glob('./Pages/**/*.vue'),
+            // « Patients/Index » est cherché dans le noyau, puis dans chaque module.
+            Object.keys(pages).filter((chemin) => chemin.endsWith(`/Pages/${name}.vue`)),
+            pages,
         ),
     setup({ el, App, props, plugin }) {
         return createApp({ render: () => h(App, props) })

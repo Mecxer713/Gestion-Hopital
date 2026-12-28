@@ -1,3 +1,4 @@
+<!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
 import { usePage } from '@inertiajs/vue3';
 import { computed, watch, ref, onMounted } from 'vue';
@@ -82,6 +83,12 @@ watch(() => page.props.flash, (newFlash) => {
     if (newFlash?.warning) showToast(newFlash.warning, 'warning');
     if (newFlash?.info)    showToast(newFlash.info, 'info');
 }, { deep: true });
+
+// Refus d'une action lancée par un simple bouton : aucun champ ne peut porter le message.
+const ACTIONS = ['facture', 'paiement', 'releve', 'hebergement', 'patient', 'delivrance', 'ordonnance', 'stock'];
+watch(() => page.props.errors, (erreurs) => {
+    ACTIONS.filter((cle) => erreurs?.[cle]).forEach((cle) => showToast(erreurs[cle], 'error'));
+});
 
 onMounted(() => {
     if (flash.value?.success) showToast(flash.value.success, 'success');
