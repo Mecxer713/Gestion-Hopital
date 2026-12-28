@@ -64,8 +64,7 @@ class User extends Authenticatable
         }
 
         // Generate initials avatar
-        $name = urlencode($this->name);
-        return "https://ui-avatars.com/api/?name={$name}&color=7F9CF5&background=EBF4FF";
+        return \App\Support\Initiale::image($this->name, '#EBF4FF', '#7F9CF5');
     }
 
     public function proprietaite()
