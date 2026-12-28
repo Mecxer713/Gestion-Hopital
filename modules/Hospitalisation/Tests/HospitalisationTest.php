@@ -58,7 +58,8 @@ class HospitalisationTest extends HospitalTestCase
         $this->assertTrue((bool) $b->fresh()->etat);
         $this->delete("/chambres/{$b->id}")->assertSessionHas('error');
 
-        $this->patch("/hebergements/{$sejour->id}/sortie")->assertSessionHas('success');
+        $this->patch("/hebergements/{$sejour->id}/sortie", ['issue' => 'Guéri ou amélioré'])->assertSessionHas('success');
+        $this->assertSame('Guéri ou amélioré', $sejour->fresh()->issue);
         $this->assertFalse((bool) $b->fresh()->etat);
         $this->get('/dashboard')->assertInertia(fn (Assert $p) => $p->where('stats.lits_occupes', 0));
     }

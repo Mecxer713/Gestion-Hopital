@@ -48,6 +48,8 @@ return new class extends Migration
             from factures where entreprise_id is not null and part_entreprise > 0');
 
         Schema::table('factures', function (Blueprint $table) {
+            $table->dropIndex(['releve_entreprise_id']);
+            $table->dropIndex(['entreprise_id']);
             $table->dropConstrainedForeignId('releve_entreprise_id');
             $table->dropConstrainedForeignId('entreprise_id');
             $table->dropColumn('taux_prise_en_charge');

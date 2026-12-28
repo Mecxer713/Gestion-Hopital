@@ -72,10 +72,10 @@ class HebergementService
     }
 
     /** Libère le lit et prépare la facture du séjour. Retourne null si un prix de chambre manque. */
-    public function enregistrerSortie(Hebergement $hebergement, string $date): ?Facture
+    public function enregistrerSortie(Hebergement $hebergement, string $date, ?string $issue = null): ?Facture
     {
-        return DB::transaction(function () use ($hebergement, $date) {
-            $hebergement->update(['dateSortie' => $date]);
+        return DB::transaction(function () use ($hebergement, $date, $issue) {
+            $hebergement->update(['dateSortie' => $date, 'issue' => $issue]);
             $hebergement->sejours()->whereNull('au')->update(['au' => $date]);
             $this->actualiserEtat($hebergement->chambre);
 

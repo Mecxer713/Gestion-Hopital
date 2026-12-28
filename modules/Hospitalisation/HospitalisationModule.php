@@ -52,14 +52,25 @@ class HospitalisationModule extends Module
             ? 'Les deux dossiers ont un séjour en cours. Enregistrez d\'abord une sortie.' : null);
         Extensions::ajouter('patient.dossier', 'hebergements', fn (Patient $p, $user, ?int $limite = 50) => ! $user->hasAnyRole(self::ROLES) ? null : [
             'titre' => 'Séjours', 'ordre' => 50,
-            'colonnes' => [['key' => 'entree', 'label' => 'Entrée', 'type' => 'date'], ['key' => 'sortie', 'label' => 'Sortie', 'type' => 'date', 'vide' => 'Présent'], ['key' => 'numero', 'label' => 'Chambre'], ['key' => 'motif', 'label' => 'Motif']],
-            'lignes' => $p->hebergements()->latest('dateCreation')->limit($limite)->get()->map(fn ($h) => ['id' => $h->id, 'entree' => $h->dateCreation, 'sortie' => $h->dateSortie, 'numero' => $h->numero, 'motif' => $h->motif]),
+            'colonnes' => [['key' => 'entree', 'label' => 'Entrée', 'type' => 'date'], ['key' => 'sortie', 'label' => 'Sortie', 'type' => 'date', 'vide' => 'Présent'], ['key' => 'issue', 'label' => 'Issue'], ['key' => 'numero', 'label' => 'Chambre'], ['key' => 'motif', 'label' => 'Motif']],
+            'lignes' => $p->hebergements()->latest('dateCreation')->limit($limite)->get()->map(fn ($h) => ['id' => $h->id, 'entree' => $h->dateCreation, 'sortie' => $h->dateSortie, 'issue' => $h->issue, 'numero' => $h->numero, 'motif' => $h->motif]),
         ]);
         Extensions::ajouter('tableau', 'hospitalisation', fn () => ['stats' => ['lits_total' => (int) Chambre::sum('capacite'), 'lits_occupes' => Hebergement::enCours()->count()]]);
         Extensions::ajouter('rapport.activite', 'hospitalisation', fn ($debut, $fin) => [
             'Admissions' => Hebergement::whereBetween('dateCreation', [$debut->toDateString(), $fin->toDateString()])->count(),
             'Sorties' => Hebergement::whereBetween('dateSortie', [$debut->toDateString(), $fin->toDateString()])->count(),
         ]);
+        Extensions::ajouter('rapport.sanitaire', 'hospitalisation', function ($debut, $fin) {
+            $jours = [$debut->toDateString(), $fin->toDateString()];
+            $issues = Hebergement::whereBetween('dateSortie', $jours)->toBase()->selectRaw('issue, count(*) as total')->groupBy('issue')->pluck('total', 'issue');
+
+            return ['Hospitalisation' => [
+                'Admissions' => Hebergement::whereBetween('dateCreation', $jours)->count(),
+                'Sorties' => (int) $issues->sum(),
+                ...collect(Hebergement::ISSUES)->mapWithKeys(fn ($i) => ["Issue : {$i}" => (int) ($issues[$i] ?? 0)]),
+                'Issue non précisée' => (int) ($issues[''] ?? 0),
+            ]];
+        });
         Extensions::ajouter('rapport.occupation', 'hospitalisation', $this->occupation(...));
     }
 

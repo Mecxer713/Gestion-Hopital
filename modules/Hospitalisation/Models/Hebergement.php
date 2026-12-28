@@ -21,6 +21,8 @@ class Hebergement extends Model
     use SoftDeletes;
     use BelongsToProprietaite;
 
+    const ISSUES = ['Guéri ou amélioré', 'Transféré', 'Sorti contre avis médical', 'Évadé', 'Décédé'];
+
     protected $guarded = [];
 
     public function chambre()

@@ -17,6 +17,8 @@ export const teinte = (statut) => ({
     'Terminé': 'bg-emerald-100 text-emerald-800',
     'Interprété': 'bg-emerald-100 text-emerald-800',
     'Réalisé': 'bg-blue-100 text-blue-800',
+    'Confirmé': 'bg-blue-100 text-blue-800',
+    'Suspecté': 'bg-amber-100 text-amber-800',
     'Demandé': 'bg-amber-100 text-amber-800',
     'En attente': 'bg-amber-100 text-amber-800',
     'Partielle': 'bg-blue-100 text-blue-800',
