@@ -56,9 +56,9 @@ class Registre
     public static function menu(User $user): array
     {
         return collect(self::actifs())->flatMap(fn ($m) => $m::menu())
-            ->filter(fn (array $e) => $user->hasAnyRole($e['roles']))
+            ->filter(fn (array $e) => isset($e['si']) ? $e['si']($user) : $user->hasAnyRole($e['roles']))
             ->sortBy('ordre')
-            ->map(fn (array $e) => collect($e)->except('roles', 'ordre')->all())
+            ->map(fn (array $e) => collect($e)->except('roles', 'si', 'ordre')->all())
             ->values()->all();
     }
 }

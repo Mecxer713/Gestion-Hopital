@@ -36,7 +36,7 @@ class TransfertService
             throw ValidationException::withMessages(['base_accord' => 'Notez d\'abord l\'accord du patient, dans son dossier, rubrique Confidentialité.']);
         }
 
-        $copie = collect(Extensions::appeler('patient.dossier', $patient, $user, null))->only($rubriques)->sortBy('ordre')->map(fn (array $r) => [
+        $copie = collect(Extensions::appeler('patient.dossier', $patient, $user, null))->only($rubriques)->filter(fn ($r) => count($r['lignes']) > 0)->sortBy('ordre')->map(fn (array $r) => [
             'titre' => $r['titre'],
             'colonnes' => array_values(array_filter($r['colonnes'], fn ($c) => $c['label'] !== '')),
             // Un lien vers une page de cet hôpital n'a pas de sens ailleurs : seul son texte part.

@@ -13,14 +13,27 @@ use App\Modules\Extensions;
 use App\Modules\Registre;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 
 class ModulesServiceProvider extends ServiceProvider
 {
+    /** Paramètres d'adresse qui sont des identifiants de la base. */
+    private const IDENTIFIANTS = [
+        'agent', 'chambre', 'client', 'code', 'commande', 'consultation', 'couverture', 'delivrance', 'demande', 'diagnostic', 'entreprise', 'facture', 'fiche',
+        'fournisseur', 'garde', 'grossesse', 'groupe', 'hebergement', 'hospital', 'image', 'labo', 'license', 'lien', 'modele', 'ordonnance', 'paiement', 'passage',
+        'patient', 'produit', 'reception', 'releve', 'rendezvou', 'tarif', 'transfert', 'user',
+    ];
+
     public function register(): void
     {
         $this->app->singleton(Extensions::class);
         Registre::verifier();
+
+        // Une adresse comme /patients/abc donne « page introuvable » : PostgreSQL refuse de comparer un texte à un identifiant.
+        foreach (self::IDENTIFIANTS as $parametre) {
+            Route::pattern($parametre, '[0-9]{1,18}');
+        }
 
         foreach (Registre::tous() as $module) {
             $this->app->register($module);

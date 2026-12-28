@@ -160,4 +160,11 @@ class AccesTest extends HospitalTestCase
             $this->get($url)->assertOk();
         }
     }
+
+    public function test_un_identifiant_impossible_donne_page_introuvable(): void
+    {
+        $this->actingAs($this->utilisateur('Admin', $this->hopitalA));
+        $this->get('/patients/abc')->assertNotFound();
+        $this->get('/factures/99999999999999999999')->assertNotFound();
+    }
 }
