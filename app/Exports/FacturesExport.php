@@ -30,10 +30,10 @@ class FacturesExport extends StringValueBinder implements FromCollection, WithCu
     {
         return Facture::all([
             'num_facture', 'date_facture', 'nom_patient',
-            'motif', 'montant_total', 'devise', 'statut',
+            'motif', 'montant_total', 'part_entreprise', 'montant_paye', 'devise', 'statut',
         ])->map(fn ($f) => [
             $f->num_facture, $f->date_facture, $f->nom_patient,
-            $f->motif, (float) $f->montant_total, $f->devise, $f->statut,
+            $f->motif, (float) $f->montant_total, (float) $f->part_entreprise, (float) $f->montant_paye, $f->solde, $f->devise, $f->statut,
         ]);
     }
 
@@ -45,6 +45,9 @@ class FacturesExport extends StringValueBinder implements FromCollection, WithCu
             'Nom Patient',
             'Motif',
             'Montant Total',
+            'Part Entreprise',
+            'Montant Payé',
+            'Solde',
             'Devise',
             'Statut'
         ];

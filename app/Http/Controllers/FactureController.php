@@ -8,153 +8,138 @@
  */
 
 namespace App\Http\Controllers;
+
+use App\Exports\FacturesExport;
+use App\Http\Requests\FactureRequest;
 use App\Models\Facture;
+use App\Models\Patient;
+use App\Models\Tarif;
+use App\Services\DeclarationFiscaleService;
+use App\Services\FacturationService;
+use App\Support\Tenant;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
-use Barryvdh\DomPDF\Facade\Pdf;
-use App\Services\FacturationService;
 use Maatwebsite\Excel\Facades\Excel;
-use App\Exports\FacturesExport;
-use App\Support\Tenant;
-use Illuminate\Validation\Rule;
 
 class FactureController extends Controller
 {
-    protected FacturationService $facturationService;
+    public function __construct(private FacturationService $facturation) {}
 
-    public function __construct(FacturationService $facturationService)
-    {
-        $this->facturationService = $facturationService;
-    }
     public function index(Request $request)
     {
-        $query = Facture::latest();
+        $filtres = $request->validate([
+            'search' => 'nullable|string|max:255',
+            'statut' => 'nullable|in:En attente,Partielle,Payée,Annulée',
+        ]);
 
-        if ($request->has('search') && $request->search != '') {
-            $search = $request->search;
-            $query->where(function ($q) use ($search) {
-                $q->whereLike('num_facture', "%{$search}%")
-                  ->orWhereLike('nom_patient', "%{$search}%")
-                  ->orWhereLike('motif', "%{$search}%");
-            });
-        }
-
-        $factures = $query->paginate(10)->withQueryString();
+        $factures = Facture::latest()->latest('id')
+            ->when($filtres['statut'] ?? null, fn ($q, $statut) => $q->where('statut', $statut))
+            ->when($filtres['search'] ?? null, fn ($q, $terme) => $q->where(fn ($q) => $q
+                ->whereLike('num_facture', "%{$terme}%")
+                ->orWhereLike('nom_patient', "%{$terme}%")
+                ->orWhereLike('motif', "%{$terme}%")))
+            ->paginate(10)->withQueryString();
 
         return Inertia::render('Factures/Index', [
             'factures' => $factures,
-            'devise_defaut' => $this->facturationService->deviseParDefaut(Tenant::current()),
-            'filters'  => $request->only(['search'])
+            'devise_defaut' => $this->facturation->deviseParDefaut(Tenant::current()),
+            'filters' => $filtres,
         ]);
     }
 
-    public function create()
+    public function create(Request $request)
     {
-        // On récupère les fiches pour faciliter la sélection du patient
-        $fiches = \App\Models\Fiche::latest()->get(['id', 'numF', 'nomComplet']);
+        $patient = $request->filled('patient') ? Patient::with('societe')->find($request->integer('patient')) : null;
 
         return Inertia::render('Factures/Create', [
-            'devises' => $this->facturationService->devisesAutorisees(Tenant::current()),
-            'fiches' => $fiches
+            ...$this->options(),
+            'patient' => $patient ? $this->choixPatient($patient) : null,
         ]);
     }
 
-    public function show(Request $request, Facture $facture)
+    public function store(FactureRequest $request)
     {
-        $proprietaire = $facture->proprietaite;
-        
+        $data = $request->validated();
+        $facture = $this->facturation->creer($data, $data['lignes'], Tenant::id(), $request->boolean('convention', true));
+
+        return $facture->estPayable()
+            ? redirect()->route('factures.checkout', $facture)
+            : redirect()->route('factures.show', $facture)->with('success', 'Facture créée, prise en charge à 100 % par l\'entreprise.');
+    }
+
+    public function show(Request $request, Facture $facture, DeclarationFiscaleService $fiscal)
+    {
+        $hopital = $facture->proprietaite;
+        $facture->load('lignes', 'entreprise:id,nom_entrep', 'paiements.user:id,name', 'patient:id,nom_pat,num_dossier');
+
         return Inertia::render('Factures/Show', [
             'facture' => $facture,
-            'hopital' => $proprietaire?->only(['nom_firme', 'slogan', 'adresse', 'ville', 'telephone', 'email']),
-            'settings' => [
-                'financial' => $proprietaire?->financial_settings ?? [],
-                'fiscal' => $proprietaire?->fiscal_settings ?? [],
-                'document' => $proprietaire?->document_settings ?? []
-            ]
+            'devise' => $this->facturation->devise($facture),
+            'taxes' => $fiscal->taxes($facture),
+            'modifiable' => $facture->estModifiable(),
+            'gopay_en_attente' => $facture->transactionsGoPay()->whereNull('confirmee_le')->exists(),
+            'hopital' => $hopital?->only(['nom_firme', 'slogan', 'adresse', 'ville', 'telephone', 'email']),
+            'documents' => $hopital?->document_settings ?? [],
         ]);
-    }
-
-    public function store(Request $request)
-    {
-        $validated = $request->validate([
-            'num_facture' => ['required', 'string', Tenant::unique('factures', 'num_facture')],
-            'date_facture' => 'required|date',
-            'nom_patient' => 'required|string',
-            'motif' => 'required|string',
-            'montant_total' => 'required|numeric|min:0.01|max:99999999.99',
-            'devise' => ['required', Rule::in($this->facturationService->devisesAutorisees(Tenant::current()))],
-            'statut' => 'required|string|in:En attente,Payée,Annulée',
-        ]);
-
-        $facture = $this->facturationService->createFacture($validated);
-
-        if ($facture->statut === 'En attente') {
-            return redirect()->route('factures.checkout', $facture->id);
-        }
-
-        return redirect()->route('factures.index')->with('success', 'Facture créée avec succès.');
     }
 
     public function edit(Facture $facture)
     {
-        if ($facture->statut === 'Payée') {
-            return redirect()->route('factures.show', $facture->id)
-                ->with('error', 'Cette facture est déjà payée et ne peut plus être modifiée.');
+        if (! $facture->estModifiable()) {
+            return redirect()->route('factures.show', $facture)
+                ->with('error', 'Cette facture a déjà un paiement et ne peut plus être modifiée.');
         }
-
-        $fiches = \App\Models\Fiche::latest()->get(['id', 'numF', 'nomComplet']);
 
         return Inertia::render('Factures/Edit', [
-            'devises' => $this->facturationService->devisesAutorisees(Tenant::current()),
-            'facture' => $facture,
-            'fiches' => $fiches
+            ...$this->options(),
+            'facture' => $facture->load('lignes'),
+            'patient' => $facture->patient ? $this->choixPatient($facture->patient) : null,
         ]);
     }
 
-    public function update(Request $request, Facture $facture)
+    public function update(FactureRequest $request, Facture $facture)
     {
-        if ($facture->statut === 'Payée') {
-            return redirect()->route('factures.show', $facture->id)
-                ->with('error', 'Cette facture est déjà payée et ne peut plus être modifiée.');
-        }
+        $data = $request->validated();
+        $this->facturation->modifier($facture, $data, $data['lignes'], $request->boolean('convention', true));
 
-        $validated = $request->validate([
-            'num_facture' => ['required', 'string', Tenant::unique('factures', 'num_facture')->ignore($facture)],
-            'date_facture' => 'required|date',
-            'nom_patient' => 'required|string',
-            'motif' => 'required|string',
-            'montant_total' => 'required|numeric|min:0.01|max:99999999.99',
-            'devise' => ['required', Rule::in($this->facturationService->devisesAutorisees(Tenant::current()))],
-            'statut' => 'required|string|in:En attente,Payée,Annulée',
-        ]);
-
-        $this->facturationService->updateFacture($facture, $validated);
-
-        return redirect()->route('factures.index')->with('success', 'Facture mise à jour avec succès.');
+        return redirect()->route('factures.show', $facture)->with('success', 'Facture mise à jour avec succès.');
     }
 
-    public function destroy(Facture $facture)
+    /** Une facture ne se supprime pas : elle s'annule et garde son numéro. */
+    public function annuler(Facture $facture)
     {
-        if ($facture->statut === 'Payée') {
-            return redirect()->route('factures.index')
-                ->with('error', 'Une facture payée ne peut pas être supprimée.');
-        }
+        $this->facturation->annuler($facture);
 
-        $this->facturationService->deleteFacture($facture);
-        return redirect()->route('factures.index')->with('success', 'Facture supprimée avec succès.');
+        return redirect()->back()->with('success', "Facture {$facture->num_facture} annulée.");
     }
 
     public function generatePdf(Facture $facture)
     {
-        $pdfData = $this->facturationService->preparePdfData($facture);
-
-        $pdf = Pdf::loadView('pdf.facture', $pdfData);
-
-        return $pdf->download('facture-' . $facture->num_facture . '.pdf');
+        return Pdf::loadView('pdf.facture', $this->facturation->preparePdfData($facture))
+            ->download('facture-' . $facture->num_facture . '.pdf');
     }
 
     public function export()
     {
         return Excel::download(new FacturesExport, 'factures.xlsx');
+    }
+
+    private function options(): array
+    {
+        return [
+            'devises' => $this->facturation->devisesAutorisees(Tenant::current()),
+            'tarifs' => Tarif::where('actif', true)->orderBy('categorie')->orderBy('libelle')->get(['id', 'libelle', 'categorie', 'prix', 'devise']),
+            'categories' => Tarif::CATEGORIES,
+        ];
+    }
+
+    private function choixPatient(Patient $patient): array
+    {
+        return [
+            ...$patient->only(['id', 'num_dossier', 'nom_pat', 'tel_pat']),
+            'age' => $patient->ageTexte(),
+            'convention' => $patient->conventionActive(),
+        ];
     }
 }

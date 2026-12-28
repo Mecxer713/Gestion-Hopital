@@ -84,6 +84,12 @@ watch(() => page.props.flash, (newFlash) => {
     if (newFlash?.info)    showToast(newFlash.info, 'info');
 }, { deep: true });
 
+// Refus d'une action lancée par un simple bouton : aucun champ ne peut porter le message.
+const ACTIONS = ['facture', 'paiement', 'releve', 'hebergement', 'patient', 'delivrance'];
+watch(() => page.props.errors, (erreurs) => {
+    ACTIONS.filter((cle) => erreurs?.[cle]).forEach((cle) => showToast(erreurs[cle], 'error'));
+});
+
 onMounted(() => {
     if (flash.value?.success) showToast(flash.value.success, 'success');
     if (flash.value?.error)   showToast(flash.value.error, 'error');

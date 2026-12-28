@@ -25,16 +25,17 @@
         .table th, .table td { padding: 12px 15px; border-bottom: 1px solid #e2e8f0; text-align: left; }
         .table th { background-color: #f1f5f9; color: #475569; font-weight: bold; text-transform: uppercase; font-size: 12px; letter-spacing: 0.5px; }
         
-        .totals-box { width: 250px; float: right; margin-top: 20px; }
+        .totals-box { width: 340px; float: right; margin-top: 20px; }
         .totals-box table { width: 100%; border-collapse: collapse; }
-        .totals-box td { padding: 10px 0; font-size: 14px; color: #475569; }
-        .total-row td { font-weight: bold; font-size: 20px; color: #0ea5e9; border-top: 2px solid #cbd5e1; padding-top: 15px; }
+        .totals-box td { padding: 6px 0; font-size: 13px; color: #475569; }
+        .total-row td { font-weight: bold; font-size: 17px; color: #0ea5e9; border-top: 2px solid #cbd5e1; padding-top: 15px; }
         
-        .footer { margin-top: 100px; text-align: center; color: #94a3b8; font-size: 11px; clear: both; border-top: 1px solid #e2e8f0; padding-top: 15px; }
+        .footer { padding-top: 40px; margin-top: 40px; text-align: center; color: #94a3b8; font-size: 11px; clear: both; border-top: 1px solid #e2e8f0; padding-top: 15px; }
         
         .status-badge { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: bold; color: white; text-transform: uppercase; }
         .status-payee { background-color: #10b981; }
         .status-en-attente { background-color: #f59e0b; }
+        .status-partielle { background-color: #3b82f6; }
         .status-annulee { background-color: #ef4444; }
 
         /* Tampon DUPLICATA */
@@ -107,7 +108,7 @@
                 <td class="info-box">
                     <div class="title">Facturé à (Patient)</div>
                     <div style="font-size: 18px; font-weight: bold; color: #0f172a; margin-bottom: 5px;">{{ $facture->nom_patient }}</div>
-                    <div style="color: #64748b; font-size: 13px;">Patient enregistré</div>
+                    <div style="color: #64748b; font-size: 13px;">{{ $facture->patient?->num_dossier ? 'Dossier ' . $facture->patient->num_dossier : '' }}</div>
                 </td>
             </tr>
         </table>
@@ -116,15 +117,21 @@
     <table class="table">
         <thead>
             <tr>
-                <th>Description / Motif des Soins</th>
-                <th style="text-align: right; width: 150px;">Montant</th>
+                <th>Désignation</th>
+                <th style="text-align: right;">Qté</th>
+                <th style="text-align: right;">Prix unitaire</th>
+                <th style="text-align: right;">Total</th>
             </tr>
         </thead>
         <tbody>
+            @foreach($facture->lignes as $ligne)
             <tr>
-                <td style="font-size: 15px; color: #0f172a;">{{ $facture->motif }}</td>
-                <td style="text-align: right; font-family: monospace; font-size: 15px;">{{ number_format($montant_ttc, 2) }} {{ $devise }}</td>
+                <td>{{ $ligne->libelle }}</td>
+                <td style="text-align: right;">{{ (float) $ligne->quantite }}</td>
+                <td style="text-align: right;">{{ number_format($ligne->prix_unitaire, 2) }}</td>
+                <td style="text-align: right; white-space: nowrap;">{{ number_format($ligne->total, 2) }} {{ $devise }}</td>
             </tr>
+            @endforeach
         </tbody>
     </table>
 
@@ -141,6 +148,24 @@
             <tr class="total-row">
                 <td>Total Net</td>
                 <td style="text-align: right; font-family: monospace;">{{ number_format($montant_ttc, 2) }} {{ $devise }}</td>
+            </tr>
+            @if($facture->part_entreprise > 0)
+            <tr>
+                <td>{{ $facture->entreprise?->nom_entrep }} ({{ (float) $facture->taux_prise_en_charge }} %)</td>
+                <td style="text-align: right;">- {{ number_format($facture->part_entreprise, 2) }} {{ $devise }}</td>
+            </tr>
+            <tr>
+                <td>À charge du patient</td>
+                <td style="text-align: right;">{{ number_format($facture->part_patient, 2) }} {{ $devise }}</td>
+            </tr>
+            @endif
+            <tr>
+                <td>Déjà payé</td>
+                <td style="text-align: right;">{{ number_format($facture->montant_paye, 2) }} {{ $devise }}</td>
+            </tr>
+            <tr>
+                <td><strong>Reste à payer</strong></td>
+                <td style="text-align: right;"><strong>{{ number_format(max(0, $facture->solde), 2) }} {{ $devise }}</strong></td>
             </tr>
         </table>
     </div>

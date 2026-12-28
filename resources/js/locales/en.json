@@ -49,7 +49,10 @@
             "licenses_admin": "License Management",
             "subscription": "Subscription & License",
             "users": "Users",
-            "audit": "Audit Log"
+            "audit": "Audit Log",
+            "cash": "Cash desk",
+            "tariffs": "Price list",
+            "companies": "Companies"
         }
     },
     "header": {

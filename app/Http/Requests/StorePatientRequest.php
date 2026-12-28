@@ -9,34 +9,45 @@
 
 namespace App\Http\Requests;
 
-use Illuminate\Contracts\Validation\ValidationRule;
+use App\Models\Patient;
+use App\Support\Tenant;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StorePatientRequest extends FormRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     */
     public function authorize(): bool
     {
         return true;
     }
 
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, ValidationRule|array<mixed>|string>
-     */
+    /** @return array<string, mixed> */
     public function rules(): array
     {
-        return [
+        $regles = [
             'nom_pat' => 'required|string|max:255',
-            'age_pat' => 'required|integer|min:0|max:150',
+            'date_naissance' => 'nullable|date|before_or_equal:today|after:1880-01-01',
+            'age_pat' => 'required_without:date_naissance|nullable|integer|min:0|max:150',
+            'sexe' => ['nullable', Rule::in(['M', 'F'])],
             'adresse_pat' => 'required|string|max:255',
             'tel_pat' => 'required|string|max:255',
             'email' => 'nullable|email|max:255',
-            'type_pat' => 'required|string|max:255',
-            'entreprise' => 'nullable|string|max:255',
+            'contact_urgence_nom' => 'nullable|string|max:255',
+            'contact_urgence_tel' => 'nullable|string|max:50',
+            'type_pat' => ['required', Rule::in(['Privé', 'Abonné'])],
+            // Un patient privé n'est rattaché à aucune entreprise.
+            'entreprise_id' => ['exclude_unless:type_pat,Abonné', 'nullable', 'integer', Tenant::exists('entreprises')],
         ];
+
+        // Un champ médical envoyé par un autre rôle est ignoré, jamais enregistré.
+        if ($this->user()->estSoignant()) {
+            $regles += [
+                'groupe_sanguin' => ['nullable', Rule::in(Patient::GROUPES_SANGUINS)],
+                'allergies' => 'nullable|string|max:2000',
+                'antecedents' => 'nullable|string|max:5000',
+            ];
+        }
+
+        return $regles;
     }
 }

@@ -84,7 +84,7 @@ class CloisonnementTest extends HospitalTestCase
             $this->post('/factures', $this->facture())->assertSessionHasNoErrors();
         }
 
-        $this->post('/factures', $this->facture())->assertSessionHasErrors('num_facture');
+        $this->assertSame(2, \App\Models\Facture::withoutGlobalScopes()->where('num_facture', 'FAC-000001')->count());
     }
 
     public function test_un_admin_ne_voit_que_le_journal_de_son_hopital(): void
@@ -111,8 +111,8 @@ class CloisonnementTest extends HospitalTestCase
     private function facture(): array
     {
         return [
-            'num_facture' => 'FAC-1', 'date_facture' => '2026-01-10', 'nom_patient' => 'Jean', 'motif' => 'Consultation',
-            'montant_total' => 20, 'devise' => 'USD', 'statut' => 'Payée',
+            'date_facture' => '2026-01-10', 'nom_patient' => 'Jean', 'devise' => 'USD',
+            'lignes' => [['categorie' => 'Consultation', 'libelle' => 'Consultation', 'quantite' => 1, 'prix_unitaire' => 20]],
         ];
     }
 }

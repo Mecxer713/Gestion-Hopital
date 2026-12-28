@@ -13,6 +13,7 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use App\Models\Chambre;
 use App\Models\Hebergement;
+use App\Services\FacturationService;
 use App\Support\Tenant;
 use Illuminate\Validation\Rules\Unique;
 
@@ -25,13 +26,14 @@ class ChambreController extends Controller
     {
         $chambres = Chambre::latest()->paginate(10);
         return Inertia::render('Chambres/Index', [
-            'chambres' => $chambres
+            'chambres' => $chambres,
+            'devise' => $this->devise(),
         ]);
     }
 
     public function create()
     {
-        return Inertia::render('Chambres/Create');
+        return Inertia::render('Chambres/Create', ['devise' => $this->devise()]);
     }
 
     public function store(Request $request)
@@ -41,6 +43,7 @@ class ChambreController extends Controller
             'numero' => ['required', 'integer', $this->numeroUnique()],
             'capacite' => 'required|integer|min:1',
             'etat' => 'boolean',
+            'prix_journalier' => 'nullable|numeric|min:0|max:9999999',
         ]);
 
         Chambre::create($validated);
@@ -51,7 +54,8 @@ class ChambreController extends Controller
     public function edit(Chambre $chambre)
     {
         return Inertia::render('Chambres/Edit', [
-            'chambre' => $chambre
+            'chambre' => $chambre,
+            'devise' => $this->devise(),
         ]);
     }
 
@@ -62,6 +66,7 @@ class ChambreController extends Controller
             'numero' => ['required', 'integer', $this->numeroUnique()->ignore($chambre)],
             'capacite' => 'required|integer|min:1',
             'etat' => 'boolean',
+            'prix_journalier' => 'nullable|numeric|min:0|max:9999999',
         ]);
 
         $chambre->update($validated);
@@ -77,6 +82,11 @@ class ChambreController extends Controller
 
         $chambre->delete();
         return redirect()->route('chambres.index')->with('success', 'Chambre supprimée avec succès.');
+    }
+
+    private function devise(): string
+    {
+        return app(FacturationService::class)->deviseParDefaut(Tenant::current());
     }
 
     /** Deux hôpitaux peuvent avoir le même numéro de chambre. */

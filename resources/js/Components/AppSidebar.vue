@@ -22,7 +22,10 @@ import {
     ChevronLeft,
     ChevronRight,
     UserCheck,
-    Settings
+    Settings,
+    Wallet,
+    Tags,
+    Handshake
 } from 'lucide-vue-next';
 
 const page = usePage();
@@ -110,6 +113,11 @@ const menuCategories = computed(() => {
     const adminItems = [];
     if (isSuperAdmin.value || isAdmin.value || isComptable.value || isReceptionniste.value) {
         adminItems.push({ name: t('nav.items.billing'), route: 'factures.index', icon: CreditCard, color: 'text-amber-500' });
+        adminItems.push({ name: t('nav.items.cash'), route: 'caisse.index', icon: Wallet, color: 'text-amber-500' });
+    }
+    if (isSuperAdmin.value || isAdmin.value || isComptable.value) {
+        adminItems.push({ name: t('nav.items.tariffs'), route: 'tarifs.index', icon: Tags, color: 'text-amber-500' });
+        adminItems.push({ name: t('nav.items.companies'), route: 'entreprises.index', icon: Handshake, color: 'text-amber-500' });
     }
     if (isSuperAdmin.value || isAdmin.value) {
         adminItems.push({ name: t('nav.items.staff'), route: 'agents.index', icon: UserCog, color: 'text-orange-500' });

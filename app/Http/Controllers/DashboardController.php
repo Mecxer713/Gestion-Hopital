@@ -16,6 +16,7 @@ use App\Models\Consultation;
 use App\Models\Facture;
 use App\Models\Chambre;
 use App\Models\Hebergement;
+use App\Models\Paiement;
 use App\Models\Produit;
 use App\Services\FacturationService;
 use App\Support\Tenant;
@@ -30,13 +31,12 @@ class DashboardController extends Controller
         $totalPatients = Patient::count();
         $totalConsultations = Consultation::count();
         // Un total par devise : additionner des USD et des CDF n'a pas de sens.
-        $revenusParDevise = Facture::where('statut', 'Payée')
+        $revenusParDevise = Paiement::valides()
             ->groupBy('devise')
-            ->selectRaw('devise, sum(montant_total) as total')
-            ->toBase()->get()
-            ->groupBy(fn ($r) => $r->devise ?: $devise)
-            ->map(fn ($lignes) => (float) $lignes->sum('total'));
-        
+            ->selectRaw('devise, sum(montant) as total')
+            ->toBase()->pluck('total', 'devise')
+            ->map(fn ($total) => (float) $total);
+
         // Occupation des lits
         $totalLits = (int) Chambre::sum('capacite');
         $litsOccupes = Hebergement::enCours()->count();
@@ -63,14 +63,13 @@ class DashboardController extends Controller
         }
 
         // Récupération des revenus (courbe dans la devise par défaut)
-        $factures = Facture::where('statut', 'Payée')
-            ->where(fn ($q) => $q->where('devise', $devise)->orWhereNull('devise'))
-            ->where('created_at', '>=', $sixMonthsAgo)
-            ->get(['id', 'created_at', 'montant_total']);
-        foreach ($factures as $facture) {
-            $monthKey = $facture->created_at->format('Y-m');
+        $paiements = Paiement::valides()->where('devise', $devise)
+            ->where('recu_le', '>=', $sixMonthsAgo)
+            ->get(['id', 'recu_le', 'montant']);
+        foreach ($paiements as $paiement) {
+            $monthKey = $paiement->recu_le->format('Y-m');
             if (isset($revenusParMois[$monthKey])) {
-                $revenusParMois[$monthKey] += $facture->montant_total;
+                $revenusParMois[$monthKey] += $paiement->montant;
             }
         }
 

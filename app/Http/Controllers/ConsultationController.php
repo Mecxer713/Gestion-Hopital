@@ -54,6 +54,6 @@ class ConsultationController extends Controller
 
     private function patients()
     {
-        return Patient::orderBy('nom_pat')->get(['id', 'nom_pat', 'age_pat', 'adresse_pat']);
+        return Patient::orderBy('nom_pat')->get(['id', 'nom_pat', 'age_pat', 'date_naissance', 'adresse_pat']);
     }
 }

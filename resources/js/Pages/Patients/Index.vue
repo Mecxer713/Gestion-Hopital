@@ -6,30 +6,22 @@ import { Head, Link, router } from '@inertiajs/vue3';
 import { ref, watch } from 'vue';
 
 const props = defineProps({
-    patients: {
-        type: Object,
-        default: () => ({
-            data: [
-                { id: 1, nom_pat: 'Jean Dupont', age_pat: '45', type_pat: 'Abonné', tel_pat: '0991234567', adresse_pat: '123 Rue de la Santé', entreprise: 'TechCorp' },
-                { id: 2, nom_pat: 'Marie Curie', age_pat: '32', type_pat: 'Privé', tel_pat: '0817654321', adresse_pat: '45 Ave de la Paix', entreprise: null },
-                { id: 3, nom_pat: 'Paul Martin', age_pat: '56', type_pat: 'Abonné', tel_pat: '0970001111', adresse_pat: '78 Blvd Lumumba', entreprise: 'Congo software' },
-            ],
-            total: 3,
-            from: 1,
-            to: 3,
-            links: []
-        })
-    }
+    patients: { type: Object, required: true },
+    filters: { type: Object, default: () => ({}) },
 });
 
-const search = ref('');
+const search = ref(props.filters.search || '');
+let minuterie;
 
 watch(search, (value) => {
-    // Implement search logic here if you connect to backend
-    // router.get(route('patients.index'), { search: value }, { preserveState: true, replace: true });
+    clearTimeout(minuterie);
+    minuterie = setTimeout(() => {
+        router.get(route('patients.index'), value ? { search: value } : {}, { preserveState: true, preserveScroll: true, replace: true });
+    }, 300);
 });
 
 const columns = [
+    { key: 'num_dossier', label: 'Dossier' },
     { key: 'nom_pat', label: 'Patient' },
     { key: 'type_pat', label: 'Catégorie' },
     { key: 'tel_pat', label: 'Contact' },
@@ -53,6 +45,9 @@ const deletePatient = (id) => {
                     Gestion des Patients
                 </h2>
                 <div class="flex space-x-3">
+                    <Link v-if="$page.props.auth.user.roles.some(r => ['SuperAdmin', 'Admin'].includes(r))" :href="route('patients.qualite')" class="inline-flex items-center justify-center px-4 py-2.5 border border-secondary-300 shadow-sm text-sm font-medium rounded-xl text-secondary-700 bg-white hover:bg-secondary-50 transition-colors">
+                        Doublons et liens
+                    </Link>
                     <a :href="route('patients.export')" class="inline-flex items-center justify-center px-4 py-2.5 border border-secondary-300 shadow-sm text-sm font-medium rounded-xl text-secondary-700 bg-white hover:bg-secondary-50 transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
                         <svg class="-ml-1 mr-2 h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
@@ -87,10 +82,14 @@ const deletePatient = (id) => {
                         <input 
                             v-model="search"
                             type="text" 
-                            class="focus:ring-primary-500 focus:border-primary-500 block w-full rounded-xl pl-10 sm:text-sm border-secondary-200" 
+                            class="focus:ring-primary-500 focus:border-primary-500 block w-full rounded-xl pl-10 py-2.5 sm:text-sm border-secondary-200" 
                             placeholder="Rechercher un patient..."
                         >
                     </div>
+                </template>
+
+                <template #col-num_dossier="{ item }">
+                    <Link :href="route('patients.show', item.id)" class="font-mono font-semibold text-primary-700 hover:underline">{{ item.num_dossier }}</Link>
                 </template>
 
                 <!-- Custom rendering for patient name -->
@@ -103,7 +102,7 @@ const deletePatient = (id) => {
                         </div>
                         <div class="ml-4">
                             <div class="text-sm font-medium text-secondary-900">
-                                {{ item.nom_pat }}
+                                <Link :href="route('patients.show', item.id)" class="hover:underline">{{ item.nom_pat }}</Link>
                             </div>
                             <div class="text-sm text-secondary-500">
                                 {{ item.age_pat }} ans

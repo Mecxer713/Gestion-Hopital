@@ -21,13 +21,13 @@ class PatientsExport extends StringValueBinder implements FromCollection, WithCu
 {
     public function collection()
     {
-        return Patient::all([
-            'id', 'nom_pat', 'age_pat', 'adresse_pat', 'tel_pat', 'email', 'type_pat', 'entreprise',
+        return Patient::orderBy('id')->get()->map(fn (Patient $p) => [
+            $p->num_dossier, $p->nom_pat, $p->age_pat, $p->adresse_pat, $p->tel_pat, $p->email, $p->type_pat, $p->entreprise,
         ]);
     }
 
     public function headings(): array
     {
-        return ['N° Patient', 'Nom complet', 'Âge', 'Adresse', 'Téléphone', 'E-mail', 'Type', 'Entreprise'];
+        return ['N° Dossier', 'Nom complet', 'Âge', 'Adresse', 'Téléphone', 'E-mail', 'Type', 'Entreprise'];
     }
 }
