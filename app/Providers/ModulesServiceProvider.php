@@ -52,6 +52,13 @@ class ModulesServiceProvider extends ServiceProvider
         }
         Relation::morphMap($morphes ?? []);
 
+        // Chaque route ne garde que les règles de ses propres paramètres : la liste envoyée au navigateur devient dix fois plus courte.
+        $this->app->booted(function () {
+            foreach (Route::getRoutes() as $route) {
+                $route->wheres = array_intersect_key($route->wheres, array_flip($route->parameterNames()));
+            }
+        });
+
         // Les fabriques restent dans database/factories, quel que soit le module du modèle.
         Factory::guessFactoryNamesUsing(fn (string $modele) => 'Database\\Factories\\' . class_basename($modele) . 'Factory');
     }
