@@ -53,7 +53,9 @@
             "cash": "Caisse",
             "tariffs": "Tarifs",
             "companies": "Entreprises",
-            "dispensing": "Délivrance"
+            "dispensing": "Délivrance",
+            "duty": "Planning du personnel",
+            "reports": "Rapports"
         }
     },
     "header": {

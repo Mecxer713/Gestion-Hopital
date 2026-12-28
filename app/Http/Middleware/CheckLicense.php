@@ -29,6 +29,11 @@ class CheckLicense
                 $licenseService = app(\App\Services\LicenseService::class);
                 $limitInfo = $licenseService->checkConsultationLimit($proprietaite);
 
+                // Les administrateurs sont prévenus avant d'atteindre les limites de leur licence.
+                if (auth()->user()->hasRole('Admin') && $request->isMethod('GET')) {
+                    $limitInfo['usage'] = $licenseService->usage($proprietaite);
+                }
+
                 // Share info via request attributes so HandleInertiaRequests can pick it up
                 $request->attributes->set('licenseInfo', $limitInfo);
 

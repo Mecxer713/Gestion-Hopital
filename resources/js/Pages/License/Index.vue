@@ -6,6 +6,7 @@ import { ShieldCheck, KeyRound, AlertTriangle, Users, UserCheck, Clock, Infinity
 
 const props = defineProps({
     activeLicense: Object,
+    usage: Object,
 });
 
 const form = useForm({
@@ -48,6 +49,13 @@ const daysLeft = (dateStr) => {
         </template>
 
         <div class="max-w-4xl mx-auto space-y-5">
+
+            <div v-if="usage" class="grid gap-4 sm:grid-cols-2">
+                <div v-for="(u, nom) in { 'Comptes du personnel': usage.utilisateurs, 'Dossiers de patients': usage.patients }" :key="nom" class="rounded-2xl border border-secondary-200 bg-white p-5">
+                    <p class="text-sm text-secondary-500">{{ nom }}</p>
+                    <p class="text-2xl font-bold tabular-nums text-secondary-900">{{ u.utilise }}<span v-if="u.limite" class="text-base font-normal text-secondary-500"> sur {{ u.limite }}</span></p>
+                </div>
+            </div>
 
             <!-- Active License Card -->
             <div

@@ -17,7 +17,11 @@ use App\Models\Consultation;
 use App\Models\Fiche;
 use App\Models\RendezVous;
 use App\Models\Facture;
+use App\Models\LotProduit;
+use App\Models\Paiement;
 use App\Models\Produit;
+use App\Models\Tarif;
+use App\Support\Numero;
 use App\Models\Chambre;
 use App\Models\Ordonnance;
 
@@ -38,9 +42,15 @@ class TestDataSeeder extends Seeder
             $this->command->info("➔ Hôpital : {$hopital->nom_firme}");
 
             // Générer 50 Patients par hôpital (soit 100 au total pour 2 hôpitaux)
+            // Les événements des modèles sont coupés pendant le seed : numéro et naissance sont posés ici.
             $patients = Patient::factory(50)->create([
                 'proprietaite_id' => $hopital->id
-            ]);
+            ])->each(function (Patient $p) {
+                $p->num_dossier = Numero::suivant($p->proprietaite_id, 'patient', 'P', 'patients', 'num_dossier');
+                $p->date_naissance = now()->subYears((int) $p->age_pat)->toDateString();
+                $p->date_naissance_estimee = true;
+                $p->save();
+            });
 
             // Récupérer les médecins de l'hôpital
             $medecins = User::role('Médecin')->where('proprietaite_id', $hopital->id)->get();
@@ -84,17 +94,23 @@ class TestDataSeeder extends Seeder
 
                 // 4. Ordonnance (0 à 2)
                 Ordonnance::factory(random_int(0, 2))->create([
+                    'patient_id' => $patient->id,
                     'nom_malade' => $patient->nom_pat,
                     'nom_medecin' => $medecin->name,
                     'proprietaite_id' => $hopital->id,
                     'age' => $patient->age_pat,
-                ]);
+                ])->each(fn (Ordonnance $o) => $o->lignes()->create([
+                    'medicament' => $o->medicaments, 'dose' => '1 comprimé', 'frequence' => '3 fois par jour',
+                    'duree' => '5 jours', 'quantite' => 15,
+                ]));
 
                 // 5. Facture (1 à 2)
                 Facture::factory(random_int(1, 2))->create([
+                    'patient_id' => $patient->id,
                     'nom_patient' => $patient->nom_pat,
                     'proprietaite_id' => $hopital->id,
-                ]);
+                    'devise' => 'USD',
+                ])->each(fn (Facture $f) => $this->detailler($f));
 
                 $bar->advance();
             }
@@ -105,15 +121,41 @@ class TestDataSeeder extends Seeder
             $this->command->info("  Génération de 30 Produits pharmaceutiques...");
             Produit::factory(30)->create([
                 'proprietaite_id' => $hopital->id
-            ]);
+            ])->each(fn (Produit $p) => (int) $p->quantite > 0 && LotProduit::create([
+                'proprietaite_id' => $hopital->id, 'produit_id' => $p->id, 'numero_lot' => 'LOT-' . $p->id,
+                'date_peremption' => $p->date_expiration, 'quantite' => (int) $p->quantite,
+            ]));
 
             // Générer des chambres (Hospitalisation)
             $this->command->info("  Génération de 10 Chambres...");
             Chambre::factory(10)->create([
-                'proprietaite_id' => $hopital->id
+                'proprietaite_id' => $hopital->id,
+                'prix_journalier' => 15,
             ]);
+
+            // Tarifs d'exemple, à remplacer par ceux de l'hôpital
+            foreach ([['Consultation générale', 'Consultation', 10], ['Consultation spécialisée', 'Consultation', 20], ['Hémogramme', 'Laboratoire', 8], ['Goutte épaisse', 'Laboratoire', 3], ['Pansement', 'Acte', 5]] as [$libelle, $categorie, $prix]) {
+                Tarif::create(['proprietaite_id' => $hopital->id, 'libelle' => $libelle, 'categorie' => $categorie, 'prix' => $prix, 'devise' => 'USD']);
+            }
         }
 
         $this->command->info('✅ Génération terminée avec succès !');
+    }
+
+    /** Une facture de démonstration a sa ligne et, si elle est payée, son paiement. */
+    private function detailler(Facture $facture): void
+    {
+        $facture->lignes()->create([
+            'categorie' => 'Consultation', 'libelle' => 'Consultation', 'quantite' => 1,
+            'prix_unitaire' => $facture->montant_total, 'total' => $facture->montant_total,
+        ]);
+
+        if ($facture->statut === Facture::PAYEE) {
+            Paiement::create([
+                'proprietaite_id' => $facture->proprietaite_id, 'facture_id' => $facture->id, 'montant' => $facture->montant_total,
+                'devise' => 'USD', 'mode' => 'Espèces', 'recu_le' => $facture->date_facture,
+            ]);
+            $facture->update(['montant_paye' => $facture->montant_total]);
+        }
     }
 }

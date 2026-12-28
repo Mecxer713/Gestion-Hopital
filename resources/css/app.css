@@ -9,4 +9,11 @@
     body {
         @apply bg-secondary-50 text-secondary-900 antialiased;
     }
+
+    /* Tailwind retire les bordures : un champ avec une couleur de bordure doit rester visible. */
+    input[class*='border-secondary'],
+    select[class*='border-secondary'],
+    textarea[class*='border-secondary'] {
+        border-width: 1px;
+    }
 }

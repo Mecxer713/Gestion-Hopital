@@ -26,7 +26,9 @@ import {
     Wallet,
     Tags,
     Handshake,
-    PackageCheck
+    PackageCheck,
+    CalendarClock,
+    ChartColumn
 } from 'lucide-vue-next';
 
 const page = usePage();
@@ -97,6 +99,9 @@ const menuCategories = computed(() => {
     if (showAgenda.value) {
         medicalItems.push({ name: t('nav.items.appointments'), route: 'rendezvous.index', icon: Calendar, color: 'text-blue-500' });
     }
+    if (showAgenda.value || isPharmacien.value) {
+        medicalItems.push({ name: t('nav.items.duty'), route: 'gardes.index', icon: CalendarClock, color: 'text-blue-500' });
+    }
     if (medicalItems.length > 0) {
         categories.push({ name: t('nav.categories.medical'), items: medicalItems });
     }
@@ -120,6 +125,7 @@ const menuCategories = computed(() => {
     if (isSuperAdmin.value || isAdmin.value || isComptable.value) {
         adminItems.push({ name: t('nav.items.tariffs'), route: 'tarifs.index', icon: Tags, color: 'text-amber-500' });
         adminItems.push({ name: t('nav.items.companies'), route: 'entreprises.index', icon: Handshake, color: 'text-amber-500' });
+        adminItems.push({ name: t('nav.items.reports'), route: 'rapports.index', icon: ChartColumn, color: 'text-amber-500' });
     }
     if (isSuperAdmin.value || isAdmin.value) {
         adminItems.push({ name: t('nav.items.staff'), route: 'agents.index', icon: UserCog, color: 'text-orange-500' });
@@ -316,7 +322,7 @@ const menuCategories = computed(() => {
       >
         <div class="flex-shrink-0 h-8 w-8 rounded-lg bg-gradient-to-br from-primary-100 to-primary-200 flex items-center justify-center text-primary-700 font-bold text-sm ring-2 ring-white shadow-sm overflow-hidden">
           <img
-            v-if="user?.avatar_url && !user?.avatar_url?.includes('ui-avatars')"
+            v-if="user?.avatar_url && !user?.avatar_url?.startsWith('data:')"
             :src="user.avatar_url"
             class="h-full w-full object-cover"
             alt="avatar"

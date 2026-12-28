@@ -53,7 +53,9 @@
             "cash": "Cash desk",
             "tariffs": "Price list",
             "companies": "Companies",
-            "dispensing": "Dispensing"
+            "dispensing": "Dispensing",
+            "duty": "Staff schedule",
+            "reports": "Reports"
         }
     },
     "header": {

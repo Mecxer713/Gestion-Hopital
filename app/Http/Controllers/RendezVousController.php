@@ -9,10 +9,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Garde;
 use App\Models\RendezVous;
 use App\Models\Patient;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Carbon\Carbon;
 use App\Jobs\SendAppointmentReminderEmail;
@@ -150,6 +152,7 @@ class RendezVousController extends Controller
             'statut'            => 'required|in:' . implode(',', RendezVous::STATUTS),
         ]);
 
+        $this->verifierPresence($validated);
         RendezVous::create($validated);
 
         if ($request->wantsJson()) {
@@ -158,6 +161,20 @@ class RendezVousController extends Controller
 
         return redirect()->route('rendezvous.index')
             ->with('success', 'Rendez-vous créé avec succès.');
+    }
+
+    /** Pas de rendez-vous pendant une absence du médecin. */
+    private function verifierPresence(array $rdv): void
+    {
+        $debut = Carbon::parse($rdv['date_heure']);
+        $fin = isset($rdv['date_heure_fin']) ? Carbon::parse($rdv['date_heure_fin']) : $debut->copy()->addMinutes(30);
+
+        $absence = Garde::where('user_id', $rdv['medecin_id'])->where('type', Garde::ABSENCE)->pendant($debut, $fin)->first();
+        if ($absence) {
+            throw ValidationException::withMessages([
+                'date_heure' => "Ce médecin est absent du {$absence->debut->format('d/m H:i')} au {$absence->fin->format('d/m H:i')}.",
+            ]);
+        }
     }
 
     public function show(RendezVous $rendezvou)
@@ -179,7 +196,12 @@ class RendezVousController extends Controller
             'statut'            => 'required|in:' . implode(',', RendezVous::STATUTS),
         ]);
 
-        $rendezvou->update($validated);
+        // Clôturer un ancien rendez-vous reste possible, même pendant une absence.
+        $rendezvou->fill($validated);
+        if ($rendezvou->isDirty(['medecin_id', 'date_heure', 'date_heure_fin'])) {
+            $this->verifierPresence($validated);
+        }
+        $rendezvou->save();
 
         if ($request->wantsJson()) {
             return response()->json($this->formatEvent($rendezvou->fresh(['patient', 'medecin'])));
@@ -220,6 +242,7 @@ class RendezVousController extends Controller
             ? Carbon::parse($request->date_heure_fin)
             : $debut->copy()->addMinutes($rendezvou->duration_minutes);
 
+        $this->verifierPresence(['medecin_id' => $rendezvou->medecin_id, 'date_heure' => $debut, 'date_heure_fin' => $fin]);
         $rendezvou->update(['date_heure' => $debut, 'date_heure_fin' => $fin]);
 
         return response()->json($this->formatEvent($rendezvou->fresh(['patient', 'medecin'])));

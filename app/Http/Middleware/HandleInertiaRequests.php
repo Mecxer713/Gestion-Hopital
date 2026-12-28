@@ -67,7 +67,8 @@ class HandleInertiaRequests extends Middleware
 
             'show_tenant_modal' => $request->session()->get('show_tenant_modal', false),
 
-            'licenseInfo' => $request->attributes->get('licenseInfo', [
+            // Évalué au rendu : CheckLicense s'exécute après ce middleware.
+            'licenseInfo' => fn () => $request->attributes->get('licenseInfo', [
                 'has_license'   => true,
                 'limit_reached' => false,
                 'used'          => 0,
