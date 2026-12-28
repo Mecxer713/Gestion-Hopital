@@ -80,6 +80,7 @@ const submit = () => { form.put(route('agents.update', props.item.id)); };
                                 <option value="Médecin">Médecin</option>
                                 <option value="Infirmier">Infirmier(ère)</option>
                                 <option value="Comptable">Comptable</option>
+                                <option value="Pharmacien">Pharmacien</option>
                                 <option value="Administratif">Administratif</option>
                                 <option value="Réceptionniste">Réceptionniste</option>
                             </select>

@@ -1,129 +1,75 @@
 <!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-import { Head, Link, useForm } from '@inertiajs/vue3';
-import InputLabel from '@/Components/InputLabel.vue';
-import TextInput from '@/Components/TextInput.vue';
-import PrimaryButton from '@/Components/PrimaryButton.vue';
+import { useForm } from '@inertiajs/vue3';
+import { computed } from 'vue';
+import { Trash2 } from 'lucide-vue-next';
+import Bouton from '@/Components/Bouton.vue';
+import Carte from '@/Components/Carte.vue';
+import Champ from '@/Components/Champ.vue';
+import InputError from '@/Components/InputError.vue';
+import PageModule from '@/Components/PageModule.vue';
+import PatientSelect from '@/Components/PatientSelect.vue';
 
-const props = defineProps({
-    examen: Object,
-    patients: Array,
-    statuts: Array,
+const props = defineProps({ examen: Object, patient: Object, parametres: Array, types: Array, statuts: Array });
+const e = props.examen;
+const ligne = (r = {}) => ({
+    parametre: r.parametre || '', valeur: r.valeur || '', unite: r.unite || '', valeur_min: r.valeur_min ?? '', valeur_max: r.valeur_max ?? '',
+    valeur_reference: r.valeur_reference || '', interpretation: r.interpretation || '', anormal: r.anormal || false,
 });
-
 const form = useForm({
-    num_examen: props.examen.num_examen,
-    patient_id: props.examen.patient_id,
-    medecin_prescripteur: props.examen.medecin_prescripteur || '',
-    type_examen: props.examen.type_examen,
-    description: props.examen.description || '',
-    statut: props.examen.statut,
-    resultats: props.examen.resultats.map((r) => ({
-        parametre: r.parametre,
-        valeur: r.valeur,
-        unite: r.unite || '',
-        valeur_reference: r.valeur_reference || '',
-        interpretation: r.interpretation || '',
-    })),
+    patient_id: e.patient_id, modele_examen_id: e.modele_examen_id, type_examen: e.type_examen,
+    medecin_prescripteur: e.medecin_prescripteur || '', description: e.description || '', statut: e.statut,
+    resultats: (e.resultats.length ? e.resultats : props.parametres).map(ligne),
 });
-
-const champs = [
-    { key: 'parametre', label: 'Paramètre', required: true },
-    { key: 'valeur', label: 'Valeur', required: true },
-    { key: 'unite', label: 'Unité' },
-    { key: 'valeur_reference', label: 'Référence' },
-    { key: 'interpretation', label: 'Interprétation' },
-];
-
-const ajouter = () => form.resultats.push({ parametre: '', valeur: '', unite: '', valeur_reference: '', interpretation: '' });
-
-const submit = () => {
-    form.put(route('labo.update', props.examen.id));
+// Un type saisi autrefois reste proposé.
+const types = computed(() => [...new Set([...props.types, e.type_examen])]);
+const erreur = (i, champ) => form.errors[`resultats.${i}.${champ}`];
+const vide = (v) => v === '' || v === null;
+const nombre = (r) => Number(String(r.valeur).replace(',', '.').replace(/\s/g, ''));
+const chiffre = (r) => !Number.isNaN(nombre(r)) && !(vide(r.valeur_min) && vide(r.valeur_max));
+const anormal = (r) => {
+    if (!chiffre(r)) return r.anormal;
+    const v = nombre(r);
+    return (!vide(r.valeur_min) && v < Number(r.valeur_min)) || (!vide(r.valeur_max) && v > Number(r.valeur_max));
 };
 </script>
 
 <template>
-    <Head title="Modifier Examen" />
-
-    <AuthenticatedLayout>
-        <template #header>
-            <div class="flex items-center justify-between">
-                <h2 class="font-bold text-2xl text-secondary-900 tracking-tight">
-                    Examen {{ examen.num_examen }}
-                </h2>
-                <Link :href="route('labo.index')" class="text-primary-600 hover:text-primary-700 font-medium">
-                    Retour à la liste
-                </Link>
+    <PageModule :titre="`Examen ${examen.num_examen}`" :retour="route('labo.index')" largeur="max-w-6xl">
+        <template #actions><Bouton v-if="examen.statut === 'Terminé'" externe target="_blank" variante="neutre" :href="route('labo.pdf', examen.id)">Compte rendu PDF</Bouton></template>
+        <form class="space-y-6" @submit.prevent="form.put(route('labo.update', examen.id))">
+            <Carte>
+                <div class="grid gap-5 sm:grid-cols-3">
+                    <PatientSelect v-model="form.patient_id" class="sm:col-span-3" :initial="patient" :error="form.errors.patient_id" />
+                    <Champ id="type_examen" v-model="form.type_examen" type="select" label="Type" :options="types" :error="form.errors.type_examen" />
+                    <Champ id="medecin_prescripteur" v-model="form.medecin_prescripteur" label="Médecin prescripteur" :error="form.errors.medecin_prescripteur" />
+                    <Champ id="statut" v-model="form.statut" type="select" label="Statut" :options="statuts" :error="form.errors.statut" />
+                    <Champ id="description" v-model="form.description" class="sm:col-span-3" type="textarea" label="Remarques" :error="form.errors.description" />
+                </div>
+            </Carte>
+            <Carte titre="Résultats" aide="Un paramètre laissé sans résultat n'est pas enregistré.">
+                <template #actions><Bouton variante="neutre" @click="form.resultats.push(ligne())">Ajouter un paramètre</Bouton></template>
+                <InputError :message="form.errors.resultats" />
+                <p v-if="!form.resultats.length" class="text-sm text-secondary-500">Aucun résultat saisi.</p>
+                <div v-for="(r, i) in form.resultats" :key="i" class="mb-4 grid items-start gap-3 border-b border-secondary-100 pb-4 sm:grid-cols-12">
+                    <Champ :id="`parametre-${i}`" v-model="r.parametre" class="sm:col-span-3" label="Paramètre" required :error="erreur(i, 'parametre')" />
+                    <div class="sm:col-span-2">
+                        <Champ :id="`valeur-${i}`" v-model="r.valeur" label="Résultat" :error="erreur(i, 'valeur')" />
+                        <p v-if="r.valeur && anormal(r)" class="mt-1 text-xs font-semibold text-danger-700">Hors référence</p>
+                        <label v-if="r.valeur && !chiffre(r)" class="mt-1 flex items-center gap-2 text-xs text-secondary-600"><input v-model="r.anormal" type="checkbox" class="rounded border-secondary-300"> Anormal</label>
+                    </div>
+                    <Champ :id="`unite-${i}`" v-model="r.unite" label="Unité" :error="erreur(i, 'unite')" />
+                    <Champ :id="`min-${i}`" v-model="r.valeur_min" type="number" step="any" label="Min" :error="erreur(i, 'valeur_min')" />
+                    <Champ :id="`max-${i}`" v-model="r.valeur_max" type="number" step="any" label="Max" :error="erreur(i, 'valeur_max')" />
+                    <Champ :id="`reference-${i}`" v-model="r.valeur_reference" class="sm:col-span-1" label="Réf." :error="erreur(i, 'valeur_reference')" />
+                    <Champ :id="`interpretation-${i}`" v-model="r.interpretation" class="sm:col-span-2" label="Remarque" :error="erreur(i, 'interpretation')" />
+                    <button type="button" class="mt-7 inline-flex h-11 items-center justify-center rounded-xl text-danger-600 hover:bg-danger-50" :aria-label="`Retirer ${r.parametre || 'la ligne'}`" @click="form.resultats.splice(i, 1)"><Trash2 class="h-5 w-5" /></button>
+                </div>
+            </Carte>
+            <div class="flex justify-end gap-3">
+                <Bouton variante="neutre" :href="route('labo.index')">Annuler</Bouton>
+                <Bouton type="submit" :disabled="form.processing">Enregistrer</Bouton>
             </div>
-        </template>
-
-        <div class="max-w-5xl mx-auto py-10 sm:px-6 lg:px-8">
-            <div class="bg-white p-6 shadow-sm sm:rounded-2xl border border-secondary-200">
-                <form @submit.prevent="submit" class="space-y-6">
-                    <div>
-                        <InputLabel for="patient_id" value="Patient" />
-                        <select v-model="form.patient_id" class="mt-1 block w-full rounded-xl border-secondary-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm">
-                            <option value="">Sélectionnez un patient</option>
-                            <option v-for="patient in patients" :key="patient.id" :value="patient.id">
-                                {{ patient.nom_pat }}
-                            </option>
-                        </select>
-                        <div v-if="form.errors.patient_id" class="text-red-500 text-xs mt-1">{{ form.errors.patient_id }}</div>
-                    </div>
-
-                    <div v-if="form.errors.num_examen" class="text-red-500 text-xs">{{ form.errors.num_examen }}</div>
-
-                    <div>
-                        <InputLabel for="type_examen" value="Type d'examen" />
-                        <select v-model="form.type_examen" class="mt-1 block w-full rounded-xl border-secondary-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm">
-                            <option value="Hématologie">Hématologie</option>
-                            <option value="Biochimie">Biochimie</option>
-                            <option value="Microbiologie">Microbiologie</option>
-                            <option value="Immunologie">Immunologie</option>
-                        </select>
-                    </div>
-
-                    <div>
-                        <InputLabel for="medecin_prescripteur" value="Médecin Prescripteur" />
-                        <TextInput id="medecin_prescripteur" type="text" class="mt-1 block w-full" v-model="form.medecin_prescripteur" />
-                    </div>
-
-                    <div>
-                        <InputLabel for="description" value="Description / Notes" />
-                        <textarea id="description" class="mt-1 block w-full rounded-xl border-secondary-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm" v-model="form.description" rows="3"></textarea>
-                    </div>
-
-                    <div>
-                        <InputLabel for="statut" value="Statut" />
-                        <select id="statut" v-model="form.statut" class="mt-1 block w-full rounded-xl border-secondary-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm">
-                            <option v-for="s in statuts" :key="s" :value="s">{{ s }}</option>
-                        </select>
-                    </div>
-
-                    <div>
-                        <div class="flex items-center justify-between">
-                            <h3 class="font-semibold text-secondary-900">Résultats</h3>
-                            <button type="button" class="text-sm font-medium text-primary-600 hover:text-primary-700" @click="ajouter">+ Ajouter un résultat</button>
-                        </div>
-                        <p v-if="!form.resultats.length" class="mt-2 text-sm text-secondary-500">Aucun résultat saisi.</p>
-                        <div v-for="(resultat, i) in form.resultats" :key="i" class="mt-3 grid grid-cols-2 md:grid-cols-6 gap-2 items-end">
-                            <div v-for="champ in champs" :key="champ.key">
-                                <InputLabel :for="`${champ.key}_${i}`" :value="champ.label" />
-                                <TextInput :id="`${champ.key}_${i}`" type="text" class="mt-1" v-model="resultat[champ.key]" :required="champ.required" />
-                                <p v-if="form.errors[`resultats.${i}.${champ.key}`]" class="text-red-500 text-xs mt-1">{{ form.errors[`resultats.${i}.${champ.key}`] }}</p>
-                            </div>
-                            <button type="button" class="pb-3 text-sm font-medium text-danger-600 hover:text-danger-700" @click="form.resultats.splice(i, 1)">Retirer</button>
-                        </div>
-                    </div>
-
-                    <div class="flex items-center justify-end mt-4">
-                        <PrimaryButton :class="{ 'opacity-25': form.processing }" :disabled="form.processing">
-                            Enregistrer
-                        </PrimaryButton>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </AuthenticatedLayout>
+        </form>
+    </PageModule>
 </template>

@@ -15,8 +15,6 @@ const form = useForm({
     designation_prod: props.item.designation_prod,
     unite_mesure: props.item.unite_mesure,
     prix_unitaire: props.item.prix_unitaire,
-    quantite: props.item.quantite,
-    date_expiration: props.item.date_expiration,
     nom_fournisseur: props.item.nom_fournisseur,
     localisation: props.item.localisation,
     seuil_min: props.item.seuil_min,
@@ -73,11 +71,6 @@ const submit = () => { form.put(route('produits.update', props.item.id)); };
                             <TextInput id="nom_fournisseur" v-model="form.nom_fournisseur" type="text" class="mt-2" required />
                             <InputError class="mt-2" :message="form.errors.nom_fournisseur" />
                         </div>
-                        <div>
-                            <InputLabel for="date_expiration" value="Date d'Expiration" />
-                            <TextInput id="date_expiration" v-model="form.date_expiration" type="date" class="mt-2" required />
-                            <InputError class="mt-2" :message="form.errors.date_expiration" />
-                        </div>
 
                         <!-- Tarification & Mesure -->
                         <div class="sm:col-span-3 mt-4 pb-2 border-b border-secondary-100">
@@ -111,9 +104,8 @@ const submit = () => { form.put(route('produits.update', props.item.id)); };
                         </div>
 
                         <div>
-                            <InputLabel for="quantite" value="Quantité Actuelle" />
-                            <TextInput id="quantite" v-model="form.quantite" type="number" class="mt-2" required />
-                            <InputError class="mt-2" :message="form.errors.quantite" />
+                            <p class="text-sm font-medium text-secondary-700">En stock : {{ item.quantite }}</p>
+                            <Link :href="route('produits.stock', item.id)" class="mt-2 inline-block text-sm font-medium text-primary-600 hover:underline">Lots, péremptions et inventaire</Link>
                         </div>
                         <div>
                             <InputLabel for="seuil_min" value="Seuil Minimum d'Alerte" />

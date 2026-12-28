@@ -21,6 +21,8 @@ const form = useForm({
     qte_receptionne: '',
     unite_mesure: '',
     prix_total: '0',
+    numero_lot: '',
+    date_peremption: '',
 });
 
 // Auto-fill product details when a commande is selected
@@ -122,6 +124,17 @@ const submit = () => {
                                         <TextInput id="qte_receptionne" type="number" class="mt-2 block w-full border-emerald-300 focus:border-emerald-500 focus:ring-emerald-500" v-model="form.qte_receptionne" required />
                                         <p class="mt-1 text-xs text-secondary-500">Ajustez cette valeur si la livraison est partielle.</p>
                                         <InputError class="mt-2" :message="form.errors.qte_receptionne" />
+                                    </div>
+                                    <div>
+                                        <InputLabel for="numero_lot" value="Numéro de lot" />
+                                        <TextInput id="numero_lot" type="text" class="mt-2 block w-full" v-model="form.numero_lot" />
+                                        <InputError class="mt-2" :message="form.errors.numero_lot" />
+                                    </div>
+                                    <div>
+                                        <InputLabel for="date_peremption" value="Date de péremption" />
+                                        <TextInput id="date_peremption" type="date" class="mt-2 block w-full" v-model="form.date_peremption" />
+                                        <p class="mt-1 text-xs text-secondary-500">Indispensable pour les médicaments : un lot périmé n'est plus délivré.</p>
+                                        <InputError class="mt-2" :message="form.errors.date_peremption" />
                                     </div>
                                 </div>
                             </div>

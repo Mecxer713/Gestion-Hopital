@@ -11,7 +11,7 @@
         .medecin-info { text-align: right; margin-bottom: 30px; font-weight: bold; }
         .patient-info { border: 1px solid #e2e8f0; padding: 15px; border-radius: 8px; margin-bottom: 30px; background-color: #f8fafc; }
         .prescription { margin-top: 30px; min-height: 180px; }
-        .medicaments { font-size: 16px; line-height: 2; white-space: pre-wrap; }
+        .medicaments { font-size: 14px; line-height: 1.7; white-space: pre-wrap; }
         .footer { page-break-inside: avoid; margin-top: 50px; text-align: right; }
         .signature { margin-top: 20px; border-top: 1px solid #000; width: 200px; display: inline-block; text-align: center; padding-top: 5px; }
     </style>
@@ -33,8 +33,8 @@
         <p><strong>Nom :</strong> {{ $ordonnance->nom_malade }}</p>
         <p>
             <strong>Âge :</strong> {{ $ordonnance->age }} ans &nbsp;&nbsp;&nbsp;
-            <strong>Sexe :</strong> {{ $ordonnance->sexe }} &nbsp;&nbsp;&nbsp;
-            <strong>Poids :</strong> {{ (float) $ordonnance->poids }} kg
+            <strong>Sexe :</strong> {{ $ordonnance->sexe }}
+            @if($ordonnance->poids) &nbsp;&nbsp;&nbsp; <strong>Poids :</strong> {{ (float) $ordonnance->poids }} kg @endif
         </p>
     </div>
 

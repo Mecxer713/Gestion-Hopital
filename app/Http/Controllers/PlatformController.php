@@ -177,8 +177,8 @@ class PlatformController extends Controller
 
         // Rôles disponibles selon le contexte
         $availableRoles = $user->hasRole('SuperAdmin')
-            ? ['SuperAdmin', 'Admin', 'Médecin', 'Infirmier', 'Réceptionniste', 'Comptable']
-            : ['Admin', 'Médecin', 'Infirmier', 'Réceptionniste', 'Comptable'];
+            ? ['SuperAdmin', 'Admin', 'Médecin', 'Infirmier', 'Réceptionniste', 'Comptable', 'Pharmacien']
+            : ['Admin', 'Médecin', 'Infirmier', 'Réceptionniste', 'Comptable', 'Pharmacien'];
 
         return Inertia::render('Platform/Users/Index', [
             'users'             => $users,
@@ -210,7 +210,7 @@ class PlatformController extends Controller
         }
 
         $request->validate([
-            'role' => 'required|string|in:SuperAdmin,Admin,Médecin,Infirmier,Réceptionniste,Comptable',
+            'role' => 'required|string|in:SuperAdmin,Admin,Médecin,Infirmier,Réceptionniste,Comptable,Pharmacien',
         ]);
 
         $targetUser->syncRoles([$request->role]);

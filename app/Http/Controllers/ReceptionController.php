@@ -83,6 +83,8 @@ class ReceptionController extends Controller
             'qte_receptionne' => 'required|integer|min:0',
             'unite_mesure'    => 'required|string',
             'prix_total'      => 'required|numeric|min:0',
+            'numero_lot'      => 'nullable|string|max:255',
+            'date_peremption' => 'nullable|date',
         ]);
     }
 }

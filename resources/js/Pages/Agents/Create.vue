@@ -84,6 +84,7 @@ const submit = () => { form.post(route('agents.store')); };
                                 <option value="Médecin">Médecin</option>
                                 <option value="Infirmier">Infirmier(ère)</option>
                                 <option value="Comptable">Comptable</option>
+                                <option value="Pharmacien">Pharmacien</option>
                                 <option value="Administratif">Administratif</option>
                                 <option value="Réceptionniste">Réceptionniste</option>
                             </select>

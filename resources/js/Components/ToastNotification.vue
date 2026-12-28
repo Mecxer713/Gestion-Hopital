@@ -85,7 +85,7 @@ watch(() => page.props.flash, (newFlash) => {
 }, { deep: true });
 
 // Refus d'une action lancée par un simple bouton : aucun champ ne peut porter le message.
-const ACTIONS = ['facture', 'paiement', 'releve', 'hebergement', 'patient', 'delivrance'];
+const ACTIONS = ['facture', 'paiement', 'releve', 'hebergement', 'patient', 'delivrance', 'ordonnance', 'stock'];
 watch(() => page.props.errors, (erreurs) => {
     ACTIONS.filter((cle) => erreurs?.[cle]).forEach((cle) => showToast(erreurs[cle], 'error'));
 });

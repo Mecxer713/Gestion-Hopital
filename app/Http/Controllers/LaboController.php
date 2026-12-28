@@ -10,11 +10,15 @@
 namespace App\Http\Controllers;
 
 use App\Models\ExamenLabo;
+use App\Models\ModeleExamen;
 use App\Models\Patient;
+use App\Support\Numero;
 use App\Support\Tenant;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
 class LaboController extends Controller
@@ -26,26 +30,38 @@ class LaboController extends Controller
         ]);
     }
 
-    public function create()
+    public function create(Request $request)
     {
+        $user = $request->user();
+        $patient = $request->filled('patient') ? Patient::find($request->integer('patient')) : null;
+
         return Inertia::render('Labo/Create', [
-            'patients' => Patient::orderBy('nom_pat')->get(['id', 'nom_pat']),
+            'patient' => $patient?->only(['id', 'nom_pat', 'num_dossier']),
+            'modeles' => ModeleExamen::orderBy('nom')->get(['id', 'nom', 'type_examen']),
+            'types' => ExamenLabo::TYPES,
+            'medecin' => $user->hasRole('Médecin') ? $user->name : '',
         ]);
     }
 
     public function store(Request $request)
     {
-        ExamenLabo::create($request->validate($this->regles()));
+        $examen = ExamenLabo::create([
+            ...$request->validate($this->regles()),
+            'num_examen' => Numero::suivant(Tenant::id(), 'examen', 'EX', 'examen_labos', 'num_examen'),
+        ]);
 
-        return redirect()->route('labo.index')->with('success', 'Examen créé avec succès.');
+        return redirect()->route('labo.index')->with('success', "Examen {$examen->num_examen} créé avec succès.");
     }
 
     public function edit(ExamenLabo $labo)
     {
         return Inertia::render('Labo/Edit', [
-            'examen'   => $labo->load('resultats'),
-            'patients' => Patient::orderBy('nom_pat')->get(['id', 'nom_pat']),
-            'statuts'  => ExamenLabo::STATUTS,
+            'examen' => $labo->load('resultats'),
+            'patient' => $labo->patient?->only(['id', 'nom_pat', 'num_dossier']),
+            // Tant que rien n'est saisi, les paramètres du modèle sont proposés.
+            'parametres' => $labo->resultats->isEmpty() ? ($labo->modele?->parametres ?? []) : [],
+            'types' => ExamenLabo::TYPES,
+            'statuts' => ExamenLabo::STATUTS,
         ]);
     }
 
@@ -53,19 +69,28 @@ class LaboController extends Controller
     public function update(Request $request, ExamenLabo $labo)
     {
         $validated = $request->validate([
-            ...$this->regles($labo),
-            'resultats'                    => 'present|array|max:100',
-            'resultats.*.parametre'        => 'required|string|max:255',
-            'resultats.*.valeur'           => 'required|string|max:255',
-            'resultats.*.unite'            => 'nullable|string|max:255',
+            ...$this->regles(),
+            'resultats' => 'present|array|max:100',
+            'resultats.*.parametre' => 'required|string|max:255',
+            'resultats.*.valeur' => 'nullable|string|max:255',
+            'resultats.*.unite' => 'nullable|string|max:255',
+            'resultats.*.valeur_min' => 'nullable|numeric|between:-999999999,999999999',
+            'resultats.*.valeur_max' => 'nullable|numeric|between:-999999999,999999999',
             'resultats.*.valeur_reference' => 'nullable|string|max:255',
-            'resultats.*.interpretation'   => 'nullable|string|max:2000',
+            'resultats.*.interpretation' => 'nullable|string|max:2000',
+            'resultats.*.anormal' => 'boolean',
         ]);
 
-        DB::transaction(function () use ($labo, $validated) {
+        // Un paramètre du modèle laissé vide n'a simplement pas été mesuré.
+        $resultats = array_values(array_filter($validated['resultats'], fn ($r) => filled($r['valeur'] ?? null)));
+        if ($validated['statut'] === 'Terminé' && ! $resultats) {
+            throw ValidationException::withMessages(['resultats' => 'Saisissez au moins un résultat avant de terminer l\'examen.']);
+        }
+
+        DB::transaction(function () use ($labo, $validated, $resultats) {
             $labo->update(collect($validated)->except('resultats')->all());
             $labo->resultats()->delete();
-            $labo->resultats()->createMany($validated['resultats']);
+            $labo->resultats()->createMany(array_map(fn ($r) => [...$r, 'anormal' => $this->estAnormal($r)], $resultats));
         });
 
         return redirect()->route('labo.index')->with('success', 'Examen mis à jour avec succès.');
@@ -78,15 +103,39 @@ class LaboController extends Controller
         return redirect()->route('labo.index')->with('success', 'Examen supprimé avec succès.');
     }
 
-    private function regles(?ExamenLabo $examen = null): array
+    public function pdf(ExamenLabo $labo)
+    {
+        if ($labo->statut !== 'Terminé') {
+            return redirect()->back()->with('error', 'Le compte rendu est disponible quand l\'examen est terminé.');
+        }
+
+        return Pdf::loadView('pdf.examen', ['examen' => $labo->load('resultats', 'patient'), 'hopital' => $labo->proprietaite])
+            ->stream("examen-{$labo->num_examen}.pdf");
+    }
+
+    /** Une valeur chiffrée se compare aux bornes ; sinon le laborantin décide. */
+    private function estAnormal(array $r): bool
+    {
+        $valeur = str_replace([',', ' '], ['.', ''], $r['valeur']);
+        $min = $r['valeur_min'] ?? null;
+        $max = $r['valeur_max'] ?? null;
+
+        if (! is_numeric($valeur) || ($min === null && $max === null)) {
+            return (bool) ($r['anormal'] ?? false);
+        }
+
+        return ($min !== null && $valeur < $min) || ($max !== null && $valeur > $max);
+    }
+
+    private function regles(): array
     {
         return [
-            'num_examen'           => ['required', 'string', 'max:255', Tenant::unique('examen_labos', 'num_examen')->ignore($examen)],
-            'patient_id'           => ['required', 'integer', Tenant::exists('patients')],
+            'patient_id' => ['required', 'integer', Tenant::exists('patients')],
+            'modele_examen_id' => ['nullable', 'integer', Rule::exists('modeles_examen', 'id')->where('proprietaite_id', Tenant::id())],
             'medecin_prescripteur' => 'nullable|string|max:255',
-            'type_examen'          => 'required|string|max:255',
-            'description'          => 'nullable|string|max:5000',
-            'statut'               => ['required', Rule::in(ExamenLabo::STATUTS)],
+            'type_examen' => 'required|string|max:255',
+            'description' => 'nullable|string|max:5000',
+            'statut' => ['required', Rule::in(ExamenLabo::STATUTS)],
         ];
     }
 }
