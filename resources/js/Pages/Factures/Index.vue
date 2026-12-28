@@ -4,6 +4,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import DataTable from '@/Components/DataTable.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { ref, watch } from 'vue';
+import { date, montant, teinte } from '@/format';
 
 const props = defineProps({
     devise_defaut: String,
@@ -18,13 +19,16 @@ const props = defineProps({
 });
 
 const search = ref(props.filters.search || '');
+const statut = ref(props.filters.statut || '');
 
-watch(search, (value) => {
-    router.get(route('factures.index'), { search: value }, {
+let minuterie;
+watch([search, statut], () => {
+    clearTimeout(minuterie);
+    minuterie = setTimeout(() => router.get(route('factures.index'), { search: search.value || undefined, statut: statut.value || undefined }, {
         preserveState: true,
         preserveScroll: true,
         replace: true,
-    });
+    }), 300);
 });
 
 const columns = [
@@ -33,14 +37,9 @@ const columns = [
     { key: 'nom_patient', label: 'Patient' },
     { key: 'motif', label: 'Motif' },
     { key: 'montant_total', label: 'Montant' },
+    { key: 'solde', label: 'Reste à payer' },
     { key: 'statut', label: 'Statut' },
 ];
-
-const deleteItem = (id) => {
-    if (confirm('Voulez-vous vraiment supprimer cette facture ?')) {
-        router.delete(route('factures.destroy', id));
-    }
-};
 </script>
 
 <template>
@@ -50,7 +49,7 @@ const deleteItem = (id) => {
         <template #header>
             <div class="flex items-center justify-between">
                 <h2 class="font-bold text-2xl text-secondary-900 tracking-tight">
-                    Factures (Caisse)
+                    Factures
                 </h2>
                 <div class="flex space-x-3">
                     <a :href="route('factures.export')" class="inline-flex items-center justify-center px-4 py-2.5 border border-secondary-300 shadow-sm text-sm font-medium rounded-xl text-secondary-700 bg-white hover:bg-secondary-50 transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
@@ -73,9 +72,6 @@ const deleteItem = (id) => {
             <DataTable 
                 :columns="columns" 
                 :data="factures"
-                editRoute="factures.edit"
-                :deleteRoute="$page.props.auth.user.roles.some(r => ['SuperAdmin', 'Admin'].includes(r)) ? 'factures.destroy' : ''"
-                @delete="deleteItem"
             >
                 <template #toolbar>
                     <div class="relative flex-1 max-w-sm">
@@ -91,8 +87,12 @@ const deleteItem = (id) => {
                             placeholder="Rechercher une facture..."
                         >
                     </div>
+                    <select v-model="statut" aria-label="Statut" class="rounded-xl border-secondary-200 py-2.5 sm:text-sm">
+                        <option value="">Tous les statuts</option>
+                        <option v-for="s in ['En attente', 'Partielle', 'Payée', 'Annulée']" :key="s" :value="s">{{ s }}</option>
+                    </select>
                 </template>
-                
+
                 <template #col-num_facture="{ item }">
                     <span class="font-mono text-sm font-bold text-secondary-900">
                         {{ item.num_facture }}
@@ -101,7 +101,7 @@ const deleteItem = (id) => {
 
                 <template #col-date_facture="{ item }">
                     <span class="text-sm text-secondary-600">
-                        {{ new Date(item.date_facture).toLocaleDateString('fr-FR') }}
+                        {{ date(item.date_facture) }}
                     </span>
                 </template>
 
@@ -119,20 +119,16 @@ const deleteItem = (id) => {
 
                 <template #col-montant_total="{ item }">
                     <span class="font-bold text-secondary-900">
-                        {{ item.montant_total }} {{ item.devise || devise_defaut }}
+                        {{ montant(item.montant_total, item.devise || devise_defaut) }}
                     </span>
                 </template>
 
+                <template #col-solde="{ item }">
+                    <span class="whitespace-nowrap text-secondary-900">{{ item.statut === 'Annulée' ? '' : montant(item.solde, item.devise || devise_defaut) }}</span>
+                </template>
+
                 <template #col-statut="{ item }">
-                    <span v-if="item.statut === 'Payée'" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800 border border-emerald-200">
-                        Payée
-                    </span>
-                    <span v-else-if="item.statut === 'En attente'" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800 border border-amber-200">
-                        En attente
-                    </span>
-                    <span v-else-if="item.statut === 'Annulée'" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-rose-100 text-rose-800 border border-rose-200">
-                        Annulée
-                    </span>
+                    <span class="rounded-full px-2.5 py-0.5 text-xs font-medium" :class="teinte(item.statut)">{{ item.statut }}</span>
                 </template>
 
                 <template #actions="{ item }">

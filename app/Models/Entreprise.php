@@ -9,14 +9,33 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
 use App\Models\Traits\BelongsToProprietaite;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 class Entreprise extends Model
 {
-    use BelongsToProprietaite;
+    use BelongsToProprietaite, LogsActivity;
+    use SoftDeletes;
+
+    protected $table = 'entreprises';
 
     protected $guarded = [];
 
-    //
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->logAll()
+            ->logOnlyDirty()
+            ->dontSubmitEmptyLogs();
+    }
+
+    protected $casts = ['actif' => 'boolean', 'taux_prise_en_charge' => 'float'];
+
+    public function patients()
+    {
+        return $this->hasMany(Patient::class);
+    }
 }

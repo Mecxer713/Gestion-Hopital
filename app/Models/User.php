@@ -41,6 +41,17 @@ class User extends Authenticatable
         ];
     }
 
+    /** Personnel autorisé à lire et modifier les données de santé. */
+    public function estSoignant(): bool
+    {
+        return $this->hasAnyRole(['SuperAdmin', 'Admin', 'Médecin', 'Infirmier']);
+    }
+
+    public function gereFinances(): bool
+    {
+        return $this->hasAnyRole(['SuperAdmin', 'Admin', 'Comptable', 'Réceptionniste']);
+    }
+
     protected function email(): Attribute
     {
         return Attribute::set(fn (?string $value) => $value === null ? null : Str::lower($value));

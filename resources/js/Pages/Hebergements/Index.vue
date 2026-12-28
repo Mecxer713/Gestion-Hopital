@@ -2,9 +2,9 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import DataTable from '@/Components/DataTable.vue';
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { ref } from 'vue';
-import { LogOut } from 'lucide-vue-next';
+import { CreditCard, LogOut } from 'lucide-vue-next';
 
 const props = defineProps({
     hebergements: {
@@ -14,6 +14,7 @@ const props = defineProps({
 });
 
 const search = ref('');
+const peutFacturer = usePage().props.auth.user.roles.some((r) => ['SuperAdmin', 'Admin', 'Comptable', 'Réceptionniste'].includes(r));
 
 const columns = [
     { key: 'dateCreation', label: 'Date d\'Entrée' },
@@ -25,7 +26,7 @@ const columns = [
 ];
 
 const enregistrerSortie = (item) => {
-    if (confirm(`Confirmer la sortie de ${item.nomComplet} ? Le lit sera libéré.`)) {
+    if (confirm(`Confirmer la sortie de ${item.nomComplet} ? Le lit sera libéré et la facture du séjour préparée.`)) {
         router.patch(route('hebergements.sortie', item.id), {}, { preserveScroll: true });
     }
 };
@@ -127,6 +128,16 @@ const deleteItem = (id) => {
                         @click="enregistrerSortie(item)"
                     >
                         <LogOut class="w-4 h-4" />
+                    </button>
+                    <button
+                        v-else-if="!item.facture && peutFacturer"
+                        type="button"
+                        title="Facturer le séjour"
+                        aria-label="Facturer le séjour"
+                        class="inline-flex items-center justify-center p-2 rounded-lg text-amber-700 bg-amber-50 hover:bg-amber-100 transition-colors"
+                        @click="router.post(route('hebergements.facturer', item.id))"
+                    >
+                        <CreditCard class="w-4 h-4" />
                     </button>
                 </template>
             </DataTable>

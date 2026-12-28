@@ -41,7 +41,7 @@ class ParcoursMedicalTest extends HospitalTestCase
         // Le formulaire envoie l'âge sous forme de nombre JSON.
         $this->postJson('/patients', [
             'nom_pat' => '=1+1', 'age_pat' => 34, 'adresse_pat' => 'Gombe', 'tel_pat' => '+243810000001', 'type_pat' => 'Privé',
-        ])->assertRedirect('/patients');
+        ])->assertRedirect('/patients/' . Patient::value('id'));
 
         $fichier = tempnam(sys_get_temp_dir(), 'xlsx');
         file_put_contents($fichier, Excel::raw(new PatientsExport, Format::XLSX));
@@ -197,7 +197,7 @@ class ParcoursMedicalTest extends HospitalTestCase
 
     private function chambre(int $numero, int $capacite): Chambre
     {
-        return Chambre::factory()->create(['numero' => $numero, 'capacite' => $capacite, 'etat' => false]);
+        return Chambre::factory()->create(['numero' => $numero, 'capacite' => $capacite, 'etat' => false, 'prix_journalier' => 10]);
     }
 
     private function admission(Fiche $fiche, Chambre $chambre): array

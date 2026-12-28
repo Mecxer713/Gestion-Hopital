@@ -7,7 +7,13 @@
  * @copyright 2026 Mecxer Inc.
  */
 
+use App\Http\Controllers\CaisseController;
+use App\Http\Controllers\EntrepriseController;
+use App\Http\Controllers\FactureController;
+use App\Http\Controllers\HebergementController;
+use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\TarifController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -121,11 +127,19 @@ Route::middleware(['auth', 'check.license'])->group(function () {
 
     // ─── Patients ──────────────────────────────────────────────────────────────
     // Suppression réservée aux administrateurs (dossier médical).
+    Route::middleware('role:SuperAdmin|Admin')->group(function () {
+        Route::get('patients-qualite', [\App\Http\Controllers\PatientController::class, 'qualite'])->name('patients.qualite');
+        Route::post('patients-qualite/relier', [\App\Http\Controllers\PatientController::class, 'relier'])->name('patients.relier');
+        Route::post('patients/{patient}/fusionner', [\App\Http\Controllers\PatientController::class, 'fusionner'])->name('patients.fusionner');
+    });
+    Route::get('patients-recherche', [\App\Http\Controllers\PatientController::class, 'recherche'])
+        ->name('patients.recherche')
+        ->middleware('role:SuperAdmin|Admin|Médecin|Infirmier|Réceptionniste|Comptable');
     Route::resource('patients', \App\Http\Controllers\PatientController::class)
         ->only('destroy')
         ->middleware('role:SuperAdmin|Admin');
     Route::resource('patients', \App\Http\Controllers\PatientController::class)
-        ->except(['show', 'destroy'])
+        ->except('destroy')
         ->middleware('role:SuperAdmin|Admin|Médecin|Infirmier|Réceptionniste|Comptable');
     Route::get('patients-export', [\App\Http\Controllers\PatientController::class, 'export'])
         ->name('patients.export')
@@ -159,32 +173,48 @@ Route::middleware(['auth', 'check.license'])->group(function () {
     // ─── Hébergement ───────────────────────────────────────────────────────────
     Route::resource('chambres', \App\Http\Controllers\ChambreController::class)->except('show')
         ->middleware('role:SuperAdmin|Admin|Médecin|Infirmier|Réceptionniste');
-    Route::resource('hebergements', \App\Http\Controllers\HebergementController::class)->except('show')
+    Route::resource('hebergements', HebergementController::class)->except('show')
         ->middleware('role:SuperAdmin|Admin|Médecin|Infirmier|Réceptionniste');
 
-    Route::patch('hebergements/{hebergement}/sortie', [\App\Http\Controllers\HebergementController::class, 'sortie'])
+    Route::patch('hebergements/{hebergement}/sortie', [HebergementController::class, 'sortie'])
         ->name('hebergements.sortie')
         ->middleware('role:SuperAdmin|Admin|Médecin|Infirmier|Réceptionniste');
 
     // ─── Finances ──────────────────────────────────────────────────────────────
-    Route::resource('factures', \App\Http\Controllers\FactureController::class)
-        ->only('destroy')
-        ->middleware('role:SuperAdmin|Admin');
-    Route::resource('factures', \App\Http\Controllers\FactureController::class)
-        ->except('destroy')
+    Route::resource('factures', FactureController::class)->except('destroy')
         ->middleware('role:SuperAdmin|Admin|Comptable|Réceptionniste');
-    Route::get('factures/{facture}/pdf', [\App\Http\Controllers\FactureController::class, 'generatePdf'])
+    // Annulations : administrateurs seulement.
+    Route::middleware('role:SuperAdmin|Admin')->group(function () {
+        Route::patch('factures/{facture}/annuler', [FactureController::class, 'annuler'])->name('factures.annuler');
+        Route::patch('paiements/{paiement}/annuler', [PaymentController::class, 'annuler'])->name('paiements.annuler');
+    });
+    Route::middleware('role:SuperAdmin|Admin|Comptable|Réceptionniste')->group(function () {
+        Route::get('paiements/{paiement}/recu', [PaymentController::class, 'recu'])->name('paiements.recu');
+        Route::get('caisse', [CaisseController::class, 'index'])->name('caisse.index');
+        Route::post('caisse/ouvrir', [CaisseController::class, 'ouvrir'])->name('caisse.ouvrir');
+        Route::post('caisse/fermer', [CaisseController::class, 'fermer'])->name('caisse.fermer');
+        Route::post('hebergements/{hebergement}/facturer', [HebergementController::class, 'facturer'])->name('hebergements.facturer');
+    });
+    Route::middleware('role:SuperAdmin|Admin|Comptable')->group(function () {
+        Route::resource('tarifs', TarifController::class)->only(['index', 'store', 'update', 'destroy']);
+        Route::resource('entreprises', EntrepriseController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
+        Route::post('entreprises/{entreprise}/releves', [EntrepriseController::class, 'genererReleve'])->name('releves.store');
+        Route::post('releves/{releve}/regler', [EntrepriseController::class, 'reglerReleve'])->name('releves.regler');
+        Route::delete('releves/{releve}', [EntrepriseController::class, 'supprimerReleve'])->name('releves.destroy');
+        Route::get('releves/{releve}/pdf', [EntrepriseController::class, 'pdfReleve'])->name('releves.pdf');
+    });
+    Route::get('factures/{facture}/pdf', [FactureController::class, 'generatePdf'])
         ->name('factures.pdf')
         ->middleware('role:SuperAdmin|Admin|Comptable|Réceptionniste');
-    Route::get('factures-export', [\App\Http\Controllers\FactureController::class, 'export'])
+    Route::get('factures-export', [FactureController::class, 'export'])
         ->name('factures.export')
         ->middleware('role:SuperAdmin|Admin|Comptable');
     // Paiement Routes
     Route::middleware('role:SuperAdmin|Admin|Comptable|Réceptionniste')->group(function () {
-        Route::get('/factures/{facture}/checkout', [\App\Http\Controllers\PaymentController::class, 'checkout'])->name('factures.checkout');
-        Route::post('/factures/{facture}/checkout', [\App\Http\Controllers\PaymentController::class, 'process'])->name('factures.checkout.process');
-        Route::get('/factures/{facture}/payment/success', [\App\Http\Controllers\PaymentController::class, 'success'])->name('factures.payment.success');
-        Route::get('/factures/{facture}/payment/cancel', [\App\Http\Controllers\PaymentController::class, 'cancel'])->name('factures.payment.cancel');
+        Route::get('/factures/{facture}/checkout', [PaymentController::class, 'checkout'])->name('factures.checkout');
+        Route::post('/factures/{facture}/checkout', [PaymentController::class, 'process'])->name('factures.checkout.process');
+        Route::get('/factures/{facture}/payment/success', [PaymentController::class, 'success'])->name('factures.payment.success');
+        Route::get('/factures/{facture}/payment/cancel', [PaymentController::class, 'cancel'])->name('factures.payment.cancel');
     });
 });
 

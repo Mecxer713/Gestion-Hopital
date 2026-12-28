@@ -49,7 +49,10 @@
             "licenses_admin": "Gestion des Licences",
             "subscription": "Abonnement & Licence",
             "users": "Utilisateurs",
-            "audit": "Journal d'Audit"
+            "audit": "Journal d'Audit",
+            "cash": "Caisse",
+            "tariffs": "Tarifs",
+            "companies": "Entreprises"
         }
     },
     "header": {
