@@ -11,6 +11,7 @@ namespace Modules\Patients;
 
 use App\Modules\Extensions;
 use App\Modules\Module;
+use Modules\Patients\Fhir\PatientFhir;
 use Modules\Patients\Models\Patient;
 
 class PatientsModule extends Module
@@ -35,6 +36,8 @@ class PatientsModule extends Module
 
     protected function demarrer(): void
     {
+        Extensions::ajouter('fhir', 'Patient:dossier', fn () => new PatientFhir);
+
         Extensions::ajouter('licence.patients', 'patients', fn (int $hopital) => Patient::where('proprietaite_id', $hopital)->count());
 
         Extensions::ajouter('tableau', 'patients', fn (array $mois) => [

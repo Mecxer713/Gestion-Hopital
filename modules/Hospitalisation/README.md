@@ -7,6 +7,6 @@ Chambres, admissions, transferts, sorties et facturation du séjour.
 - **Modèles** : `Chambre`, `Hebergement`, `SejourChambre`.
 - **Services** : `HebergementService`.
 - **Points d'extension ouverts** : aucun.
-- **Points d'extension utilisés** : `patient.rattachements`, `patient.fusion.refus`, `patient.dossier`, `tableau`, `rapport.activite`, `rapport.occupation`.
+- **Points d'extension utilisés** : `fhir`, `patient.rattachements`, `patient.fusion.refus`, `patient.dossier`, `tableau`, `rapport.activite`, `rapport.occupation`.
 
 Tests du module : `php artisan test modules/Hospitalisation/Tests`

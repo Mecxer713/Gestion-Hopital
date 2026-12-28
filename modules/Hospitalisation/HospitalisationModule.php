@@ -13,6 +13,7 @@ use App\Modules\Extensions;
 use App\Modules\Module;
 use Illuminate\Support\Carbon;
 use Modules\Facturation\FacturationModule;
+use Modules\Hospitalisation\Fhir\SejourFhir;
 use Modules\Hospitalisation\Models\Chambre;
 use Modules\Hospitalisation\Models\Hebergement;
 use Modules\Patients\Models\Patient;
@@ -43,6 +44,8 @@ class HospitalisationModule extends Module
 
     protected function demarrer(): void
     {
+        Extensions::ajouter('fhir', 'Encounter:sejour', fn () => new SejourFhir);
+
         Patient::resolveRelationUsing('hebergements', fn (Patient $p) => $p->hasMany(Hebergement::class));
         Extensions::ajouter('patient.rattachements', 'hebergements', fn () => [Hebergement::class, 'patient_id']);
         Extensions::ajouter('patient.fusion.refus', 'hospitalisation', fn (Patient $a, Patient $b) => $a->hebergements()->enCours()->exists() && $b->hebergements()->enCours()->exists()

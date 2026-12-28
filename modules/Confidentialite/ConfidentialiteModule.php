@@ -42,6 +42,10 @@ class ConfidentialiteModule extends Module
 
     protected function demarrer(): void
     {
+        // Patients dont le dernier choix pour cet usage est un refus.
+        Extensions::ajouter('patients.refus', 'consentements', fn (string $objet) => Consentement::query()->select('patient_id')->where(['objet' => $objet, 'accorde' => false])
+            ->whereIn('id', Consentement::query()->where('objet', $objet)->groupBy('patient_id')->selectRaw('max(id)')));
+
         Route::pushMiddlewareToGroup('web', TracerAcces::class);
 
         // Pour les accès sans page : API, transfert, lien envoyé au patient.
