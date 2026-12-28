@@ -31,6 +31,8 @@ return [
         Modules\Diagnostics\DiagnosticsModule::class,
         Modules\Transferts\TransfertsModule::class,
         Modules\Echanges\EchangesModule::class,
+        Modules\Portail\PortailModule::class,
+        Modules\Groupe\GroupeModule::class,
         Modules\Rapports\RapportsModule::class,
     ],
 

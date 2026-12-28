@@ -30,7 +30,9 @@ class PassageController extends Controller
         return Inertia::render('Urgences/Index', [
             'file' => $file,
             'files' => array_keys(Passage::FILES),
-            'attente' => $passages()->where('statut', Passage::ATTENTE)->parPriorite()->get(),
+            // L'attente est comptée ici : l'horloge et le fuseau du poste peuvent être faux.
+            'attente' => $passages()->where('statut', Passage::ATTENTE)->parPriorite()->get()
+                ->each(fn (Passage $p) => $p->setAttribute('attend_depuis', (int) $p->arrive_le->diffInMinutes(now()))),
             'en_cours' => $passages()->where('statut', Passage::EN_COURS)->parPriorite()->get(),
             'termines' => $passages()->where('statut', Passage::TERMINE)->where('sorti_le', '>=', now()->subDay())->latest('sorti_le')->limit(50)->get(),
             'niveaux' => config('urgences.niveaux'),
