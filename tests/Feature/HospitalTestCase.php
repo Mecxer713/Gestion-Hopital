@@ -9,6 +9,7 @@
 
 namespace Tests\Feature;
 
+use App\Droits\Droits;
 use App\Models\Proprietaite;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -28,7 +29,7 @@ abstract class HospitalTestCase extends TestCase
     {
         parent::setUp();
 
-        foreach (['SuperAdmin', 'Admin', 'Médecin', 'Infirmier', 'Réceptionniste', 'Comptable', 'Pharmacien'] as $role) {
+        foreach (array_keys(Droits::ROLES) as $role) {
             Role::findOrCreate($role, 'web');
         }
 

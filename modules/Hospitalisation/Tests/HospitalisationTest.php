@@ -66,7 +66,7 @@ class HospitalisationTest extends HospitalTestCase
 
     public function test_sejour_facture_par_chambre_et_par_nuit(): void
     {
-        $this->actingAs($this->utilisateur('Réceptionniste', $this->hopitalA));
+        $this->actingAs($this->utilisateur('Admin', $this->hopitalA));
         $patient = $this->patient();
         Fiche::create(['proprietaite_id' => $this->hopitalA->id, 'numF' => 'F1', 'numP' => $patient->id, 'nomComplet' => $patient->nom_pat, 'age' => 40, 'adresse' => 'x', 'dateCreation' => now()->toDateString(), 'poids' => 70, 'temperature' => 37, 'taille' => 1.7]);
         $chambre = fn (int $n, $prix) => Chambre::create(['numero' => $n, 'localisation' => 'A', 'capacite' => 1, 'etat' => false, 'prix_journalier' => $prix, 'proprietaite_id' => $this->hopitalA->id]);

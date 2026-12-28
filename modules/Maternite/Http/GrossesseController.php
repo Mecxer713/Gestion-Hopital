@@ -75,7 +75,7 @@ class GrossesseController extends Controller
             'age' => $grossesse->age($grossesse->accouchement?->date),
             'listes' => ['types' => SuiviGrossesse::TYPES, 'albuminurie' => SuiviGrossesse::ALBUMINURIE, 'modes' => Accouchement::MODES, 'etats_mere' => Accouchement::ETATS_MERE, 'etats' => NouveauNe::ETATS],
             'praticien' => $request->user()->name,
-            'soignant' => $request->user()->hasAnyRole(['Médecin', 'Infirmier']),
+            'soignant' => $request->user()->can('MATERNITE:UPDATE'),
         ]);
     }
 

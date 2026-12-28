@@ -9,7 +9,9 @@
 
 namespace Modules\Patients\Http;
 
+use App\Droits\Droits;
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Modules\Extensions;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
@@ -38,7 +40,7 @@ class PatientController extends Controller
     /** Recherche rapide utilisée par les formulaires (facture, ordonnance...). */
     public function recherche(Request $request)
     {
-        $soignant = $request->user()->estSoignant();
+        $soignant = $request->user()->can('ANTECEDENTS:READ');
 
         return $this->filtrer((string) $request->input('q'))
             ->with('societe')->orderBy('nom_pat')->limit(15)->get()
@@ -49,12 +51,12 @@ class PatientController extends Controller
     public function show(Request $request, Patient $patient)
     {
         $user = $request->user();
-        $soignant = $user->estSoignant();
+        $soignant = $user->can('ANTECEDENTS:READ');
 
         return Inertia::render('Patients/Show', [
             'patient' => $this->detail($patient, $soignant),
             'soignant' => $soignant,
-            'dossier' => collect(Extensions::appeler('patient.dossier', $patient, $user))->sortBy('ordre')->map(fn (array $s, string $cle) => ['cle' => $cle, ...$s])->values(),
+            'dossier' => collect(Extensions::appeler('patient.dossier', $patient, $user))->sortBy('ordre')->map(fn (array $s, string $cle) => ['cle' => $cle, ...$s, ...$this->ouvrables($s, $user)])->values(),
             'avis' => array_values(Extensions::appeler('patient.avis', $patient, $user)),
         ]);
     }
@@ -74,7 +76,7 @@ class PatientController extends Controller
     public function edit(Request $request, Patient $patient)
     {
         return Inertia::render('Patients/Edit', [
-            'patient' => $this->detail($patient, $request->user()->estSoignant()),
+            'patient' => $this->detail($patient, $request->user()->can('ANTECEDENTS:READ')),
             ...$this->options(),
         ]);
     }
@@ -84,6 +86,14 @@ class PatientController extends Controller
         $patient->update($request->validated());
 
         return redirect()->route('patients.show', $patient)->with('success', 'Patient mis à jour avec succès.');
+    }
+
+    /** Partie médicale de la fiche, pour les soignants qui ne modifient pas l'identité. */
+    public function antecedents(Request $request, Patient $patient)
+    {
+        $patient->update($request->validate(StorePatientRequest::reglesMedicales()));
+
+        return redirect()->back()->with('success', 'Informations médicales enregistrées.');
     }
 
     public function destroy(Patient $patient)
@@ -161,6 +171,17 @@ class PatientController extends Controller
         return $patient
             ->makeVisible($soignant ? Patient::CHAMPS_MEDICAUX : [])
             ->setAttribute('age_texte', $patient->ageTexte());
+    }
+
+    /** Retire d'une rubrique l'action et les liens que cette personne ne peut pas ouvrir. */
+    private function ouvrables(array $rubrique, User $user): array
+    {
+        $droits = app(Droits::class);
+
+        return [
+            'action' => $droits->ouvre($user, $rubrique['action']['url'] ?? null) ? $rubrique['action'] : null,
+            'lignes' => collect($rubrique['lignes'])->map(fn ($l) => isset($l['lien']['url']) && ! $droits->ouvre($user, $l['lien']['url']) ? [...$l, 'lien' => ['texte' => $l['lien']['texte'], 'url' => null]] : $l)->values(),
+        ];
     }
 
     private function options(): array

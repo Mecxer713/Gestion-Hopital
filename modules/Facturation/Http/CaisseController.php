@@ -27,7 +27,7 @@ class CaisseController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
-        $responsable = $user->hasAnyRole(['SuperAdmin', 'Admin', 'Comptable']);
+        $responsable = $user->can('CAISSE:VALIDATE');
         $session = $this->caisse->courante($user);
 
         return Inertia::render('Caisse/Index', [

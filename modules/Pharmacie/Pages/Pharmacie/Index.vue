@@ -29,7 +29,7 @@ const annuler = (d) => {
             <TableauSimple :colonnes="[{ key: 'datedes', label: 'Date' }, { key: 'num_ordonnance', label: 'Ordonnance' }, { key: 'nom_malade', label: 'Patient' }, { key: 'medicaments', label: 'Médicaments' }, { key: 'actions', label: '', droite: true }]" :lignes="ordonnances.data" vide="Aucune ordonnance en attente.">
                 <template #datedes="{ ligne }">{{ date(ligne.datedes) }}</template>
                 <template #medicaments="{ ligne }"><span class="whitespace-pre-line">{{ ligne.medicaments }}</span></template>
-                <template #actions="{ ligne }"><Link class="font-medium text-primary-600 hover:underline" :href="route('delivrances.create', ligne.id)">Délivrer</Link></template>
+                <template #actions="{ ligne }"><Link v-peut="'delivrances.create'" class="font-medium text-primary-600 hover:underline" :href="route('delivrances.create', ligne.id)">Délivrer</Link></template>
             </TableauSimple>
             <Pagination :page="ordonnances" />
         </Carte>

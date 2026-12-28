@@ -15,17 +15,41 @@ use Modules\Stock\Models\Produit;
 
 class StockModule extends Module
 {
-    private const ROLES = ['SuperAdmin', 'Admin', 'Pharmacien'];
-
     public static function description(): string
     {
         return 'Produits, lots et péremptions, fournisseurs, commandes et réceptions.';
     }
 
+    public static function droits(): array
+    {
+        return [
+            'PRODUITS' => [
+                'libelle' => 'Stock de la pharmacie',
+                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Créer', 'UPDATE' => 'Modifier', 'DELETE' => 'Supprimer', 'VALIDATE' => 'Faire l\'inventaire'],
+                'roles' => ['SuperAdmin' => 'READ', 'Directeur médical' => 'READ', 'Médecin' => 'READ', 'Pharmacien' => 'READ CREATE UPDATE DELETE VALIDATE'],
+            ],
+            'FOURNISSEURS' => [
+                'libelle' => 'Fournisseurs',
+                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Créer', 'UPDATE' => 'Modifier', 'DELETE' => 'Supprimer'],
+                'roles' => ['SuperAdmin' => 'READ', 'Directeur médical' => 'READ', 'Pharmacien' => 'READ CREATE UPDATE DELETE', 'Responsable RH' => 'READ CREATE UPDATE DELETE'],
+            ],
+            'COMMANDES' => [
+                'libelle' => 'Commandes',
+                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Créer', 'UPDATE' => 'Modifier', 'DELETE' => 'Supprimer'],
+                'roles' => ['SuperAdmin' => 'READ', 'Directeur médical' => 'READ', 'Pharmacien' => 'READ CREATE UPDATE DELETE'],
+            ],
+            'RECEPTIONS' => [
+                'libelle' => 'Réceptions',
+                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Créer', 'UPDATE' => 'Modifier', 'DELETE' => 'Supprimer'],
+                'roles' => ['SuperAdmin' => 'READ', 'Directeur médical' => 'READ', 'Pharmacien' => 'READ CREATE UPDATE DELETE'],
+            ],
+        ];
+    }
+
     public static function menu(): array
     {
         $entree = fn (string $nom, string $route, string $icone, string $couleur, int $ordre) => [
-            'section' => 'administration', 'nom' => $nom, 'route' => $route, 'icone' => $icone, 'couleur' => $couleur, 'roles' => self::ROLES, 'ordre' => $ordre,
+            'section' => 'administration', 'nom' => $nom, 'route' => $route, 'icone' => $icone, 'couleur' => $couleur, 'ordre' => $ordre,
         ];
 
         return [
@@ -39,7 +63,7 @@ class StockModule extends Module
     protected function demarrer(): void
     {
         Extensions::ajouter('tableau', 'stock', function (array $mois, $user) {
-            if (! $user->hasAnyRole(self::ROLES)) {
+            if (! $user->can('PRODUITS:READ')) {
                 return null;
             }
             // Quantités et seuils sont stockés en texte : la comparaison se fait en PHP.

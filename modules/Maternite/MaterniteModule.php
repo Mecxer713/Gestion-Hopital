@@ -29,11 +29,21 @@ class MaterniteModule extends Module
         return [PatientsModule::class];
     }
 
+    public static function droits(): array
+    {
+        return [
+            'MATERNITE' => [
+                'libelle' => 'Suivi de grossesse et accouchements', 'clinique' => true, 'sauf_admin' => 'CREATE UPDATE VALIDATE',
+                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Créer', 'UPDATE' => 'Modifier', 'VALIDATE' => 'Enregistrer un accouchement ou clore'],
+                'roles' => ['Directeur médical' => 'READ', 'Médecin' => 'READ CREATE UPDATE VALIDATE', 'Infirmier' => 'READ CREATE UPDATE VALIDATE'],
+            ],
+        ];
+    }
+
     public static function menu(): array
     {
         return [[
-            'section' => 'medical', 'nom' => 'maternity', 'route' => 'maternite.index', 'icone' => 'Baby', 'couleur' => 'text-pink-500',
-            'roles' => ['SuperAdmin', 'Admin', 'Médecin', 'Infirmier'], 'ordre' => 125,
+            'section' => 'medical', 'nom' => 'maternity', 'route' => 'maternite.index', 'icone' => 'Baby', 'couleur' => 'text-pink-500', 'ordre' => 125,
         ]];
     }
 
@@ -45,17 +55,17 @@ class MaterniteModule extends Module
             ? 'Les deux dossiers ont une grossesse en cours. Terminez d\'abord un des deux suivis.' : null);
         // Prévient aussi le prescripteur et le service d'imagerie.
         Extensions::ajouter('patient.avis', 'maternite', function (Patient $p, $user) {
-            $grossesse = $user->estSoignant() ? Grossesse::where(['patient_id' => $p->id, 'statut' => Grossesse::EN_COURS])->first() : null;
+            $grossesse = $user->can('MATERNITE:READ') ? Grossesse::where(['patient_id' => $p->id, 'statut' => Grossesse::EN_COURS])->first() : null;
 
             return $grossesse ? ['texte' => "Grossesse en cours, {$grossesse->age()}, terme prévu le {$grossesse->terme_prevu->format('d/m/Y')}.", 'url' => route('maternite.show', $grossesse), 'action' => 'Voir le suivi'] : null;
         });
         Extensions::ajouter('patient.dossier', 'grossesses', function (Patient $p, $user, ?int $limite = 50) {
-            if (! $user->estSoignant() || $p->sexe !== 'F') {
+            if (! $user->can('MATERNITE:READ') || $p->sexe !== 'F') {
                 return null;
             }
 
             return [
-                'titre' => 'Grossesses', 'ordre' => 25, 'action' => $user->hasAnyRole(['Médecin', 'Infirmier']) ? ['texte' => 'Ouvrir un suivi', 'url' => route('maternite.create', ['patient' => $p->id])] : null,
+                'titre' => 'Grossesses', 'ordre' => 25, 'action' => ['texte' => 'Ouvrir un suivi', 'url' => route('maternite.create', ['patient' => $p->id])],
                 'colonnes' => [['key' => 'lien', 'label' => 'Terme prévu', 'type' => 'lien'], ['key' => 'statut', 'label' => 'Statut', 'type' => 'statut'], ['key' => 'accouchement', 'label' => 'Accouchement'], ['key' => 'risques', 'label' => 'Risques']],
                 'lignes' => Grossesse::with('accouchement')->where('patient_id', $p->id)->latest('terme_prevu')->limit($limite)->get()->map(fn (Grossesse $g) => [
                     'id' => $g->id, 'statut' => $g->statut, 'risques' => $g->risques, 'accouchement' => $g->accouchement ? "{$g->accouchement->date->format('d/m/Y')}, {$g->accouchement->mode}" : '',

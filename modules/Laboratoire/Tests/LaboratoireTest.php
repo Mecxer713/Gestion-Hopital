@@ -55,6 +55,10 @@ class LaboratoireTest extends HospitalTestCase
         $examen = ['patient_id' => $patient->id, 'modele_examen_id' => $modele->id, 'type_examen' => 'Biochimie', 'statut' => 'En attente'];
         $this->post('/labo', $examen)->assertSessionHasNoErrors();
         $id = ExamenLabo::value('id');
+        $this->put("/labo/{$id}", $examen)->assertForbidden();
+        $medecin = auth()->user();
+        $this->actingAs($this->utilisateur('Technicien de laboratoire', $this->hopitalA));
+        $this->post("/labo/{$id}/valider")->assertSessionHasErrors('resultats');
 
         $this->get("/labo/{$id}/edit")->assertInertia(fn (Assert $p) => $p->where('parametres.0.parametre', 'Glucose'));
         $this->get("/labo/{$id}/pdf")->assertSessionHas('error');
@@ -64,6 +68,14 @@ class LaboratoireTest extends HospitalTestCase
             ['parametre' => 'Aspect', 'valeur' => 'Clair'],
         ]])->assertSessionHasNoErrors();
         $this->assertSame([true, false], ExamenLabo::first()->resultats->pluck('anormal')->all());
+        // Tant que rien n'est validé, le médecin ne voit pas les valeurs.
+        $dossier = fn () => $this->actingAs($medecin)->get("/patients/{$patient->id}")->assertOk();
+        $technicien = auth()->user();
+        $dossier()->assertDontSee('1,4');
+        $this->actingAs($technicien)->post("/labo/{$id}/valider")->assertSessionHasNoErrors();
+        $this->put("/labo/{$id}", [...$examen, 'resultats' => [['parametre' => 'Glucose', 'valeur' => '9']]])->assertSessionHasErrors('validation');
+        $dossier()->assertSee('1,4');
+        $this->assertSame('Résultats disponibles', $medecin->unreadNotifications()->first()->data['titre']);
         $this->get("/labo/{$id}/pdf")->assertOk()->assertHeader('content-type', 'application/pdf');
     }
 }

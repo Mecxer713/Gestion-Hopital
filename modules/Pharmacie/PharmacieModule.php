@@ -30,11 +30,21 @@ class PharmacieModule extends Module
         return [SoinsModule::class, StockModule::class, FacturationModule::class];
     }
 
+    public static function droits(): array
+    {
+        return [
+            'DELIVRANCES' => [
+                'libelle' => 'Délivrance des ordonnances', 'clinique' => true,
+                'actions' => ['READ' => 'Consulter', 'VALIDATE' => 'Délivrer', 'DELETE' => 'Annuler une délivrance'],
+                'roles' => ['Directeur médical' => 'READ', 'Pharmacien' => 'READ VALIDATE DELETE'],
+            ],
+        ];
+    }
+
     public static function menu(): array
     {
         return [[
-            'section' => 'administration', 'nom' => 'dispensing', 'route' => 'delivrances.index', 'icone' => 'PackageCheck', 'couleur' => 'text-rose-500',
-            'roles' => ['SuperAdmin', 'Admin', 'Pharmacien'], 'ordre' => 360,
+            'section' => 'administration', 'nom' => 'dispensing', 'route' => 'delivrances.index', 'icone' => 'PackageCheck', 'couleur' => 'text-rose-500', 'ordre' => 360,
         ]];
     }
 

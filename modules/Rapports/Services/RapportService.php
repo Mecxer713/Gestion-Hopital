@@ -9,6 +9,7 @@
 
 namespace Modules\Rapports\Services;
 
+use App\Models\User;
 use App\Modules\Extensions;
 use Illuminate\Support\Carbon;
 use Modules\Facturation\Models\Facture;
@@ -18,6 +19,15 @@ use Modules\Facturation\Models\ReleveEntreprise;
 
 class RapportService
 {
+    /** Le rapport, sans les parties que cette personne n'a pas le droit de voir. */
+    public function pour(User $user, Carbon $debut): array
+    {
+        $parties = ['RAPPORTS:ACTIVITY' => ['activite'], 'RAPPORTS:OCCUPANCY' => ['occupation'], 'RAPPORTS:REVENUE' => ['facture_par_service', 'encaisse_par_mode', 'impayes']];
+        $interdites = collect($parties)->reject(fn ($cles, string $droit) => $user->can($droit))->flatten();
+
+        return [...$this->mois($debut), ...$interdites->mapWithKeys(fn (string $cle) => [$cle => null])->all()];
+    }
+
     /** Chiffres du mois ; les impayés sont ceux d'aujourd'hui. Une devise n'est jamais convertie. */
     public function mois(Carbon $debut): array
     {
