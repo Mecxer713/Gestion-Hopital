@@ -22,7 +22,7 @@ class ModulesServiceProvider extends ServiceProvider
     private const IDENTIFIANTS = [
         'agent', 'beneficiaire', 'chambre', 'conge', 'client', 'code', 'commande', 'consultation', 'contrat', 'couverture', 'delivrance', 'dossier', 'demande', 'diagnostic', 'entreprise', 'equipement', 'etiquette', 'formulaire', 'imprimante', 'intervention', 'maintenance', 'poste', 'priseEnCharge', 'role', 'salle', 'service', 'soin', 'visite', 'acte', 'constante', 'facture', 'fiche',
         'fournisseur', 'garde', 'grossesse', 'groupe', 'hebergement', 'hospital', 'image', 'labo', 'license', 'lien', 'modele', 'ordonnance', 'paiement', 'passage',
-        'patient', 'produit', 'reception', 'releve', 'rendezvou', 'tarif', 'transfert', 'user',
+        'patient', 'produit', 'reception', 'rejet', 'releve', 'rendezvou', 'tarif', 'transfert', 'user',
     ];
 
     public function register(): void

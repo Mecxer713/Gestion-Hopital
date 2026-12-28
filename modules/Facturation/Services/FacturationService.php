@@ -19,7 +19,9 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Modules\Facturation\Models\ActeFacturable;
 use Modules\Facturation\Models\Facture;
+use Modules\Facturation\Models\FacturePayeur;
 use Modules\Facturation\Models\Paiement;
+use Modules\Facturation\Models\ReleveEntreprise;
 use Modules\Facturation\Models\SessionCaisse;
 use Modules\Facturation\Models\Tarif;
 use Modules\Patients\Models\Patient;
@@ -80,6 +82,24 @@ class FacturationService
 
             $facture->update(['statut' => Facture::ANNULEE]);
             $this->rendreLesActes($facture);
+        });
+    }
+
+    /** Le payeur refuse sa part : elle quitte son relevé et le patient la doit. */
+    public function reprendrePart(FacturePayeur $part): Facture
+    {
+        return DB::transaction(function () use ($part) {
+            $facture = $this->verrouiller($part->facture);
+            $releve = $part->releve_entreprise_id ? ReleveEntreprise::lockForUpdate()->find($part->releve_entreprise_id) : null;
+            if ($facture->type_piece !== Facture::FACTURE || in_array($facture->statut, [Facture::ANNULEE, Facture::CREDITEE], true) || ($releve && $releve->statut !== 'Émis')) {
+                throw ValidationException::withMessages(['facture' => 'Cette facture est annulée ou créditée, ou son relevé est déjà réglé.']);
+            }
+            $releve?->update(['montant' => round((float) $releve->montant - $part->montant, 2)]);
+            $facture->part_entreprise = round((float) $facture->part_entreprise - $part->montant, 2);
+            $part->delete();
+            $this->recalculer($facture);
+
+            return $facture;
         });
     }
 
