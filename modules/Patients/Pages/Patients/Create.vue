@@ -7,7 +7,7 @@ import Formulaire from './Partials/Formulaire.vue';
 defineProps({ groupes_sanguins: Array, entreprises: Array });
 
 const form = useForm({
-    nom_pat: '', date_naissance: '', age_pat: '', sexe: null, tel_pat: '', email: '', adresse_pat: '',
+    nom_pat: '', date_naissance: '', age_pat: '', sexe: null, ins: '', ins_verifie_le: '', tel_pat: '', email: '', adresse_pat: '',
     groupe_sanguin: null, allergies: '', antecedents: '', contact_urgence_nom: '', contact_urgence_tel: '',
     type_pat: 'Privé', entreprise_id: null,
 });

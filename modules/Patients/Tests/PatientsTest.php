@@ -110,4 +110,17 @@ class PatientsTest extends HospitalTestCase
         $this->get('/patients-export')->assertOk();
         $this->get('/factures-export')->assertOk();
     }
+
+    public function test_identifiant_national_unique_et_repris_par_la_fusion(): void
+    {
+        $this->actingAs($this->utilisateur('Admin', $this->hopitalA));
+        $garde = $this->patient();
+        $doublon = $this->patient(['ins' => 'cd 001-22', 'ins_verifie_le' => now()->toDateString()]);
+        $this->assertSame('CD00122', $doublon->ins);
+        $this->post('/patients', $this->donnees(['ins' => 'CD-00122']))->assertSessionHasErrors('ins');
+
+        $this->post("/patients/{$garde->id}/fusionner", ['doublon_id' => $doublon->id])->assertSessionHasNoErrors();
+        $this->assertSame('CD00122', $garde->fresh()->ins);
+        $this->assertNotNull($garde->fresh()->ins_verifie_le);
+    }
 }

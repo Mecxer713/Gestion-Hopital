@@ -28,7 +28,7 @@ class PatientService
     public function doublons(): Collection
     {
         return Patient::orderBy('id')
-            ->get(['id', 'num_dossier', 'nom_pat', 'tel_pat', 'date_naissance', 'date_naissance_estimee', 'age_pat', 'created_at'])
+            ->get(['id', 'num_dossier', 'nom_pat', 'ins', 'tel_pat', 'date_naissance', 'date_naissance_estimee', 'age_pat', 'created_at'])
             ->groupBy(fn (Patient $p) => $this->cleNom($p->nom_pat))
             ->filter(fn (Collection $groupe, string $cle) => $cle !== '' && $groupe->count() > 1)
             ->map(function (Collection $groupe) {
@@ -55,7 +55,7 @@ class PatientService
                 $requete->where($cle, $doublon->id)->update([$cle => $garde->id]);
             }
 
-            foreach (['email', 'sexe', 'groupe_sanguin', 'contact_urgence_nom', 'contact_urgence_tel', 'entreprise', 'entreprise_id'] as $champ) {
+            foreach (['email', 'ins', 'sexe', 'groupe_sanguin', 'contact_urgence_nom', 'contact_urgence_tel', 'entreprise', 'entreprise_id'] as $champ) {
                 if (blank($garde->{$champ}) && filled($doublon->{$champ})) {
                     $garde->{$champ} = $doublon->{$champ};
                 }
@@ -67,6 +67,10 @@ class PatientService
             foreach (['allergies', 'antecedents'] as $champ) {
                 $garde->{$champ} = collect([$garde->{$champ}, $doublon->{$champ}])->filter()->unique()->join("\n") ?: null;
             }
+            if ($doublon->ins === $garde->ins) {
+                $garde->ins_verifie_le ??= $doublon->ins_verifie_le;
+            }
+            $doublon->update(['ins' => null]); // libère l'identifiant avant de le donner au dossier conservé
             $garde->save();
 
             $doublon->update(['fusionne_vers_id' => $garde->id]);
@@ -91,6 +95,9 @@ class PatientService
 
     private function ressemble(Patient $a, Patient $b): bool
     {
+        if ($a->ins && $a->ins === $b->ins) {
+            return true;
+        }
         $telA = $this->chiffres($a->tel_pat);
         if ($telA !== '' && $telA === $this->chiffres($b->tel_pat)) {
             return true;

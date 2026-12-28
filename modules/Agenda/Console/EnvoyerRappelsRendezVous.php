@@ -39,6 +39,9 @@ class EnvoyerRappelsRendezVous extends Command
             if (! $rdv->patient?->tel_pat || ! $sms->normaliser($rdv->patient->tel_pat)) {
                 continue;
             }
+            if ($rdv->patient->consent('SMS') === false) {
+                continue; // le patient ne veut pas de SMS
+            }
             // Réservé avant l'envoi : deux exécutions ne rappellent pas deux fois.
             if (! RendezVous::whereKey($rdv->id)->whereNull('rappel_sms_le')->update(['rappel_sms_le' => now()])) {
                 continue;
