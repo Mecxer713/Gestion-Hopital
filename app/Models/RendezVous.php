@@ -41,6 +41,16 @@ class RendezVous extends Model
         'Absent'   => ['bg' => '#f3f4f6', 'border' => '#9ca3af', 'text' => '#374151'],
     ];
 
+    protected static function booted(): void
+    {
+        // Un rendez-vous déplacé mérite un nouveau rappel.
+        static::updating(function (RendezVous $rdv) {
+            if ($rdv->isDirty('date_heure')) {
+                $rdv->rappel_sms_le = null;
+            }
+        });
+    }
+
     // ─── Accessors ───────────────────────────────────────────────────────────────
 
     public function getColorAttribute(): array

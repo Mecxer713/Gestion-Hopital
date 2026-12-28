@@ -20,7 +20,7 @@ class FactureFactory extends Factory
         
         return [
             'num_facture'     => 'FAC-' . $this->faker->unique()->numerify('#####'),
-            'date_facture'    => $this->faker->date(),
+            'date_facture'    => $this->faker->dateTimeBetween('-6 months')->format('Y-m-d'),
             'nom_patient'     => $this->faker->name(),
             'motif'           => $this->faker->sentence(3),
             'montant_total'   => $this->faker->randomFloat(2, 10, 500),

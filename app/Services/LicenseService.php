@@ -10,9 +10,11 @@
 namespace App\Services;
 
 use App\Models\License;
+use App\Models\Patient;
 use App\Models\Proprietaite;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Carbon\Carbon;
 
 class LicenseService
@@ -80,6 +82,30 @@ class LicenseService
             'expires_at' => $newExpiryDate,
             'revocation_reason' => null
         ]);
+    }
+
+    /** Comptes et patients utilisés, avec les limites de la licence active (null : pas de limite). */
+    public function usage(Proprietaite $proprietaite): array
+    {
+        $licence = $proprietaite->hasValidLicense() ? $proprietaite->activeLicense : null;
+
+        return [
+            'utilisateurs' => ['utilise' => $proprietaite->users()->count(), 'limite' => $licence?->max_users],
+            'patients' => ['utilise' => Patient::where('proprietaite_id', $proprietaite->id)->count(), 'limite' => $licence?->max_patients],
+        ];
+    }
+
+    /** Refuse un compte de trop. Les patients, eux, ne sont jamais refusés. */
+    public function exigerPlaceUtilisateur(Proprietaite $proprietaite): void
+    {
+        Proprietaite::lockForUpdate()->find($proprietaite->id);
+        ['utilise' => $utilise, 'limite' => $limite] = $this->usage($proprietaite)['utilisateurs'];
+
+        if ($limite !== null && $utilise >= $limite) {
+            throw ValidationException::withMessages([
+                'email' => "Votre licence permet {$limite} comptes et ils sont tous utilisés. Supprimez un agent parti ou augmentez la licence.",
+            ]);
+        }
     }
 
     public function checkConsultationLimit(Proprietaite $proprietaite): array

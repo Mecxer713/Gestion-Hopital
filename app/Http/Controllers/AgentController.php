@@ -13,6 +13,8 @@ use App\Http\Requests\StoreAgentRequest;
 use App\Http\Requests\UpdateAgentRequest;
 use App\Models\Agent;
 use App\Models\User;
+use App\Services\LicenseService;
+use App\Support\Tenant;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -39,12 +41,13 @@ class AgentController extends Controller
         return Inertia::render('Agents/Create');
     }
 
-    public function store(StoreAgentRequest $request)
+    public function store(StoreAgentRequest $request, LicenseService $licences)
     {
         // Mot de passe aléatoire, affiché une seule fois à l'administrateur.
         $motDePasse = Str::password(14, symbols: false);
 
-        $user = DB::transaction(function () use ($request, $motDePasse) {
+        $user = DB::transaction(function () use ($request, $motDePasse, $licences) {
+            $licences->exigerPlaceUtilisateur(Tenant::current());
             $agent = Agent::create($request->safe()->except('email'));
 
             $user = User::create([

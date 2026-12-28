@@ -11,12 +11,14 @@ use App\Http\Controllers\CaisseController;
 use App\Http\Controllers\DelivranceController;
 use App\Http\Controllers\EntrepriseController;
 use App\Http\Controllers\FactureController;
+use App\Http\Controllers\GardeController;
 use App\Http\Controllers\HebergementController;
 use App\Http\Controllers\LaboController;
 use App\Http\Controllers\ModeleExamenController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ProduitController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\RapportController;
 use App\Http\Controllers\TarifController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -127,6 +129,17 @@ Route::middleware(['auth', 'check.license'])->group(function () {
 
         Route::get('/{rendezvou}', [\App\Http\Controllers\RendezVousController::class, 'show'])->name('show')
             ->middleware('role:SuperAdmin|Admin|Médecin|Infirmier|Réceptionniste');
+    });
+
+    // ─── Planning du personnel ─────────────────────────────────────────────────
+    Route::get('gardes', [GardeController::class, 'index'])->name('gardes.index')
+        ->middleware('role:SuperAdmin|Admin|Médecin|Infirmier|Réceptionniste|Pharmacien');
+    Route::resource('gardes', GardeController::class)->only(['store', 'destroy'])->middleware('role:SuperAdmin|Admin');
+
+    // ─── Rapports ──────────────────────────────────────────────────────────────
+    Route::middleware('role:SuperAdmin|Admin|Comptable')->group(function () {
+        Route::get('rapports', [RapportController::class, 'index'])->name('rapports.index');
+        Route::get('rapports/export', [RapportController::class, 'export'])->name('rapports.export');
     });
 
     // ─── Patients ──────────────────────────────────────────────────────────────

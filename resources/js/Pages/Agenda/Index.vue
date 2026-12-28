@@ -120,7 +120,7 @@ const handleEventDrop = async ({ eventId, newDate }) => {
         });
         fetchEvents();
     } catch (e) {
-        console.error('Error moving event:', e);
+        if (e.response?.status === 422) alert(e.response.data.message);
         fetchEvents(); // revert on error
     }
 };
