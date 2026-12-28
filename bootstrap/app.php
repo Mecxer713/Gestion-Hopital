@@ -41,7 +41,7 @@ return Application::configure(basePath: dirname(__DIR__))
                     ->setStatusCode($response->getStatusCode());
             } elseif ($response->getStatusCode() === 419) {
                 return back()->with([
-                    'message' => 'La page a expiré, veuillez réessayer.',
+                    'error' => 'La page a expiré, veuillez réessayer.',
                 ]);
             }
 

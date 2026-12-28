@@ -1,5 +1,12 @@
 <?php
 
+/**
+ * Gestion Hôpital (MedicarePro)
+ *
+ * @author    Mecxer Inc.
+ * @copyright 2026 Mecxer Inc.
+ */
+
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
@@ -21,6 +28,7 @@ class AuthenticatedSessionController extends Controller
         return Inertia::render('Auth/Login', [
             'canResetPassword' => Route::has('password.request'),
             'status' => session('status'),
+            'canRegister' => config('hospital.registration_enabled'),
         ]);
     }
 
@@ -29,7 +37,15 @@ class AuthenticatedSessionController extends Controller
      */
     public function store(LoginRequest $request): RedirectResponse
     {
-        $request->authenticate();
+        if ($user = $request->authenticate()) {
+            // Mot de passe correct mais 2FA active : Fortify termine la connexion.
+            $request->session()->put([
+                'login.id'       => $user->getKey(),
+                'login.remember' => $request->boolean('remember'),
+            ]);
+
+            return redirect()->route('two-factor.login');
+        }
 
         $request->session()->regenerate();
 

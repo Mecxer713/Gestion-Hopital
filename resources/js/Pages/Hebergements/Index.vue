@@ -1,8 +1,10 @@
+<!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import DataTable from '@/Components/DataTable.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { ref } from 'vue';
+import { LogOut } from 'lucide-vue-next';
 
 const props = defineProps({
     hebergements: {
@@ -19,7 +21,14 @@ const columns = [
     { key: 'numF', label: 'Fiche' },
     { key: 'numero', label: 'Chambre' },
     { key: 'motif', label: 'Motif' },
+    { key: 'dateSortie', label: 'Sortie' },
 ];
+
+const enregistrerSortie = (item) => {
+    if (confirm(`Confirmer la sortie de ${item.nomComplet} ? Le lit sera libéré.`)) {
+        router.patch(route('hebergements.sortie', item.id), {}, { preserveScroll: true });
+    }
+};
 
 const deleteItem = (id) => {
     if (confirm('Voulez-vous vraiment annuler cet hébergement ?')) {
@@ -102,6 +111,23 @@ const deleteItem = (id) => {
                     <span class="text-sm text-secondary-600 truncate max-w-xs inline-block" :title="item.motif">
                         {{ item.motif }}
                     </span>
+                </template>
+
+                <template #col-dateSortie="{ item }">
+                    <span v-if="item.dateSortie" class="text-sm text-secondary-600">{{ new Date(item.dateSortie).toLocaleDateString('fr-FR') }}</span>
+                    <span v-else class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800">Présent</span>
+                </template>
+
+                <template #actions="{ item }">
+                    <button
+                        v-if="!item.dateSortie"
+                        type="button"
+                        title="Enregistrer la sortie"
+                        class="inline-flex items-center justify-center p-2 rounded-lg text-emerald-700 bg-emerald-50 hover:bg-emerald-100 transition-colors"
+                        @click="enregistrerSortie(item)"
+                    >
+                        <LogOut class="w-4 h-4" />
+                    </button>
                 </template>
             </DataTable>
         </div>

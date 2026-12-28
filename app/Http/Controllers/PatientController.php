@@ -1,5 +1,12 @@
 <?php
 
+/**
+ * Gestion Hôpital (MedicarePro)
+ *
+ * @author    Mecxer Inc.
+ * @copyright 2026 Mecxer Inc.
+ */
+
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StorePatientRequest;
@@ -37,20 +44,9 @@ class PatientController extends Controller
      */
     public function store(StorePatientRequest $request)
     {
-        $validated = $request->validated();
-        $validated['user_id'] = $request->user()->id;
-
-        Patient::create($validated);
+        Patient::create($request->validated());
 
         return redirect()->route('patients.index')->with('success', 'Patient créé avec succès.');
-    }
-
-    /**
-     * Display the specified resource.
-     */
-    public function show(Patient $patient)
-    {
-        // 
     }
 
     /**

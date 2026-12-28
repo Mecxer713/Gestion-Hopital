@@ -1,5 +1,12 @@
 <?php
 
+/**
+ * Gestion Hôpital (MedicarePro)
+ *
+ * @author    Mecxer Inc.
+ * @copyright 2026 Mecxer Inc.
+ */
+
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
@@ -227,14 +234,23 @@ class RolesAndPermissionsSeeder extends Seeder
         // 4. CRÉATION D'UN SUPER ADMIN ET D'UN ADMIN PAR DÉFAUT
         // ============================================
         
+        // « password » uniquement en local ; ailleurs, valeur fournie ou aléatoire.
+        $enLocal = app()->environment('local', 'development', 'testing');
+        $motDePasseAdmin = $enLocal
+            ? 'password'
+            : (config('hospital.seed_admin_password') ?: \Illuminate\Support\Str::password(16, symbols: false));
+
         // Vérifier si le superadmin existe déjà
         $superAdminUser = User::where('email', 'superadmin@example.com')->first();
         
+        $nouveauxComptes = [];
+
         if (!$superAdminUser) {
+            $nouveauxComptes[] = 'superadmin@example.com';
             $superAdminUser = User::create([
                 'name' => 'Super Administrateur',
                 'email' => 'superadmin@example.com',
-                'password' => Hash::make('password'),
+                'password' => Hash::make($motDePasseAdmin),
                 'email_verified_at' => now(),
                 'proprietaite_id' => null, // SuperAdmin n'appartient à aucun hôpital
             ]);
@@ -252,10 +268,11 @@ class RolesAndPermissionsSeeder extends Seeder
         $adminUser = User::where('email', 'admin@example.com')->first();
         
         if (!$adminUser) {
+            $nouveauxComptes[] = 'admin@example.com';
             $adminUser = User::create([
                 'name' => 'Administrateur',
                 'email' => 'admin@example.com',
-                'password' => Hash::make('password'),
+                'password' => Hash::make($motDePasseAdmin),
                 'email_verified_at' => now(),
                 'proprietaite_id' => $defaultProprietaite->id,
             ]);
@@ -338,6 +355,11 @@ class RolesAndPermissionsSeeder extends Seeder
             );
             $this->command->newLine();
             $this->command->warn('⚠️  Pensez à changer les mots de passe par défaut en production !');
+        }
+
+        if (! $enLocal && $nouveauxComptes) {
+            $this->command->warn('Comptes créés : ' . implode(', ', $nouveauxComptes));
+            $this->command->warn("Mot de passe (affiché une seule fois) : {$motDePasseAdmin}");
         }
     }
 }

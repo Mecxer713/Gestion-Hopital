@@ -1,3 +1,4 @@
+<!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
 import Checkbox from '@/Components/Checkbox.vue';
 import GuestLayout from '@/Layouts/GuestLayout.vue';
@@ -14,6 +15,9 @@ defineProps({
     },
     status: {
         type: String,
+    },
+    canRegister: {
+        type: Boolean,
     },
 });
 
@@ -38,7 +42,7 @@ const submit = () => {
             <h2 class="text-2xl font-bold leading-9 tracking-tight text-secondary-900">
                 Connectez-vous à votre compte
             </h2>
-            <p class="mt-2 text-sm leading-6 text-secondary-500">
+            <p v-if="canRegister" class="mt-2 text-sm leading-6 text-secondary-500">
                 Ou <Link :href="route('register')" class="font-medium text-primary-600 hover:text-primary-500">créez un nouveau compte professionnel</Link>
             </p>
         </div>

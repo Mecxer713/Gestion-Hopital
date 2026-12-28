@@ -1,39 +1,33 @@
 <?php
 
+/**
+ * Gestion Hôpital (MedicarePro)
+ *
+ * @author    Mecxer Inc.
+ * @copyright 2026 Mecxer Inc.
+ */
+
 namespace App\Exports;
 
 use App\Models\Patient;
 use Maatwebsite\Excel\Concerns\FromCollection;
+use Maatwebsite\Excel\Concerns\WithCustomValueBinder;
 use Maatwebsite\Excel\Concerns\WithHeadings;
+use PhpOffice\PhpSpreadsheet\Cell\StringValueBinder;
 
-class PatientsExport implements FromCollection, WithHeadings
+// StringValueBinder : conserve le « + » des téléphones et empêche qu'un nom
+// commençant par « = » soit exécuté comme une formule Excel.
+class PatientsExport extends StringValueBinder implements FromCollection, WithCustomValueBinder, WithHeadings
 {
-    /**
-    * @return \Illuminate\Support\Collection
-    */
     public function collection()
     {
         return Patient::all([
-            'numP', 'nom', 'post_nom', 'prenom', 'sexe', 
-            'lieu_naissance', 'date_naissance', 'etat_civil', 
-            'group_sanguin', 'telephone', 'adresse'
+            'id', 'nom_pat', 'age_pat', 'adresse_pat', 'tel_pat', 'email', 'type_pat', 'entreprise',
         ]);
     }
 
     public function headings(): array
     {
-        return [
-            'N° Patient',
-            'Nom',
-            'Post-nom',
-            'Prénom',
-            'Sexe',
-            'Lieu de Naissance',
-            'Date de Naissance',
-            'État Civil',
-            'Groupe Sanguin',
-            'Téléphone',
-            'Adresse'
-        ];
+        return ['N° Patient', 'Nom complet', 'Âge', 'Adresse', 'Téléphone', 'E-mail', 'Type', 'Entreprise'];
     }
 }

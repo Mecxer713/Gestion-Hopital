@@ -1,7 +1,15 @@
 <?php
 
+/**
+ * Gestion Hôpital (MedicarePro)
+ *
+ * @author    Mecxer Inc.
+ * @copyright 2026 Mecxer Inc.
+ */
+
 namespace App\Http\Requests;
 
+use App\Support\Tenant;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -23,16 +31,16 @@ class StoreProduitRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'id_prod' => 'required|string',
+            'id_prod' => ['required', 'string', 'max:255', Tenant::unique('produits', 'id_prod')],
             'designation_prod' => 'required|string',
             'unite_mesure' => 'required|string',
-            'prix_unitaire' => 'required|string',
-            'quantite' => 'required|string',
-            'date_expiration' => 'required|string',
+            'prix_unitaire' => 'required|numeric|min:0',
+            'quantite' => 'required|integer|min:0',
+            'date_expiration' => 'required|date',
             'nom_fournisseur' => 'required|string',
             'localisation' => 'required|string',
-            'seuil_min' => 'required|string',
-            'seuil_max' => 'required|string',
+            'seuil_min' => 'required|integer|min:0',
+            'seuil_max' => 'required|integer|gte:seuil_min',
         ];
     }
 }

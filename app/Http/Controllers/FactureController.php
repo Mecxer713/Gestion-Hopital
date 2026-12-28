@@ -1,5 +1,12 @@
 <?php
 
+/**
+ * Gestion Hôpital (MedicarePro)
+ *
+ * @author    Mecxer Inc.
+ * @copyright 2026 Mecxer Inc.
+ */
+
 namespace App\Http\Controllers;
 use App\Models\Facture;
 use Illuminate\Http\Request;
@@ -8,6 +15,8 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use App\Services\FacturationService;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Exports\FacturesExport;
+use App\Support\Tenant;
+use Illuminate\Validation\Rule;
 
 class FactureController extends Controller
 {
@@ -24,9 +33,9 @@ class FactureController extends Controller
         if ($request->has('search') && $request->search != '') {
             $search = $request->search;
             $query->where(function ($q) use ($search) {
-                $q->where('num_facture', 'like', "%{$search}%")
-                  ->orWhere('nom_patient', 'like', "%{$search}%")
-                  ->orWhere('motif', 'like', "%{$search}%");
+                $q->whereLike('num_facture', "%{$search}%")
+                  ->orWhereLike('nom_patient', "%{$search}%")
+                  ->orWhereLike('motif', "%{$search}%");
             });
         }
 
@@ -34,6 +43,7 @@ class FactureController extends Controller
 
         return Inertia::render('Factures/Index', [
             'factures' => $factures,
+            'devise_defaut' => $this->facturationService->deviseParDefaut(Tenant::current()),
             'filters'  => $request->only(['search'])
         ]);
     }
@@ -44,16 +54,18 @@ class FactureController extends Controller
         $fiches = \App\Models\Fiche::latest()->get(['id', 'numF', 'nomComplet']);
 
         return Inertia::render('Factures/Create', [
+            'devises' => $this->facturationService->devisesAutorisees(Tenant::current()),
             'fiches' => $fiches
         ]);
     }
 
     public function show(Request $request, Facture $facture)
     {
-        $proprietaire = $request->user()?->proprietaite;
+        $proprietaire = $facture->proprietaite;
         
         return Inertia::render('Factures/Show', [
             'facture' => $facture,
+            'hopital' => $proprietaire?->only(['nom_firme', 'slogan', 'adresse', 'ville', 'telephone', 'email']),
             'settings' => [
                 'financial' => $proprietaire?->financial_settings ?? [],
                 'fiscal' => $proprietaire?->fiscal_settings ?? [],
@@ -65,11 +77,12 @@ class FactureController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'num_facture' => 'required|string|unique:factures',
+            'num_facture' => ['required', 'string', Tenant::unique('factures', 'num_facture')],
             'date_facture' => 'required|date',
             'nom_patient' => 'required|string',
             'motif' => 'required|string',
-            'montant_total' => 'required|numeric',
+            'montant_total' => 'required|numeric|min:0.01|max:99999999.99',
+            'devise' => ['required', Rule::in($this->facturationService->devisesAutorisees(Tenant::current()))],
             'statut' => 'required|string|in:En attente,Payée,Annulée',
         ]);
 
@@ -92,6 +105,7 @@ class FactureController extends Controller
         $fiches = \App\Models\Fiche::latest()->get(['id', 'numF', 'nomComplet']);
 
         return Inertia::render('Factures/Edit', [
+            'devises' => $this->facturationService->devisesAutorisees(Tenant::current()),
             'facture' => $facture,
             'fiches' => $fiches
         ]);
@@ -105,11 +119,12 @@ class FactureController extends Controller
         }
 
         $validated = $request->validate([
-            'num_facture' => 'required|string|unique:factures,num_facture,' . $facture->id,
+            'num_facture' => ['required', 'string', Tenant::unique('factures', 'num_facture')->ignore($facture)],
             'date_facture' => 'required|date',
             'nom_patient' => 'required|string',
             'motif' => 'required|string',
-            'montant_total' => 'required|numeric',
+            'montant_total' => 'required|numeric|min:0.01|max:99999999.99',
+            'devise' => ['required', Rule::in($this->facturationService->devisesAutorisees(Tenant::current()))],
             'statut' => 'required|string|in:En attente,Payée,Annulée',
         ]);
 
@@ -120,6 +135,11 @@ class FactureController extends Controller
 
     public function destroy(Facture $facture)
     {
+        if ($facture->statut === 'Payée') {
+            return redirect()->route('factures.index')
+                ->with('error', 'Une facture payée ne peut pas être supprimée.');
+        }
+
         $this->facturationService->deleteFacture($facture);
         return redirect()->route('factures.index')->with('success', 'Facture supprimée avec succès.');
     }

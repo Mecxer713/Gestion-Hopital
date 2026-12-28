@@ -1,3 +1,4 @@
+<!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
 import { ref, computed } from 'vue';
 import AppSidebar from '@/Components/AppSidebar.vue';

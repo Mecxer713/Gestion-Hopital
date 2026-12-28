@@ -1,3 +1,4 @@
+<!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import DataTable from '@/Components/DataTable.vue';
@@ -5,6 +6,7 @@ import { Head, Link, router } from '@inertiajs/vue3';
 import { ref, watch } from 'vue';
 
 const props = defineProps({
+    devise_defaut: String,
     factures: {
         type: Object,
         required: true,
@@ -72,7 +74,7 @@ const deleteItem = (id) => {
                 :columns="columns" 
                 :data="factures"
                 editRoute="factures.edit"
-                deleteRoute="factures.destroy"
+                :deleteRoute="$page.props.auth.user.roles.some(r => ['SuperAdmin', 'Admin'].includes(r)) ? 'factures.destroy' : ''"
                 @delete="deleteItem"
             >
                 <template #toolbar>
@@ -117,7 +119,7 @@ const deleteItem = (id) => {
 
                 <template #col-montant_total="{ item }">
                     <span class="font-bold text-secondary-900">
-                        {{ item.montant_total }} $
+                        {{ item.montant_total }} {{ item.devise || devise_defaut }}
                     </span>
                 </template>
 

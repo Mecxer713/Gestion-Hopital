@@ -1,3 +1,4 @@
+<!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
 import { computed } from 'vue';
 import dayjs from 'dayjs';
@@ -5,7 +6,6 @@ import isoWeek from 'dayjs/plugin/isoWeek';
 import isBetween from 'dayjs/plugin/isBetween';
 import isSameOrBefore from 'dayjs/plugin/isSameOrBefore';
 import isSameOrAfter from 'dayjs/plugin/isSameOrAfter';
-import 'dayjs/locale/fr';
 import EventBlock from './EventBlock.vue';
 import { Calendar } from 'lucide-vue-next';
 
@@ -13,7 +13,6 @@ dayjs.extend(isoWeek);
 dayjs.extend(isBetween);
 dayjs.extend(isSameOrBefore);
 dayjs.extend(isSameOrAfter);
-dayjs.locale('fr');
 
 const props = defineProps({
     currentDate: { type: Object, required: true },

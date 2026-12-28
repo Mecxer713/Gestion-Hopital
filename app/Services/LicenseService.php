@@ -1,9 +1,17 @@
 <?php
 
+/**
+ * Gestion Hôpital (MedicarePro)
+ *
+ * @author    Mecxer Inc.
+ * @copyright 2026 Mecxer Inc.
+ */
+
 namespace App\Services;
 
 use App\Models\License;
 use App\Models\Proprietaite;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Carbon\Carbon;
 
@@ -12,7 +20,7 @@ class LicenseService
     /**
      * Generate a new unique license key.
      */
-    public function generateLicense(int $maxUsers = 10, int $maxPatients = 1000, Carbon $expiresAt = null)
+    public function generateLicense(int $maxUsers = 10, int $maxPatients = 1000, ?Carbon $expiresAt = null)
     {
         return License::create([
             'key' => strtoupper(Str::random(16)),
@@ -28,24 +36,27 @@ class LicenseService
      */
     public function activateLicense(Proprietaite $proprietaite, string $key)
     {
-        $license = License::where('key', $key)
-            ->whereNull('proprietaite_id')
-            ->where('status', 'active')
-            ->first();
+        return DB::transaction(function () use ($proprietaite, $key) {
+            // Verrou : une clé ne peut pas être activée par deux hôpitaux à la fois.
+            $license = License::where('key', trim($key))
+                ->whereNull('proprietaite_id')
+                ->lockForUpdate()
+                ->first();
 
-        if (!$license) {
-            return false;
-        }
+            if (! $license?->isValid()) {
+                return false;
+            }
 
-        // Disable old active licenses
-        $proprietaite->licenses()->update(['status' => 'expired']);
+            // Les licences révoquées gardent leur statut et leur motif.
+            $proprietaite->licenses()->where('status', 'active')->update(['status' => 'expired']);
 
-        $license->update([
-            'proprietaite_id' => $proprietaite->id,
-            'activation_date' => now()
-        ]);
+            $license->update([
+                'proprietaite_id' => $proprietaite->id,
+                'activation_date' => now(),
+            ]);
 
-        return true;
+            return true;
+        });
     }
 
     /**

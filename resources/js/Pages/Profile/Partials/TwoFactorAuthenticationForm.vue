@@ -1,3 +1,4 @@
+<!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
 import { ref, computed } from 'vue';
 import { useForm, usePage, router } from '@inertiajs/vue3';
@@ -6,10 +7,10 @@ import { ShieldCheck, ShieldAlert, Key } from 'lucide-vue-next';
 
 const page = usePage();
 const user = computed(() => page.props.auth.user);
-const twoFactorEnabled = computed(() => user.value?.two_factor_secret !== null);
-
 const enabling = ref(false);
 const confirming = ref(false);
+// « confirming » : clé générée, en attente du premier code.
+const twoFactorEnabled = computed(() => user.value?.two_factor_enabled || confirming.value);
 const disabling = ref(false);
 const qrCode = ref(null);
 const recoveryCodes = ref([]);

@@ -1,3 +1,4 @@
+<!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import TextInput from '@/Components/TextInput.vue';
@@ -9,6 +10,7 @@ import { watch } from 'vue';
 
 const props = defineProps({
     fiches: Array,
+    devises: Array,
 });
 
 const form = useForm({
@@ -18,6 +20,7 @@ const form = useForm({
     nom_patient: '',
     motif: 'Consultation',
     montant_total: '',
+    devise: props.devises[0],
     statut: 'En attente',
 });
 
@@ -132,14 +135,14 @@ const submit = () => {
                                     <div class="md:col-span-2 bg-primary-50 p-6 rounded-2xl border border-primary-100 mt-4">
                                         <div class="flex items-center justify-between">
                                             <span class="text-lg font-medium text-secondary-900">Montant Total :</span>
-                                            <div class="relative rounded-md shadow-sm w-1/3">
-                                                <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
-                                                    <span class="text-secondary-500 sm:text-sm">$</span>
-                                                </div>
-                                                <input type="number" step="0.01" v-model="form.montant_total" id="montant_total" class="focus:ring-primary-500 focus:border-primary-500 block w-full pl-4 pr-12 sm:text-lg border-secondary-300 rounded-xl font-bold text-primary-700" placeholder="0.00" required>
+                                            <div class="flex items-center gap-2 w-1/2">
+                                                <input type="number" step="0.01" v-model="form.montant_total" id="montant_total" class="focus:ring-primary-500 focus:border-primary-500 block w-full pl-4 pr-3 sm:text-lg border-secondary-300 rounded-xl font-bold text-primary-700" placeholder="0.00" required>
+                                                <select v-model="form.devise" id="devise" aria-label="Devise" class="border-secondary-300 rounded-xl font-bold text-secondary-900 focus:ring-primary-500 focus:border-primary-500">
+                                                    <option v-for="d in devises" :key="d" :value="d">{{ d }}</option>
+                                                </select>
                                             </div>
                                         </div>
-                                        <InputError class="mt-2 text-right" :message="form.errors.montant_total" />
+                                        <InputError class="mt-2 text-right" :message="form.errors.montant_total || form.errors.devise" />
                                     </div>
                                 </div>
                             </div>

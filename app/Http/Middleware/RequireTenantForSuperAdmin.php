@@ -1,5 +1,12 @@
 <?php
 
+/**
+ * Gestion Hôpital (MedicarePro)
+ *
+ * @author    Mecxer Inc.
+ * @copyright 2026 Mecxer Inc.
+ */
+
 namespace App\Http\Middleware;
 
 use Closure;
@@ -21,28 +28,20 @@ class RequireTenantForSuperAdmin
         // Si l'utilisateur est connecté et est un Super Administrateur
         if ($user && $user->hasRole('SuperAdmin')) {
             // Liste des routes globales accessibles sans contexte
-            $exemptedRoutes = [
+            $exempted = $request->routeIs(
                 'dashboard',
-                'platform.tenant.switch',
                 'logout',
-                'profile.edit',
-                'profile.update',
-                'profile.avatar.destroy',
-                'platform.hospitals.index',
-                'platform.hospitals.license',
-                'platform.users.index',
-                'platform.users.role',
-                'platform.licenses.index',
-                'platform.licenses.store',
-                'platform.licenses.revoke',
-                'platform.licenses.renew',
+                'profile.*',
+                'password.*',
+                'two-factor.*',
+                'verification.*',
+                'platform.*',
                 'audit-logs.index',
-            ];
-
-            $routeName = $request->route() ? $request->route()->getName() : '';
+                'license.error',
+            ) || $request->is('broadcasting/auth');
 
             // S'il essaie d'accéder à un module métier sans hôpital sélectionné
-            if (!session()->has('selected_hospital_id') && !in_array($routeName, $exemptedRoutes)) {
+            if (!session()->has('selected_hospital_id') && !$exempted) {
                 if ($request->expectsJson() || $request->wantsJson()) {
                     return response()->json([
                         'error' => 'Veuillez sélectionner un hôpital.',

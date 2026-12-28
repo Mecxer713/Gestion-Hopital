@@ -1,7 +1,15 @@
 <?php
 
+/**
+ * Gestion Hôpital (MedicarePro)
+ *
+ * @author    Mecxer Inc.
+ * @copyright 2026 Mecxer Inc.
+ */
+
 namespace App\Http\Requests\Auth;
 
+use App\Models\User;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -20,6 +28,12 @@ class LoginRequest extends FormRequest
         return true;
     }
 
+    /** PostgreSQL distingue les majuscules : l'e-mail est toujours comparé en minuscules. */
+    protected function prepareForValidation(): void
+    {
+        $this->merge(['email' => Str::lower($this->string('email'))]);
+    }
+
     /**
      * Get the validation rules that apply to the request.
      *
@@ -36,13 +50,29 @@ class LoginRequest extends FormRequest
     /**
      * Attempt to authenticate the request's credentials.
      *
+     * Retourne l'utilisateur, non connecté, s'il doit encore saisir son code 2FA.
+     *
      * @throws ValidationException
      */
-    public function authenticate(): void
+    public function authenticate(): ?User
     {
         $this->ensureIsNotRateLimited();
 
-        if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
+        $enAttente2fa = null;
+
+        $connecte = Auth::attemptWhen(
+            $this->only('email', 'password'),
+            function (User $user) use (&$enAttente2fa) {
+                if ($user->hasEnabledTwoFactorAuthentication()) {
+                    $enAttente2fa = $user;
+                }
+
+                return $enAttente2fa === null;
+            },
+            $this->boolean('remember')
+        );
+
+        if (! $connecte && ! $enAttente2fa) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
@@ -51,6 +81,8 @@ class LoginRequest extends FormRequest
         }
 
         RateLimiter::clear($this->throttleKey());
+
+        return $enAttente2fa;
     }
 
     /**

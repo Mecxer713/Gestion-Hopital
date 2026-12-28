@@ -1,3 +1,4 @@
+<!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import TextInput from '@/Components/TextInput.vue';
@@ -116,7 +117,7 @@ const submit = () => {
                                     <div>
                                         <InputLabel for="poids" value="Poids (kg)" />
                                         <div class="mt-2 relative rounded-xl shadow-sm">
-                                            <TextInput id="poids" type="number" step="0.1" class="block w-full pr-10" v-model="form.poids" required />
+                                            <TextInput id="poids" type="number" step="0.01" class="block w-full pr-10" v-model="form.poids" required />
                                             <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3">
                                                 <span class="text-secondary-500 sm:text-sm">kg</span>
                                             </div>

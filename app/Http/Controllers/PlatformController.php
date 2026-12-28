@@ -1,5 +1,12 @@
 <?php
 
+/**
+ * Gestion Hôpital (MedicarePro)
+ *
+ * @author    Mecxer Inc.
+ * @copyright 2026 Mecxer Inc.
+ */
+
 namespace App\Http\Controllers;
 
 use App\Models\Proprietaite;
@@ -56,7 +63,7 @@ class PlatformController extends Controller
     }
 
     /**
-     * Met à jour les informations d'un hôpital (Admin de l'hôpital + SuperAdmin).
+     * Crée un hôpital (SuperAdmin uniquement).
      */
     public function storeHospital(Request $request)
     {
@@ -71,7 +78,8 @@ class PlatformController extends Controller
         ]);
 
         $validated['logo'] = 'default.png';
-        
+        $validated['dateCreation'] = now();
+
         Proprietaite::create($validated);
 
         return redirect()->back()->with('success', 'Nouvel hôpital créé avec succès.');
@@ -100,7 +108,7 @@ class PlatformController extends Controller
             'nom_firme' => 'required|string|max:255',
             'adresse'   => 'nullable|string|max:500',
             'telephone' => 'nullable|string|max:50',
-            'logo'      => 'nullable|image|mimes:jpg,jpeg,png,gif,svg|max:2048',
+            'logo'      => 'nullable|image|mimes:jpg,jpeg,png,gif|max:2048',
         ]);
 
         // Upload logo
@@ -184,14 +192,19 @@ class PlatformController extends Controller
     /**
      * Met à jour le rôle d'un utilisateur.
      */
-    public function updateUserRole(Request $request, \App\Models\User $targetUser)
+    public function updateUserRole(Request $request, \App\Models\User $user)
     {
+        $targetUser = $user;
         $currentUser = $request->user();
         abort_unless($currentUser->hasRole(['Admin', 'SuperAdmin']), 403);
 
+        // Évite de se retirer soi-même ses droits par erreur
+        abort_if($targetUser->is($currentUser), 403, 'Vous ne pouvez pas modifier votre propre rôle.');
+
         // Admin ne peut modifier que les utilisateurs de son hôpital
-        if ($currentUser->hasRole('Admin')) {
-            abort_unless($targetUser->proprietaite_id === $currentUser->proprietaite_id, 403);
+        if (! $currentUser->hasRole('SuperAdmin')) {
+            abort_if($targetUser->hasRole('SuperAdmin'), 403);
+            abort_unless($currentUser->proprietaite_id && $targetUser->proprietaite_id === $currentUser->proprietaite_id, 403);
             // Admin ne peut pas assigner SuperAdmin
             abort_if($request->role === 'SuperAdmin', 403);
         }

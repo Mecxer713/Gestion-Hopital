@@ -1,5 +1,12 @@
 <?php
 
+/**
+ * Gestion Hôpital (MedicarePro)
+ *
+ * @author    Mecxer Inc.
+ * @copyright 2026 Mecxer Inc.
+ */
+
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -21,7 +28,7 @@ Route::get('/license-error', function () {
 })->name('license.error');
 
 // Licence (accessible sans check.license pour pouvoir activer)
-Route::middleware(['auth'])->group(function () {
+Route::middleware(['auth', 'role:SuperAdmin|Admin'])->group(function () {
     Route::get('/license', [\App\Http\Controllers\LicenseController::class, 'index'])->name('license.index');
     Route::post('/license/activate', [\App\Http\Controllers\LicenseController::class, 'activate'])->name('license.activate');
 });
@@ -34,22 +41,24 @@ Route::middleware(['auth', 'check.license'])->group(function () {
     Route::delete('/profile/avatar', [ProfileController::class, 'destroyAvatar'])->name('profile.avatar.destroy');
 
     // --- Settings (Hôpital) ---
-    Route::get('/settings', [\App\Http\Controllers\SettingController::class, 'index'])->name('settings.index');
-    Route::post('/settings/general', [\App\Http\Controllers\SettingController::class, 'updateGeneral'])->name('settings.general.update');
-    Route::post('/settings/financial', [\App\Http\Controllers\SettingController::class, 'updateFinancial'])->name('settings.financial.update');
-    Route::post('/settings/fiscal', [\App\Http\Controllers\SettingController::class, 'updateFiscal'])->name('settings.fiscal.update');
-    Route::post('/settings/legal', [\App\Http\Controllers\SettingController::class, 'updateLegal'])->name('settings.legal.update');
-    Route::post('/settings/bank', [\App\Http\Controllers\SettingController::class, 'updateBank'])->name('settings.bank.update');
-    Route::post('/settings/document', [\App\Http\Controllers\SettingController::class, 'updateDocument'])->name('settings.document.update');
-    Route::post('/settings/logo', [\App\Http\Controllers\SettingController::class, 'uploadLogo'])->name('settings.logo.upload');
-    Route::delete('/settings/logo', [\App\Http\Controllers\SettingController::class, 'deleteLogo'])->name('settings.logo.delete');
+    Route::middleware('role:SuperAdmin|Admin')->group(function () {
+        Route::get('/settings', [\App\Http\Controllers\SettingController::class, 'index'])->name('settings.index');
+        Route::post('/settings/general', [\App\Http\Controllers\SettingController::class, 'updateGeneral'])->name('settings.general.update');
+        Route::post('/settings/financial', [\App\Http\Controllers\SettingController::class, 'updateFinancial'])->name('settings.financial.update');
+        Route::post('/settings/fiscal', [\App\Http\Controllers\SettingController::class, 'updateFiscal'])->name('settings.fiscal.update');
+        Route::post('/settings/legal', [\App\Http\Controllers\SettingController::class, 'updateLegal'])->name('settings.legal.update');
+        Route::post('/settings/bank', [\App\Http\Controllers\SettingController::class, 'updateBank'])->name('settings.bank.update');
+        Route::post('/settings/document', [\App\Http\Controllers\SettingController::class, 'updateDocument'])->name('settings.document.update');
+        Route::post('/settings/logo', [\App\Http\Controllers\SettingController::class, 'uploadLogo'])->name('settings.logo.upload');
+        Route::delete('/settings/logo', [\App\Http\Controllers\SettingController::class, 'deleteLogo'])->name('settings.logo.delete');
+    });
 
     // ─── Hôpital : mise à jour infos + logo (Admin + SuperAdmin) ───────────────
     Route::post('/hospital/update', [\App\Http\Controllers\PlatformController::class, 'updateHospital'])->name('hospital.update');
     Route::delete('/hospital/logo', [\App\Http\Controllers\PlatformController::class, 'destroyLogo'])->name('hospital.logo.destroy');
 
     // ─── Agents ────────────────────────────────────────────────────────────────
-    Route::resource('agents', \App\Http\Controllers\AgentController::class)
+    Route::resource('agents', \App\Http\Controllers\AgentController::class)->except('show')
         ->middleware('role:SuperAdmin|Admin');
 
     // ─── Plateforme (SuperAdmin) ────────────────────────────────────────────────
@@ -87,60 +96,82 @@ Route::middleware(['auth', 'check.license'])->group(function () {
 
     // ─── Agenda / Calendrier ───────────────────────────────────────────────────
     Route::prefix('rendezvous')->name('rendezvous.')->group(function () {
-        Route::get('/',                 [\App\Http\Controllers\RendezVousController::class, 'index'])->name('index');
-        Route::get('/events',           [\App\Http\Controllers\RendezVousController::class, 'events'])->name('events');       // AJAX
-        Route::get('/notifications',    [\App\Http\Controllers\RendezVousController::class, 'notifications'])->name('notifications'); // AJAX
-        Route::get('/create',           [\App\Http\Controllers\RendezVousController::class, 'create'])->name('create');
-        Route::post('/',                [\App\Http\Controllers\RendezVousController::class, 'store'])->name('store');
-        Route::get('/{rendezvou}',      [\App\Http\Controllers\RendezVousController::class, 'show'])->name('show');
-        Route::put('/{rendezvou}',      [\App\Http\Controllers\RendezVousController::class, 'update'])->name('update');
-        Route::patch('/{rendezvou}/status', [\App\Http\Controllers\RendezVousController::class, 'updateStatus'])->name('status');
-        Route::patch('/{rendezvou}/move',   [\App\Http\Controllers\RendezVousController::class, 'move'])->name('move');
-        Route::post('/{rendezvou}/remind',  [\App\Http\Controllers\RendezVousController::class, 'sendReminder'])->name('remind');
-        Route::post('/{rendezvou}/arrive',  [\App\Http\Controllers\RendezVousController::class, 'markArrived'])->name('arrive');
-        Route::delete('/{rendezvou}',   [\App\Http\Controllers\RendezVousController::class, 'destroy'])->name('destroy');
+        // Interrogé par l'en-tête pour tous les rôles ; le contrôleur filtre.
+        Route::get('/notifications', [\App\Http\Controllers\RendezVousController::class, 'notifications'])->name('notifications');
+
+        Route::middleware('role:SuperAdmin|Admin|Médecin|Infirmier|Réceptionniste')->group(function () {
+            Route::get('/', [\App\Http\Controllers\RendezVousController::class, 'index'])->name('index');
+            Route::get('/events', [\App\Http\Controllers\RendezVousController::class, 'events'])->name('events');
+        });
+
+        Route::middleware('role:SuperAdmin|Admin|Médecin|Réceptionniste')->group(function () {
+            Route::get('/create', [\App\Http\Controllers\RendezVousController::class, 'create'])->name('create');
+            Route::post('/', [\App\Http\Controllers\RendezVousController::class, 'store'])->name('store');
+            Route::put('/{rendezvou}', [\App\Http\Controllers\RendezVousController::class, 'update'])->name('update');
+            Route::patch('/{rendezvou}/status', [\App\Http\Controllers\RendezVousController::class, 'updateStatus'])->name('status');
+            Route::patch('/{rendezvou}/move', [\App\Http\Controllers\RendezVousController::class, 'move'])->name('move');
+            Route::post('/{rendezvou}/remind', [\App\Http\Controllers\RendezVousController::class, 'sendReminder'])->name('remind');
+            Route::post('/{rendezvou}/arrive', [\App\Http\Controllers\RendezVousController::class, 'markArrived'])->name('arrive');
+            Route::delete('/{rendezvou}', [\App\Http\Controllers\RendezVousController::class, 'destroy'])->name('destroy');
+        });
+
+        Route::get('/{rendezvou}', [\App\Http\Controllers\RendezVousController::class, 'show'])->name('show')
+            ->middleware('role:SuperAdmin|Admin|Médecin|Infirmier|Réceptionniste');
     });
 
     // ─── Patients ──────────────────────────────────────────────────────────────
+    // Suppression réservée aux administrateurs (dossier médical).
     Route::resource('patients', \App\Http\Controllers\PatientController::class)
+        ->only('destroy')
+        ->middleware('role:SuperAdmin|Admin');
+    Route::resource('patients', \App\Http\Controllers\PatientController::class)
+        ->except(['show', 'destroy'])
         ->middleware('role:SuperAdmin|Admin|Médecin|Infirmier|Réceptionniste|Comptable');
     Route::get('patients-export', [\App\Http\Controllers\PatientController::class, 'export'])
         ->name('patients.export')
         ->middleware('role:SuperAdmin|Admin');
 
     // ─── Médical ───────────────────────────────────────────────────────────────
-    Route::resource('fiches', \App\Http\Controllers\FicheController::class)
+    Route::resource('fiches', \App\Http\Controllers\FicheController::class)->parameters(['fiches' => 'fiche'])->except('show')
         ->middleware('role:SuperAdmin|Admin|Médecin|Infirmier');
-    Route::resource('consultations', \App\Http\Controllers\ConsultationController::class)
+    Route::resource('consultations', \App\Http\Controllers\ConsultationController::class)->except('show')
         ->middleware('role:SuperAdmin|Admin|Médecin|Infirmier');
-    Route::resource('ordonnances', \App\Http\Controllers\OrdonnanceController::class)
+    Route::resource('ordonnances', \App\Http\Controllers\OrdonnanceController::class)->except('show')
         ->middleware('role:SuperAdmin|Admin|Médecin|Infirmier');
     Route::get('ordonnances/{ordonnance}/pdf', [\App\Http\Controllers\OrdonnanceController::class, 'generatePdf'])
         ->name('ordonnances.pdf')
         ->middleware('role:SuperAdmin|Admin|Médecin|Infirmier');
 
     // ─── Laboratoire ───────────────────────────────────────────────────────────
-    Route::resource('labo', \App\Http\Controllers\LaboController::class)
+    Route::resource('labo', \App\Http\Controllers\LaboController::class)->except('show')
         ->middleware('role:SuperAdmin|Admin|Médecin|Infirmier');
 
     // ─── Pharmacie & Stocks ────────────────────────────────────────────────────
-    Route::resource('produits', \App\Http\Controllers\ProduitController::class)
+    Route::resource('produits', \App\Http\Controllers\ProduitController::class)->except('show')
         ->middleware('role:SuperAdmin|Admin');
-    Route::resource('commandes', \App\Http\Controllers\CommandeController::class)
+    Route::resource('commandes', \App\Http\Controllers\CommandeController::class)->except('show')
         ->middleware('role:SuperAdmin|Admin');
-    Route::resource('receptions', \App\Http\Controllers\ReceptionController::class)
+    Route::resource('receptions', \App\Http\Controllers\ReceptionController::class)->except('show')
         ->middleware('role:SuperAdmin|Admin');
-    Route::resource('fournisseurs', \App\Http\Controllers\FournisseurController::class)
+    Route::resource('fournisseurs', \App\Http\Controllers\FournisseurController::class)->except('show')
         ->middleware('role:SuperAdmin|Admin');
 
     // ─── Hébergement ───────────────────────────────────────────────────────────
-    Route::resource('chambres', \App\Http\Controllers\ChambreController::class)
+    Route::resource('chambres', \App\Http\Controllers\ChambreController::class)->except('show')
         ->middleware('role:SuperAdmin|Admin|Médecin|Infirmier|Réceptionniste');
-    Route::resource('hebergements', \App\Http\Controllers\HebergementController::class)
+    Route::resource('hebergements', \App\Http\Controllers\HebergementController::class)->except('show')
+        ->middleware('role:SuperAdmin|Admin|Médecin|Infirmier|Réceptionniste');
+
+    Route::patch('hebergements/{hebergement}/sortie', [\App\Http\Controllers\HebergementController::class, 'sortie'])
+        ->name('hebergements.sortie')
         ->middleware('role:SuperAdmin|Admin|Médecin|Infirmier|Réceptionniste');
 
     // ─── Finances ──────────────────────────────────────────────────────────────
     Route::resource('factures', \App\Http\Controllers\FactureController::class)
+        ->only('destroy')
+        ->middleware('role:SuperAdmin|Admin');
+    Route::resource('factures', \App\Http\Controllers\FactureController::class)
+        ->except('destroy')
         ->middleware('role:SuperAdmin|Admin|Comptable|Réceptionniste');
     Route::get('factures/{facture}/pdf', [\App\Http\Controllers\FactureController::class, 'generatePdf'])
         ->name('factures.pdf')
@@ -149,10 +180,12 @@ Route::middleware(['auth', 'check.license'])->group(function () {
         ->name('factures.export')
         ->middleware('role:SuperAdmin|Admin|Comptable');
     // Paiement Routes
-    Route::get('/factures/{facture}/checkout', [\App\Http\Controllers\PaymentController::class, 'checkout'])->name('factures.checkout');
-    Route::post('/factures/{facture}/checkout', [\App\Http\Controllers\PaymentController::class, 'process'])->name('factures.checkout.process');
-    Route::get('/factures/{facture}/payment/success', [\App\Http\Controllers\PaymentController::class, 'success'])->name('factures.payment.success');
-    Route::get('/factures/{facture}/payment/cancel', [\App\Http\Controllers\PaymentController::class, 'cancel'])->name('factures.payment.cancel');
+    Route::middleware('role:SuperAdmin|Admin|Comptable|Réceptionniste')->group(function () {
+        Route::get('/factures/{facture}/checkout', [\App\Http\Controllers\PaymentController::class, 'checkout'])->name('factures.checkout');
+        Route::post('/factures/{facture}/checkout', [\App\Http\Controllers\PaymentController::class, 'process'])->name('factures.checkout.process');
+        Route::get('/factures/{facture}/payment/success', [\App\Http\Controllers\PaymentController::class, 'success'])->name('factures.payment.success');
+        Route::get('/factures/{facture}/payment/cancel', [\App\Http\Controllers\PaymentController::class, 'cancel'])->name('factures.payment.cancel');
+    });
 });
 
 require __DIR__.'/auth.php';

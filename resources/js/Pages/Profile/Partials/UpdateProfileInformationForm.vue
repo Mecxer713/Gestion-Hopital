@@ -1,3 +1,4 @@
+<!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
 import { ref, computed } from 'vue';
 import { Link, useForm, usePage, router } from '@inertiajs/vue3';

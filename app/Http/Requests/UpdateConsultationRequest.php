@@ -1,7 +1,15 @@
 <?php
 
+/**
+ * Gestion Hôpital (MedicarePro)
+ *
+ * @author    Mecxer Inc.
+ * @copyright 2026 Mecxer Inc.
+ */
+
 namespace App\Http\Requests;
 
+use App\Support\Tenant;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -24,16 +32,16 @@ class UpdateConsultationRequest extends FormRequest
     {
         return [
             'numF' => 'required|string',
-            'dateCreation' => 'required|string',
+            'dateCreation' => 'required|date',
             'nomComplet' => 'required|string',
-            'age' => 'required|string',
+            'age' => 'required|integer|min:0|max:150',
             'adresse' => 'required|string',
-            'poids' => 'required|string',
-            'temperature' => 'required|string',
-            'taille' => 'required|string',
-            'observation' => 'required|string',
-            'dateProchaine' => 'required|string',
-            'numP' => 'required|string',
+            'poids' => 'required|numeric|min:0|max:500',
+            'temperature' => 'required|numeric|min:20|max:50',
+            'taille' => 'required|numeric|min:0|max:300',
+            'observation' => 'required|string|max:10000',
+            'dateProchaine' => 'required|date',
+            'numP' => ['required', 'integer', Tenant::exists('patients')],
         ];
     }
 }

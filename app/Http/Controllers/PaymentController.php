@@ -1,44 +1,45 @@
 <?php
 
+/**
+ * Gestion Hôpital (MedicarePro)
+ *
+ * @author    Mecxer Inc.
+ * @copyright 2026 Mecxer Inc.
+ */
+
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
 use App\Models\Facture;
 use App\Models\Patient;
-use Mecxer713\GoPay\Facades\GoPay;
-use Mecxer713\GoPay\Exception\GoPayException;
+use App\Services\FacturationService;
+use App\Services\PaiementGoPayService;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 use KongoConnect\Sdk\Facades\KongoConnect;
 use KongoConnect\Sdk\Models\FiscalTransactionRequest;
+use Mecxer713\GoPay\Exception\GoPayException;
 
 class PaymentController extends Controller
 {
+    public function __construct(
+        private FacturationService $facturation,
+        private PaiementGoPayService $gopay,
+    ) {}
+
     /**
      * Affiche la page de choix du mode de paiement.
      */
-    public function checkout(Request $request, Facture $facture)
+    public function checkout(Facture $facture)
     {
-        if ($facture->statut === 'Payée') {
-            return redirect()->route('factures.show', $facture->id)->with('error', 'Cette facture est déjà payée.');
+        if ($refus = $this->refuserSiNonPayable($facture)) {
+            return $refus;
         }
 
-        $telephone = '';
-        $patient = \App\Models\Patient::where('nom_pat', $facture->nom_patient)->first();
-        if ($patient && $patient->tel_pat) {
-            $telephone = $patient->tel_pat;
-        }
-
-        $proprietaire = $request->user()?->proprietaite;
-        $financial_settings = $proprietaire?->financial_settings ?? [];
-        $allowed_currencies = $financial_settings['allowed_currencies'] ?? ['USD', 'CDF', 'EUR'];
-        $default_currency = $financial_settings['default_currency'] ?? 'USD';
-
-        return \Inertia\Inertia::render('Factures/Checkout', [
-            'facture' => $facture,
-            'default_telephone' => $telephone,
-            'allowed_currencies' => $allowed_currencies,
-            'default_currency' => $default_currency
+        return Inertia::render('Factures/Checkout', [
+            'facture'           => $facture,
+            'default_telephone' => Patient::where('nom_pat', $facture->nom_patient)->value('tel_pat') ?? '',
+            'devise'            => $this->facturation->devise($facture),
         ]);
     }
 
@@ -49,85 +50,85 @@ class PaymentController extends Controller
     {
         $validated = $request->validate([
             'payment_method' => 'required|string|in:gopay,cash',
-            'telephone'      => 'nullable|string|max:20',
-            'devise'         => 'required|string|max:10'
+            'telephone'      => 'required_if:payment_method,gopay|nullable|string|max:20',
         ]);
 
-        if ($facture->statut === 'Payée') {
-            return redirect()->route('factures.show', $facture->id)->with('error', 'Cette facture est déjà payée.');
+        if ($refus = $this->refuserSiNonPayable($facture)) {
+            return $refus;
         }
 
-        $method = $validated['payment_method'];
-        $devise = $validated['devise'];
-
-        if ($method === 'cash') {
-            $facture->update(['statut' => 'Payée', 'devise' => $devise]);
-            
-            // Appel à KongoConnect
-            $this->processKongoFiscal($facture);
-
-            return redirect()->route('factures.show', $facture->id)->with('success', 'Le paiement en espèces a été enregistré.');
+        // Un paiement mobile déjà lancé a pu aboutir entre-temps : ne pas encaisser deux fois.
+        if ($this->gopay->estPayee($facture)) {
+            return $this->confirmer($facture, '2', 'Le paiement GoPay de cette facture était déjà effectué.');
         }
 
-        if ($method === 'gopay') {
-            try {
-                $telephone = !empty($validated['telephone']) ? $validated['telephone'] : '0000000000';
+        // La devise est celle de la facture : aucun taux de change n'existe dans
+        // l'application, 100 USD ne doivent pas pouvoir être réglés par 100 CDF.
+        $devise = $this->facturation->devise($facture);
 
-                $myref = $facture->num_facture . '_' . time();
-
-                // Save chosen currency and transaction reference to invoice before attempting payment
-                $facture->update([
-                    'devise' => $devise,
-                    'transaction_reference' => $myref
-                ]);
-
-                $response = GoPay::initPayment(
-                    $facture->montant_total,
-                    $devise,
-                    $telephone,
-                    $myref
-                );
-
-                if ($response->isSuccessful() && $response->url) {
-                    // Update the invoice with GoPay's transaction ID
-                    if ($response->transId) {
-                        $facture->update(['gopay_trans_id' => $response->transId]);
-                    }
-                    return \Inertia\Inertia::location($response->url);
-                }
-
-                return redirect()->back()->with('error', 'Erreur GoPay: ' . $response->message);
-
-            } catch (GoPayException $e) {
-                Log::error('GoPay Init Error: ' . $e->getMessage());
-                return redirect()->back()->with('error', 'Erreur de communication avec le service de paiement GoPay.');
-            }
+        if ($validated['payment_method'] === 'cash') {
+            return $this->confirmer($facture, 'CASH', 'Le paiement en espèces a été enregistré.');
         }
 
-        return redirect()->back()->with('error', 'Méthode de paiement non reconnue.');
+        try {
+            $response = $this->gopay->initier($facture, $devise, $validated['telephone']);
+        } catch (GoPayException $e) {
+            Log::error('GoPay Init Error: ' . $e->getMessage());
+
+            return redirect()->back()->with('error', 'Erreur de communication avec le service de paiement GoPay.');
+        }
+
+        if ($response->isSuccessful() && $response->url) {
+            return Inertia::location($response->url);
+        }
+
+        return redirect()->back()->with('error', 'Erreur GoPay: ' . $response->message);
     }
 
     /**
-     * Callback de succès (après paiement réussi sur le portail GoPay)
+     * Retour du portail GoPay. L'arrivée sur cette page ne prouve rien :
+     * le statut est toujours vérifié auprès de GoPay.
      */
-    public function success(Request $request, Facture $facture)
+    public function success(Facture $facture)
     {
-        // En vrai, il faudrait utiliser webhook ou checkPayment($myref) pour valider
-        // Pour l'exemple, si on atterrit ici, on marque comme payée
-        $facture->update(['statut' => 'Payée']);
+        if ($facture->statut === 'Payée') {
+            return redirect()->route('factures.show', $facture->id)->with('success', 'Cette facture est payée.');
+        }
 
-        // Appel à KongoConnect après paiement réussi
-        $this->processKongoFiscal($facture, '2');
+        if (! $this->gopay->estPayee($facture)) {
+            return redirect()->route('factures.show', $facture->id)
+                ->with('warning', 'GoPay n\'a pas encore confirmé ce paiement. Vérifiez à nouveau dans quelques instants.');
+        }
 
-        return redirect()->route('factures.show', $facture->id)->with('success', 'Le paiement a été effectué avec succès !');
+        return $this->confirmer($facture, '2', 'Le paiement a été effectué avec succès !');
     }
 
     /**
      * Callback d'annulation
      */
-    public function cancel(Request $request, Facture $facture)
+    public function cancel(Facture $facture)
     {
         return redirect()->route('factures.show', $facture->id)->with('error', 'Le paiement a été annulé.');
+    }
+
+    private function refuserSiNonPayable(Facture $facture)
+    {
+        if ($facture->statut === 'En attente') {
+            return null;
+        }
+
+        return redirect()->route('factures.show', $facture->id)
+            ->with('error', $facture->statut === 'Payée' ? 'Cette facture est déjà payée.' : 'Cette facture est annulée.');
+    }
+
+    private function confirmer(Facture $facture, string $mode, string $message)
+    {
+        // Une seule déclaration fiscale, même en cas de double clic.
+        if ($this->facturation->marquerPayee($facture)) {
+            $this->processKongoFiscal($facture, $mode);
+        }
+
+        return redirect()->route('factures.show', $facture->id)->with('success', $message);
     }
 
     /**
