@@ -6,6 +6,8 @@ Logiciel de gestion pour un ou plusieurs hôpitaux. Chaque établissement ne voi
 
 ## Modules
 
+Le logiciel est découpé en vingt modules, dans `modules/`. Chacun a son code, ses pages, ses tests et son README, et peut évoluer seul. Le guide : [modules/README.md](modules/README.md).
+
 - Patients, fiches médicales, consultations, ordonnances (PDF), laboratoire et résultats
 - Dossier unique par patient : historique, allergies et antécédents, recherche de doublons
 - Agenda des rendez-vous, avec rappels par e-mail et par SMS
@@ -15,6 +17,11 @@ Logiciel de gestion pour un ou plusieurs hôpitaux. Chaque établissement ne voi
 - Conventions avec les entreprises et relevés mensuels
 - Rapport mensuel d'activité et de recettes (Excel)
 - Pharmacie : délivrance des ordonnances, lots et péremptions, fournisseurs, commandes, réceptions et alertes de stock
+- Avoirs, taxe par prestation, plusieurs payeurs par facture, caisse en francs et en dollars
+- Urgences et file d'attente avec écran d'appel, maternité, imagerie, diagnostics codés (CIM-10) et rapport sanitaire
+- Transfert d'un dossier vers un autre hôpital, API FHIR en lecture seule, liens protégés pour les patients
+- Identifiant national de santé, accords du patient, journal des accès aux dossiers
+- Groupes d'hôpitaux avec un tableau de bord commun
 - Agents, journal d'audit, licences et gestion de la plateforme
 
 ## Technologies
@@ -50,6 +57,8 @@ Hors production, `--seed` crée des hôpitaux et des patients fictifs. Les compt
 
 ## Mise en production
 
+Pour un serveur placé dans l'hôpital, qui marche sans Internet, suivez plutôt [deploiement/local/README.md](deploiement/local/README.md).
+
 1. L'extension PHP `pdo_pgsql` est requise.
 2. Dans `.env` : `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` en HTTPS, les accès PostgreSQL et l'envoi d'e-mails (`MAIL_*`). Pour une base distante, `DB_SSLMODE=require`.
 3. Sauvegardez la base (`pg_dump`) avant chaque mise à jour, puis :
@@ -69,6 +78,10 @@ php artisan optimize
 * * * * * cd /chemin/du/projet && php artisan schedule:run >> /dev/null 2>&1
 ```
 
+### Après une mise à jour depuis une version sans modules
+
+Videz la file d'attente avant la mise à jour (`php artisan queue:work --stop-when-empty`) : les tâches en attente portent les anciens noms de classes. Lancez ensuite `composer dump-autoload` et `php artisan optimize`. Les données existantes sont reprises par `php artisan migrate --force`.
+
 ### Après une mise à jour depuis une version sans caisse ni tarifs
 
 Les anciennes factures, ordonnances et quantités en stock sont reprises automatiquement. Il reste à renseigner les tarifs, le prix par jour des chambres et le taux de prise en charge des entreprises (0 % au départ).
@@ -82,7 +95,7 @@ Les outils `pg_dump`, `pg_restore` (même version que le serveur PostgreSQL ou p
 3. Créez une fois la base du test de restauration : `createdb -O gestion_hopital gestion_hopital_restauration`.
 4. Vérifiez : `php artisan sauvegarde:base` puis `php artisan sauvegarde:tester`.
 
-La sauvegarde part chaque nuit à 2 h. Chaque dimanche, la dernière est restaurée dans la base de test, qui est ensuite vidée. Les fichiers envoyés par les utilisateurs (`storage/app/public`) ne sont pas inclus.
+La sauvegarde part chaque nuit à 2 h. Chaque dimanche, la dernière est restaurée dans la base de test, qui est ensuite vidée. Les images médicales sont chiffrées puis copiées hors du serveur chaque heure ; les logos (`storage/app/public`) ne sont pas inclus.
 
 Pour restaurer à la main dans une base neuve :
 
@@ -108,6 +121,9 @@ $u->assignRole('SuperAdmin');
 | `REGISTRATION_ENABLED` | Inscription publique, `false` par défaut |
 | `GOPAY_*` | Paiement mobile et par carte |
 | `KONGO_*` | Déclaration fiscale KongoFiscal |
+| `MODULES_DESACTIVES` | Modules à arrêter, séparés par des virgules |
+| `IMAGERIE_TAILLE_MAX`, `PORTAIL_JOURS` | Taille des images en Mo, durée des liens patients en jours |
+| `TRUSTED_PROXIES` | Serveurs HTTPS placés devant l'application |
 | `SAUVEGARDE_*` | Sauvegardes automatiques, voir plus haut |
 | `ALERTE_EMAIL` | Adresse prévenue d'une erreur, sans donnée de patient. Une même erreur : une fois par heure |
 | `SMS_*` | Rappels par SMS. `SMS_DRIVER=log` pour essayer, `http` pour un fournisseur qui accepte du JSON avec un jeton Bearer ; `SMS_CHAMP_DESTINATAIRE`, `SMS_CHAMP_MESSAGE` et `SMS_CHAMP_EXPEDITEUR` changent le nom des champs |
@@ -124,6 +140,12 @@ $u->assignRole('SuperAdmin');
 | Réceptionniste | Patients, agenda, chambres et hospitalisations, facturation |
 | Comptable | Patients, facturation, tarifs, caisse, entreprises et rapports |
 | Pharmacien | Délivrance des ordonnances, stock et lots, planning en lecture |
+
+Un directeur de groupe n'est pas un rôle : le SuperAdmin désigne des comptes existants, dans Groupes d'hôpitaux. Ils voient des totaux, jamais les dossiers des autres hôpitaux.
+
+## Homologation
+
+Le dossier de candidature du système d'information hospitalier est préparé dans [docs/homologation](docs/homologation/README.md).
 
 ## Tests
 
