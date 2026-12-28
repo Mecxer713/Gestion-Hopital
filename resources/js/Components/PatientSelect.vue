@@ -59,7 +59,7 @@ const retirer = () => {
         <div v-if="choisi" class="mt-2 flex items-center justify-between rounded-xl bg-primary-50 px-4 py-2.5 ring-1 ring-inset ring-primary-200">
             <span class="text-sm text-secondary-900">
                 <strong>{{ choisi.nom_pat }}</strong>
-                <span class="text-secondary-500"> {{ [choisi.num_dossier, choisi.age, choisi.tel_pat].filter(Boolean).join(' · ') }}</span>
+                <span class="ml-2 text-secondary-500">{{ [choisi.num_dossier, choisi.age, choisi.tel_pat].filter(Boolean).join(' · ') }}</span>
             </span>
             <button type="button" class="text-sm font-medium text-primary-700 hover:underline" @click="retirer">Changer</button>
         </div>

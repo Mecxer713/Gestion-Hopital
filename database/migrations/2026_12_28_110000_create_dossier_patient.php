@@ -122,8 +122,10 @@ return new class extends Migration
                 $table->dropColumn('patient_id');
             });
         }
+        if (! Schema::hasIndex('patients', ['proprietaite_id'])) {
+            Schema::table('patients', fn (Blueprint $table) => $table->index('proprietaite_id'));
+        }
         Schema::table('patients', function (Blueprint $table) {
-            $table->index('proprietaite_id');
             $table->dropUnique(['proprietaite_id', 'num_dossier']);
             $table->dropConstrainedForeignId('fusionne_vers_id');
             $table->dropColumn([

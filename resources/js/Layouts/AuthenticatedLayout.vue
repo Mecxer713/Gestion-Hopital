@@ -35,6 +35,11 @@ const usagePercent = computed(() => {
     return Math.min(100, Math.round((licenseInfo.value.used / licenseInfo.value.limit) * 100));
 });
 
+// Alerte à 90 % des limites de la licence. L'enregistrement d'un patient n'est jamais bloqué.
+const limites = computed(() => Object.entries(licenseInfo.value?.usage || {})
+    .filter(([, u]) => u.limite && u.utilise >= u.limite * 0.9)
+    .map(([nom, u]) => (nom === 'patients' ? `${u.utilise} dossiers de patients sur ${u.limite}` : `${u.utilise} comptes sur ${u.limite}`)));
+
 const bannerColor = computed(() => {
     if (usagePercent.value >= 90) return 'danger';
     if (usagePercent.value >= 70) return 'warning';
@@ -146,6 +151,11 @@ const bannerColor = computed(() => {
                         </div>
                     </div>
                 </Transition>
+
+                <p v-if="limites.length" class="no-print mb-5 rounded-2xl border border-warning-200 bg-warning-50 px-4 py-3 text-sm text-warning-700">
+                    Votre licence arrive à sa limite : {{ limites.join(', ') }}.
+                    <Link :href="route('license.index')" class="font-semibold underline">Voir la licence</Link>
+                </p>
 
                 <!-- Page Heading -->
                 <header class="mb-5" v-if="$slots.header">

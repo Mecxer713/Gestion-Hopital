@@ -25,7 +25,7 @@ const annuler = (d) => {
 <template>
     <PageModule titre="Délivrance des médicaments" sous-titre="Chaque sortie diminue le stock et prépare la facture pour la caisse.">
         <Carte titre="Ordonnances à délivrer">
-            <template #actions><input v-model="terme" type="search" aria-label="Rechercher" placeholder="Patient ou numéro" class="rounded-xl border-secondary-200 sm:text-sm"></template>
+            <template #actions><input v-model="terme" type="search" aria-label="Rechercher" placeholder="Patient ou numéro" class="rounded-xl border border-secondary-300 bg-white px-4 py-2 text-sm"></template>
             <TableauSimple :colonnes="[{ key: 'datedes', label: 'Date' }, { key: 'num_ordonnance', label: 'Ordonnance' }, { key: 'nom_malade', label: 'Patient' }, { key: 'medicaments', label: 'Médicaments' }, { key: 'actions', label: '', droite: true }]" :lignes="ordonnances.data" vide="Aucune ordonnance en attente.">
                 <template #datedes="{ ligne }">{{ date(ligne.datedes) }}</template>
                 <template #medicaments="{ ligne }"><span class="whitespace-pre-line">{{ ligne.medicaments }}</span></template>

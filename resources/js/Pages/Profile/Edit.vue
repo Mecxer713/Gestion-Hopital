@@ -28,7 +28,7 @@ const isAdmin = computed(() => user.value?.roles?.some(r => ['SuperAdmin', 'Admi
             <div class="flex items-center gap-3">
                 <div class="relative">
                     <img
-                        v-if="$page.props.auth.user?.avatar_url && !$page.props.auth.user?.avatar_url?.includes('ui-avatars')"
+                        v-if="$page.props.auth.user?.avatar_url && !$page.props.auth.user?.avatar_url?.startsWith('data:')"
                         :src="$page.props.auth.user.avatar_url"
                         class="h-12 w-12 rounded-xl object-cover ring-2 ring-white shadow-sm"
                         alt="Avatar"

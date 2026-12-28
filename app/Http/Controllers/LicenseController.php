@@ -16,13 +16,14 @@ use App\Support\Tenant;
 
 class LicenseController extends Controller
 {
-    public function index()
+    public function index(LicenseService $licences)
     {
         $proprietaite = Tenant::current();
         $activeLicense = $proprietaite ? $proprietaite->activeLicense : null;
 
         return Inertia::render('License/Index', [
-            'activeLicense' => $activeLicense
+            'activeLicense' => $activeLicense,
+            'usage' => $proprietaite ? $licences->usage($proprietaite) : null,
         ]);
     }
 

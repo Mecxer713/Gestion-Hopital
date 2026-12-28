@@ -3,7 +3,7 @@
 import InputLabel from '@/Components/InputLabel.vue';
 import InputError from '@/Components/InputError.vue';
 
-/** Champ de formulaire complet : libellé, saisie, aide et message d'erreur. */
+/** Champ de formulaire complet : libellé, saisie, aide et message d'erreur. La classe s'applique au bloc entier. */
 defineOptions({ inheritAttrs: false });
 defineProps({
     id: { type: String, required: true },
@@ -21,13 +21,13 @@ const libelle = (o) => (o !== null && typeof o === 'object' ? o.label : o);
 </script>
 
 <template>
-    <div>
+    <div :class="$attrs.class">
         <InputLabel :for="id" :value="label" />
-        <select v-if="type === 'select'" :id="id" v-model="model" :class="classe" v-bind="$attrs">
+        <select v-if="type === 'select'" :id="id" v-model="model" v-bind="{ ...$attrs, class: classe }">
             <option v-for="o in options" :key="String(valeur(o))" :value="valeur(o)">{{ libelle(o) }}</option>
         </select>
-        <textarea v-else-if="type === 'textarea'" :id="id" v-model="model" :class="classe" rows="3" v-bind="$attrs"></textarea>
-        <input v-else :id="id" v-model="model" :type="type" :class="classe" v-bind="$attrs">
+        <textarea v-else-if="type === 'textarea'" :id="id" v-model="model" rows="3" v-bind="{ ...$attrs, class: classe }"></textarea>
+        <input v-else :id="id" v-model="model" :type="type" v-bind="{ ...$attrs, class: classe }">
         <p v-if="aide" class="mt-1 text-xs text-secondary-500">{{ aide }}</p>
         <InputError class="mt-1" :message="error" />
     </div>
