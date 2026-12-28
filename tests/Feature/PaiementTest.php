@@ -42,7 +42,8 @@ class PaiementTest extends HospitalTestCase
         $this->get("/factures/{$sansReference->id}/payment/success")->assertSessionHas('warning');
         $this->assertSame('En attente', $sansReference->fresh()->statut);
 
-        $facture = $this->facture(['transaction_reference' => 'REF']);
+        $facture = $this->facture();
+        $facture->transactionsGoPay()->create(['reference' => 'REF', 'montant' => 100, 'devise' => 'USD']);
         for ($i = 0; $i < 3; $i++) {
             $this->get("/factures/{$facture->id}/payment/success");
             $this->assertSame('En attente', $facture->fresh()->statut);
@@ -50,20 +51,22 @@ class PaiementTest extends HospitalTestCase
 
         $this->get("/factures/{$facture->id}/payment/success")->assertSessionHas('success');
         $this->assertSame('Payée', $facture->fresh()->statut);
+        $this->get("/factures/{$facture->id}/payment/success");
+        $this->assertSame(1, $facture->paiements()->count());
     }
 
     public function test_paiement_en_especes_garde_la_devise_de_la_facture(): void
     {
         $this->actingAs($this->utilisateur('Réceptionniste', $this->hopitalA));
         $facture = $this->facture();
+        $this->post('/caisse/ouvrir');
 
         $this->post("/factures/{$facture->id}/checkout", ['payment_method' => 'cash', 'devise' => 'CDF'])->assertSessionHas('success');
 
         $facture->refresh();
         $this->assertSame(['Payée', 'USD'], [$facture->statut, $facture->devise]);
         $this->post("/factures/{$facture->id}/checkout", ['payment_method' => 'cash'])->assertSessionHas('error');
-        $this->actingAs($this->utilisateur('Admin', $this->hopitalA))->delete("/factures/{$facture->id}");
-        $this->assertNotSoftDeleted($facture);
+        $this->actingAs($this->utilisateur('Admin', $this->hopitalA))->patch("/factures/{$facture->id}/annuler")->assertSessionHasErrors('facture');
     }
 
     public function test_initialisation_gopay(): void

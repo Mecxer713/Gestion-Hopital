@@ -34,6 +34,7 @@ class SearchController extends Controller
         // Search patients
         $patients = ! $user->hasAnyRole(['SuperAdmin', 'Admin', 'Médecin', 'Infirmier', 'Réceptionniste', 'Comptable']) ? [] : Patient::whereLike('nom_pat', "%{$query}%")
             ->orWhereLike('tel_pat', "%{$query}%")
+            ->orWhereLike('num_dossier', "%{$query}%")
             ->take(5)
             ->get()
             ->map(function ($item) {
@@ -41,8 +42,8 @@ class SearchController extends Controller
                     'id' => $item->id,
                     'type' => 'Patient',
                     'title' => $item->nom_pat,
-                    'subtitle' => 'Téléphone: ' . $item->tel_pat,
-                    'url' => route('patients.edit', $item->id)
+                    'subtitle' => $item->num_dossier . ' · ' . $item->tel_pat,
+                    'url' => route('patients.show', $item->id)
                 ];
             });
 

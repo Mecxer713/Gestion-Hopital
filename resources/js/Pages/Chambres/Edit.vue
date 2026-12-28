@@ -8,10 +8,12 @@ import PrimaryButton from '@/Components/PrimaryButton.vue';
 import { Head, useForm, Link } from '@inertiajs/vue3';
 
 const props = defineProps({
+    devise: String,
     chambre: Object,
 });
 
 const form = useForm({
+    prix_journalier: props.chambre.prix_journalier,
     numero: props.chambre.numero,
     localisation: props.chambre.localisation,
     capacite: props.chambre.capacite,
@@ -71,6 +73,13 @@ const submit = () => {
                                         <InputLabel for="capacite" value="Capacité (Lits)" />
                                         <TextInput id="capacite" type="number" class="mt-2 block w-full" v-model="form.capacite" required min="1" />
                                         <InputError class="mt-2" :message="form.errors.capacite" />
+                                    </div>
+
+                                    <div>
+                                        <InputLabel for="prix_journalier" :value="`Prix par journée (${devise})`" />
+                                        <TextInput id="prix_journalier" type="number" min="0" step="0.01" class="mt-2 block w-full" v-model="form.prix_journalier" />
+                                        <p class="mt-1 text-xs text-secondary-500">Sert à préparer la facture du séjour à la sortie du patient.</p>
+                                        <InputError class="mt-2" :message="form.errors.prix_journalier" />
                                     </div>
 
                                     <div>

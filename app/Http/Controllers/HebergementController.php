@@ -10,6 +10,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Chambre;
+use App\Models\Facture;
 use App\Models\Fiche;
 use App\Models\Hebergement;
 use App\Services\HebergementService;
@@ -19,12 +20,16 @@ use Inertia\Inertia;
 
 class HebergementController extends Controller
 {
+    private const SANS_PRIX = 'Séjour non facturé : une des chambres n\'a pas de prix journalier. Renseignez-le, puis cliquez sur « Facturer le séjour ».';
+
     public function __construct(private HebergementService $service) {}
 
     public function index()
     {
         return Inertia::render('Hebergements/Index', [
-            'hebergements' => Hebergement::latest()->paginate(10),
+            'hebergements' => Hebergement::latest()
+                ->withExists(['factures as facture' => fn ($q) => $q->where('statut', '!=', Facture::ANNULEE)])
+                ->paginate(10),
         ]);
     }
 
@@ -66,9 +71,21 @@ class HebergementController extends Controller
             return redirect()->back()->with('error', 'La sortie de ce patient est déjà enregistrée.');
         }
 
-        $this->service->enregistrerSortie($hebergement, now()->toDateString());
+        $facture = $this->service->enregistrerSortie($hebergement, now()->toDateString());
 
-        return redirect()->back()->with('success', 'Sortie enregistrée, le lit est libéré.');
+        return $facture
+            ? redirect()->back()->with('success', "Sortie enregistrée, le lit est libéré. Facture {$facture->num_facture} préparée.")
+            : redirect()->back()->with('warning', self::SANS_PRIX);
+    }
+
+    /** Facture un séjour terminé qui ne l'a pas été à la sortie. */
+    public function facturer(Hebergement $hebergement)
+    {
+        $facture = $this->service->facturer($hebergement);
+
+        return $facture
+            ? redirect()->route('factures.show', $facture)->with('success', 'Facture du séjour préparée.')
+            : redirect()->back()->with('error', self::SANS_PRIX);
     }
 
     public function destroy(Hebergement $hebergement)

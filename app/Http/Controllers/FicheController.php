@@ -30,7 +30,7 @@ class FicheController extends Controller
 
     public function create()
     {
-        $patients = Patient::latest()->get(['id', 'nom_pat', 'age_pat', 'adresse_pat']);
+        $patients = Patient::latest()->get(['id', 'nom_pat', 'age_pat', 'date_naissance', 'adresse_pat']);
         return Inertia::render('Fiches/Create', [
             'patients' => $patients
         ]);
@@ -57,7 +57,7 @@ class FicheController extends Controller
 
     public function edit(Fiche $fiche)
     {
-        $patients = Patient::latest()->get(['id', 'nom_pat', 'age_pat', 'adresse_pat']);
+        $patients = Patient::latest()->get(['id', 'nom_pat', 'age_pat', 'date_naissance', 'adresse_pat']);
         return Inertia::render('Fiches/Edit', [
             'fiche' => $fiche,
             'patients' => $patients

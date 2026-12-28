@@ -31,4 +31,25 @@ class Hebergement extends Model
     {
         return $query->whereNull('dateSortie');
     }
+
+    public function patient()
+    {
+        return $this->belongsTo(Patient::class);
+    }
+
+    public function sejours()
+    {
+        return $this->hasMany(SejourChambre::class)->orderBy('id');
+    }
+
+    public function factures()
+    {
+        return $this->hasMany(Facture::class);
+    }
+
+    /** Facture du séjour, sauf si elle a été annulée. */
+    public function factureActive(): ?Facture
+    {
+        return $this->factures()->where('statut', '!=', Facture::ANNULEE)->first();
+    }
 }

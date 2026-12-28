@@ -1,129 +1,59 @@
 <!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
-import { Head, Link, useForm } from '@inertiajs/vue3';
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-import TextInput from '@/Components/TextInput.vue';
-import InputLabel from '@/Components/InputLabel.vue';
-import { CreditCard, Wallet, Banknote, ArrowLeft } from 'lucide-vue-next';
+import { Link, useForm } from '@inertiajs/vue3';
+import { Banknote, Landmark, Wallet } from 'lucide-vue-next';
+import Bouton from '@/Components/Bouton.vue';
+import Carte from '@/Components/Carte.vue';
+import Champ from '@/Components/Champ.vue';
+import InputError from '@/Components/InputError.vue';
+import PageModule from '@/Components/PageModule.vue';
+import { montant } from '@/format';
 
-const props = defineProps({
-    facture: {
-        type: Object,
-        required: true
-    },
-    default_telephone: {
-        type: String,
-        default: ''
-    },
-    devise: {
-        type: String,
-        required: true
-    }
-});
+const props = defineProps({ facture: Object, default_telephone: String, devise: String, caisse_ouverte: Boolean });
 
-const form = useForm({
-    payment_method: 'gopay',
-    telephone: props.default_telephone,
-});
-
-const submit = () => {
-    form.post(route('factures.checkout.process', props.facture.id));
-};
+const modes = [
+    { valeur: 'cash', titre: 'Espèces', aide: 'Paiement au guichet', icone: Banknote },
+    { valeur: 'gopay', titre: 'GoPay', aide: 'Mobile Money et cartes', icone: Wallet },
+    { valeur: 'transfer', titre: 'Virement', aide: 'Avec sa référence bancaire', icone: Landmark },
+];
+const form = useForm({ payment_method: 'cash', montant: props.facture.solde, telephone: props.default_telephone, reference: '' });
 </script>
 
 <template>
-    <Head title="Choix du Paiement" />
+    <PageModule :titre="`Encaisser ${facture.num_facture}`" :sous-titre="facture.nom_patient" :retour="route('factures.show', facture.id)" largeur="max-w-3xl">
+        <Carte>
+            <dl class="grid gap-4 sm:grid-cols-3">
+                <div><dt class="text-xs text-secondary-500">À charge du patient</dt><dd class="font-semibold text-secondary-900">{{ montant(facture.part_patient, devise) }}</dd></div>
+                <div><dt class="text-xs text-secondary-500">Déjà payé</dt><dd class="font-semibold text-secondary-900">{{ montant(facture.montant_paye, devise) }}</dd></div>
+                <div><dt class="text-xs text-secondary-500">Reste à payer</dt><dd class="text-xl font-bold text-primary-700">{{ montant(facture.solde, devise) }}</dd></div>
+            </dl>
+        </Carte>
 
-    <AuthenticatedLayout>
-        <template #header>
-            <div class="flex items-center gap-4">
-                <Link :href="route('factures.show', facture.id)" class="p-2 rounded-full hover:bg-secondary-100 transition-colors">
-                    <ArrowLeft class="w-5 h-5 text-secondary-600" />
-                </Link>
-                <div>
-                    <h2 class="font-bold text-2xl text-secondary-900 tracking-tight">Règlement de la Facture</h2>
-                    <p class="text-sm text-secondary-500 mt-0.5">Choisissez le mode de paiement pour la facture {{ facture.num_facture }}</p>
-                </div>
-            </div>
-        </template>
-
-        <div class="max-w-3xl mx-auto space-y-6">
-            <!-- Récapitulatif de la facture -->
-            <div class="bg-white rounded-2xl shadow-soft-sm border border-secondary-200 p-6">
-                <h3 class="text-lg font-semibold text-secondary-900 mb-4">Récapitulatif</h3>
-                
-                <div class="flex justify-between items-center py-3 border-b border-secondary-100">
-                    <span class="text-secondary-500">Patient</span>
-                    <span class="font-medium text-secondary-900">{{ facture.nom_patient }}</span>
-                </div>
-                <div class="flex justify-between items-center py-3 border-b border-secondary-100">
-                    <span class="text-secondary-500">Motif</span>
-                    <span class="font-medium text-secondary-900">{{ facture.motif }}</span>
-                </div>
-                <div class="flex justify-between items-center py-4 mt-2">
-                    <span class="text-lg font-semibold text-secondary-900">Total à Payer</span>
-                    <span class="text-2xl font-bold text-primary-600 font-mono">{{ facture.montant_total }} {{ devise }}</span>
-                </div>
-            </div>
-
-            <!-- Choix du mode de paiement et devise -->
-            <form @submit.prevent="submit" class="bg-white rounded-2xl shadow-soft-sm border border-secondary-200 p-6">
-                
-                <div class="mb-6">
-                    <h3 class="text-lg font-semibold text-secondary-900">Moyen de paiement</h3>
-                </div>
-                
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-                    
-                    <!-- GoPay -->
-                    <label class="relative flex flex-col items-center p-6 border-2 rounded-xl cursor-pointer hover:bg-secondary-50 transition-all duration-200"
-                           :class="form.payment_method === 'gopay' ? 'border-primary-500 bg-primary-50' : 'border-secondary-200 bg-white'">
-                        <input type="radio" v-model="form.payment_method" value="gopay" class="sr-only">
-                        <Wallet class="w-8 h-8 mb-3" :class="form.payment_method === 'gopay' ? 'text-primary-600' : 'text-secondary-400'" />
-                        <span class="font-semibold" :class="form.payment_method === 'gopay' ? 'text-primary-700' : 'text-secondary-700'">GoPay</span>
-                        <span class="text-xs text-secondary-500 mt-1 text-center">Mobile Money & Cartes</span>
+        <form class="space-y-6" @submit.prevent="form.post(route('factures.checkout.process', facture.id))">
+            <Carte titre="Paiement">
+                <fieldset class="mb-5 grid gap-3 sm:grid-cols-3">
+                    <legend class="sr-only">Mode de paiement</legend>
+                    <label v-for="m in modes" :key="m.valeur" class="flex cursor-pointer flex-col items-center rounded-xl border-2 p-4 text-center focus-within:ring-2 focus-within:ring-primary-500" :class="form.payment_method === m.valeur ? 'border-primary-500 bg-primary-50 text-primary-700' : 'border-secondary-200 text-secondary-600 hover:bg-secondary-50'">
+                        <input v-model="form.payment_method" type="radio" :value="m.valeur" class="sr-only">
+                        <component :is="m.icone" class="mb-2 h-7 w-7" />
+                        <span class="font-semibold">{{ m.titre }}</span>
+                        <span class="text-xs">{{ m.aide }}</span>
                     </label>
-
-                    <!-- Espèces -->
-                    <label class="relative flex flex-col items-center p-6 border-2 rounded-xl cursor-pointer hover:bg-secondary-50 transition-all duration-200"
-                           :class="form.payment_method === 'cash' ? 'border-emerald-500 bg-emerald-50' : 'border-secondary-200 bg-white'">
-                        <input type="radio" v-model="form.payment_method" value="cash" class="sr-only">
-                        <Banknote class="w-8 h-8 mb-3" :class="form.payment_method === 'cash' ? 'text-emerald-600' : 'text-secondary-400'" />
-                        <span class="font-semibold" :class="form.payment_method === 'cash' ? 'text-emerald-700' : 'text-secondary-700'">Espèces</span>
-                        <span class="text-xs text-secondary-500 mt-1 text-center">Paiement au guichet</span>
-                    </label>
-
+                </fieldset>
+                <p v-if="form.payment_method === 'cash' && !caisse_ouverte" class="mb-5 rounded-xl border border-warning-200 bg-warning-50 p-3 text-sm text-warning-700">
+                    Votre caisse n'est pas ouverte. <Link :href="route('caisse.index')" class="font-semibold underline">Ouvrir la caisse</Link>
+                </p>
+                <InputError class="mb-4" :message="form.errors.caisse" />
+                <div class="grid gap-5 sm:grid-cols-2">
+                    <Champ id="montant" v-model="form.montant" type="number" min="0.01" step="0.01" :max="facture.solde" :label="`Montant reçu (${devise})`" required aide="Un acompte est possible : le solde reste dû." :error="form.errors.montant" />
+                    <Champ v-if="form.payment_method === 'gopay'" id="telephone" v-model="form.telephone" type="tel" label="Téléphone Mobile Money" required :error="form.errors.telephone" />
+                    <Champ v-if="form.payment_method === 'transfer'" id="reference" v-model="form.reference" label="Référence du virement" required :error="form.errors.reference" />
                 </div>
-
-                <!-- Champ de numéro de téléphone pour GoPay -->
-                <div v-if="form.payment_method === 'gopay'" class="mb-8 p-5 bg-primary-50/50 rounded-2xl border border-primary-100">
-                    <InputLabel for="telephone" value="Numéro de téléphone (Mobile Money)" class="text-primary-900 mb-1" />
-                    <TextInput
-                        id="telephone"
-                        type="tel"
-                        class="mt-1 block w-full bg-white"
-                        v-model="form.telephone"
-                        required
-                        placeholder="Ex: 0991234567"
-                    />
-                    <p v-if="form.errors.telephone" class="text-sm text-danger-600 mt-2">{{ form.errors.telephone }}</p>
-                    <p class="text-xs text-primary-600 mt-2">Modifiez ce numéro s'il diffère du numéro habituel du patient.</p>
-                </div>
-
-                <div class="flex justify-end pt-4 border-t border-secondary-100">
-                    <button 
-                        type="submit" 
-                        class="inline-flex items-center px-6 py-3 bg-primary-600 border border-transparent rounded-xl font-semibold text-sm text-white tracking-wide hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 transition-all shadow-sm disabled:opacity-50"
-                        :disabled="form.processing"
-                    >
-                        <svg v-if="form.processing" class="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                        </svg>
-                        Confirmer le paiement
-                    </button>
-                </div>
-            </form>
-        </div>
-    </AuthenticatedLayout>
+            </Carte>
+            <div class="flex justify-end gap-3">
+                <Bouton variante="neutre" :href="route('factures.show', facture.id)">Plus tard</Bouton>
+                <Bouton type="submit" :disabled="form.processing || (form.payment_method === 'cash' && !caisse_ouverte)">Enregistrer le paiement</Bouton>
+            </div>
+        </form>
+    </PageModule>
 </template>

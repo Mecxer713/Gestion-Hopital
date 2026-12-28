@@ -163,7 +163,8 @@ const bannerColor = computed(() => {
                         leave-from-class="opacity-100 translate-y-0"
                         leave-to-class="opacity-0 -translate-y-2"
                     >
-                        <div :key="$page.url">
+                        <!-- Le chemin seul : filtrer une liste ne doit pas recréer la page ni perdre la saisie. -->
+                        <div :key="$page.url.split('?')[0]">
                             <slot />
                         </div>
                     </Transition>
