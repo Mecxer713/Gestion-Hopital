@@ -3,13 +3,15 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import TextInput from '@/Components/TextInput.vue';
 import InputLabel from '@/Components/InputLabel.vue';
+import Champ from '@/Components/Champ.vue';
 import InputError from '@/Components/InputError.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import { Head, useForm, Link } from '@inertiajs/vue3';
 
-defineProps({ devise: String });
+defineProps({ services: Array, devise: String });
 
 const form = useForm({
+    service_id: null,
     prix_journalier: '',
     numero: '',
     localisation: '',
@@ -71,6 +73,8 @@ const submit = () => {
                                         <TextInput id="capacite" type="number" class="mt-2 block w-full" v-model="form.capacite" required min="1" />
                                         <InputError class="mt-2" :message="form.errors.capacite" />
                                     </div>
+
+                                    <Champ id="service_id" v-model="form.service_id" type="select" label="Service" aide="Le personnel de ce service suit les patients de cette chambre." :options="[{ value: null, label: 'Aucun' }, ...services]" :error="form.errors.service_id" />
 
                                     <div>
                                         <InputLabel for="prix_journalier" :value="`Prix par journée (${devise})`" />

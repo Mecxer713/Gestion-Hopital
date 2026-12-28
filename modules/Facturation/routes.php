@@ -11,6 +11,7 @@ use App\Droits\Acces;
 use Illuminate\Support\Facades\Route;
 use Modules\Facturation\Http\AvoirController;
 use Modules\Facturation\Http\CaisseController;
+use Modules\Facturation\Http\CompteController;
 use Modules\Facturation\Http\CouvertureController;
 use Modules\Facturation\Http\EntrepriseController;
 use Modules\Facturation\Http\FactureController;
@@ -21,6 +22,14 @@ Acces::ressource('factures', FactureController::class, 'FACTURES', ['index', 'cr
 Route::get('factures/{facture}/pdf', [FactureController::class, 'generatePdf'])->name('factures.pdf')->middleware('can:FACTURES:PRINT');
 Route::get('factures-export', [FactureController::class, 'export'])->name('factures.export')->middleware('can:FACTURES:EXPORT');
 Route::patch('factures/{facture}/annuler', [FactureController::class, 'annuler'])->name('factures.annuler')->middleware('can:FACTURES:DELETE');
+
+Route::put('factures/{facture}/remise', [FactureController::class, 'remise'])->name('factures.remise')->middleware('can:FACTURES:DISCOUNT');
+
+Route::get('comptes', [CompteController::class, 'index'])->name('comptes.index')->middleware('can:COMPTES:READ');
+Route::get('patients/{patient}/compte', [CompteController::class, 'show'])->name('comptes.show')->middleware('can:COMPTES:READ');
+Route::post('patients/{patient}/compte/facturer', [CompteController::class, 'facturer'])->name('comptes.facturer')->middleware('can:FACTURES:CREATE');
+Route::put('comptes/actes/{acte}', [CompteController::class, 'update'])->name('comptes.actes.update')->middleware('can:COMPTES:UPDATE');
+Route::patch('comptes/actes/{acte}/retirer', [CompteController::class, 'retirer'])->name('comptes.actes.retirer')->middleware('can:COMPTES:DELETE');
 
 Route::middleware('can:PAIEMENTS:CREATE')->group(function () {
     Route::get('factures/{facture}/checkout', [PaymentController::class, 'checkout'])->name('factures.checkout');

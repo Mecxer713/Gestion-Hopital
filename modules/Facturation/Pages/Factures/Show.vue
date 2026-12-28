@@ -16,6 +16,7 @@ const props = defineProps({
     devise: String,
     taxes: Object,
     releve: Boolean,
+    remise: Number,
     modifiable: Boolean,
     gopay_en_attente: Boolean,
     hopital: Object,
@@ -28,6 +29,7 @@ const crediter = () => {
     const motif = prompt(`Établir un avoir qui annule toute la facture ${props.facture.num_facture}. Motif :`);
     if (motif) router.post(route('avoirs.store', props.facture.id), { motif });
 };
+const formRemise = useForm({ taux: Number(props.facture.remise_taux) || '', motif: props.facture.remise_motif || '' });
 const remboursement = useForm({ mode: 'Espèces', reference: '' });
 const payable = computed(() => ['En attente', 'Partielle'].includes(props.facture.statut));
 const annulable = computed(() => peut('FACTURES:DELETE') && props.facture.statut !== 'Annulée' && !Number(props.facture.montant_paye) && !props.facture.kongo_code_dgi && !props.releve && !estAvoir.value && props.facture.statut !== 'Créditée');
@@ -76,6 +78,14 @@ const colonnesPaiements = [
             <Champ v-if="remboursement.mode !== 'Espèces'" id="reference" v-model="remboursement.reference" label="Référence" required :error="remboursement.errors.reference" />
             <Bouton class="mt-7" type="submit" :disabled="remboursement.processing">Enregistrer le remboursement</Bouton>
             <InputError class="w-full" :message="remboursement.errors.caisse || remboursement.errors.facture" />
+        </form>
+    </Carte>
+
+    <Carte v-if="modifiable && peut('FACTURES:DISCOUNT')" class="no-print mx-auto mb-6 max-w-4xl" titre="Remise">
+        <form class="flex flex-wrap items-start gap-4" @submit.prevent="formRemise.put(route('factures.remise', facture.id), { preserveScroll: true })">
+            <Champ id="taux" v-model="formRemise.taux" type="number" min="0" max="100" step="0.01" label="Remise (%)" required aide="0 retire la remise." :error="formRemise.errors.taux" />
+            <Champ id="motif" v-model="formRemise.motif" class="min-w-64 flex-1" label="Motif" :error="formRemise.errors.motif" />
+            <Bouton class="mt-7" type="submit" variante="neutre" :disabled="formRemise.processing">Appliquer</Bouton>
         </form>
     </Carte>
 
@@ -166,7 +176,7 @@ const colonnesPaiements = [
                         <tr v-for="ligne in facture.lignes" :key="ligne.id" class="border-b border-secondary-100">
                             <td class="py-3">{{ ligne.libelle }}</td>
                             <td class="py-3 text-right tabular-nums">{{ Number(ligne.quantite) }}</td>
-                            <td class="py-3 text-right tabular-nums">{{ montant(ligne.prix_unitaire) }}</td>
+                            <td class="py-3 text-right tabular-nums">{{ montant(ligne.prix_brut ?? ligne.prix_unitaire) }}</td>
                             <td class="py-3 text-right tabular-nums">{{ montantDevise(ligne.total) }}</td>
                         </tr>
                     </tbody>
@@ -174,6 +184,7 @@ const colonnesPaiements = [
             </div>
 
             <dl class="ml-auto max-w-md space-y-2 bg-secondary-50 p-8 text-secondary-600 print-bg-white">
+                <div v-if="remise" class="flex justify-between"><dt>Remise ({{ Number(facture.remise_taux) }} %, déjà déduite)</dt><dd class="tabular-nums">{{ montantDevise(-remise) }}</dd></div>
                 <template v-if="taxes.montant_taxe">
                     <div class="flex justify-between"><dt>Sous-total (HT)</dt><dd class="tabular-nums">{{ montantDevise(taxes.montant_ht) }}</dd></div>
                     <div v-for="t in taxes.detail" :key="`${t.groupe}-${t.taux}`" class="flex justify-between"><dt>{{ taxes.taxe_nom }} ({{ t.taux }} %){{ taxes.detail.length > 1 ? `, groupe ${t.groupe}` : '' }}</dt><dd class="tabular-nums">{{ montantDevise(t.taxe) }}</dd></div>

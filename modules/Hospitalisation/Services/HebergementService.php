@@ -13,7 +13,9 @@ use App\Support\Devise;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Modules\Facturation\Models\ComptePatient;
 use Modules\Facturation\Models\Facture;
+use Modules\Facturation\Services\CompteService;
 use Modules\Facturation\Services\FacturationService;
 use Modules\Hospitalisation\Models\Chambre;
 use Modules\Hospitalisation\Models\Hebergement;
@@ -23,7 +25,7 @@ use Modules\Soins\Models\Fiche;
 
 class HebergementService
 {
-    public function __construct(private FacturationService $facturation) {}
+    public function __construct(private FacturationService $facturation, private CompteService $comptes) {}
 
     public function admettre(array $data): Hebergement
     {
@@ -34,6 +36,9 @@ class HebergementService
             $hebergement = Hebergement::create($this->completer($data, $chambre));
             $this->occuper($hebergement, $chambre, $data['dateCreation']);
             $this->actualiserEtat($chambre);
+            if ($hebergement->patient) {
+                $this->comptes->ouvrir($hebergement, $hebergement->patient, ComptePatient::SEJOUR);
+            }
 
             return $hebergement;
         });
@@ -78,6 +83,7 @@ class HebergementService
             $hebergement->update(['dateSortie' => $date, 'issue' => $issue]);
             $hebergement->sejours()->whereNull('au')->update(['au' => $date]);
             $this->actualiserEtat($hebergement->chambre);
+            $this->comptes->fermer($hebergement);
 
             return $this->facturer($hebergement);
         });
@@ -97,14 +103,31 @@ class HebergementService
                 return null;
             }
 
-            return $this->facturation->creer([
+            // Une seule facture : les nuits, puis les actes, soins et médicaments du séjour.
+            $devise = Devise::parDefaut($hebergement->proprietaite);
+            $actes = $this->comptes->enAttente($hebergement, $devise);
+            $facture = $this->facturation->creer([
                 'date_facture' => now()->toDateString(),
-                'devise' => Devise::parDefaut($hebergement->proprietaite),
+                'devise' => $devise,
                 'patient_id' => $hebergement->patient_id,
                 'nom_patient' => $hebergement->nomComplet,
                 'hebergement_id' => $hebergement->id,
-            ], $lignes, $hebergement->proprietaite_id);
+            ], [...$lignes, ...$actes->map->ligne()], $hebergement->proprietaite_id);
+            $this->comptes->rattacher($actes, $facture);
+
+            return $facture;
         });
+    }
+
+    /** Nuits déjà passées d'un séjour en cours, pour le compte du patient. */
+    public function provisoire(Hebergement $hebergement): array
+    {
+        $devise = Devise::parDefaut($hebergement->proprietaite);
+
+        return $hebergement->sejours()->get()->map(fn (SejourChambre $s) => [
+            'libelle' => "Séjour, chambre {$s->numero} (journées)", 'prix' => (float) ($s->prix_journalier ?? 0), 'devise' => $devise,
+            'quantite' => max(0, (int) Carbon::parse($s->du)->diffInDays(Carbon::parse($s->au ?? now()->toDateString()))),
+        ])->all();
     }
 
     public function supprimer(Hebergement $hebergement): void
@@ -113,6 +136,7 @@ class HebergementService
             $this->exigerNonFacture($hebergement);
             $enCours = $hebergement->dateSortie === null;
             $chambre = $hebergement->chambre;
+            $this->comptes->fermer($hebergement);
             $hebergement->delete();
 
             if ($enCours) {
