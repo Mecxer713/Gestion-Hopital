@@ -9,6 +9,7 @@
 
 namespace Database\Seeders;
 
+use App\Droits\Droits;
 use Illuminate\Database\Seeder;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\Models\Permission;
@@ -125,6 +126,11 @@ class RolesAndPermissionsSeeder extends Seeder
         // ============================================
         // 2. CRÉATION DES RÔLES (AVEC VÉRIFICATION)
         // ============================================
+
+        // Tous les rôles livrés avec le logiciel ; leurs droits de départ viennent des modules.
+        foreach (array_keys(Droits::ROLES) as $role) {
+            Role::firstOrCreate(['name' => $role, 'guard_name' => 'web']);
+        }
 
         // --- Rôle: Réceptionniste ---
         $receptionniste = Role::firstOrCreate(['name' => 'Réceptionniste', 'guard_name' => 'web']);
