@@ -10,11 +10,14 @@ const droits = () => usePage().props.auth?.user?.droits || [];
 /** peut('FACTURES:CREATE') */
 export const peut = (code) => droits().includes(code);
 
+// @routes déclare « const Ziggy » : visible partout, mais absent de window.
+const routes = () => (typeof Ziggy === 'undefined' ? {} : Ziggy.routes);
+
 const permis = (r) => (r.middleware || []).every((m) => !m.startsWith('can:') || peut(m.slice(4)));
 
 /** peutRoute('factures.create') : le droit exigé est lu sur la route. Une route absente appartient à un module arrêté. */
 export const peutRoute = (nom) => {
-    const r = window.Ziggy?.routes?.[nom];
+    const r = routes()[nom];
     return !!r && permis(r);
 };
 
@@ -24,7 +27,7 @@ export const peutUrl = (url) => {
     if (!url || url === '#') return true;
     const cible = new URL(url, window.location.origin);
     if (cible.origin !== window.location.origin) return true;
-    motifs ??= Object.values(window.Ziggy?.routes || {}).filter((r) => r.methods.includes('GET')).map((r) => ({
+    motifs ??= Object.values(routes()).filter((r) => r.methods.includes('GET')).map((r) => ({
         r, motif: new RegExp(`^/${r.uri.replace(/^\//, '').replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{(\w+)\??\}/g, (_, p) => `(?:${r.wheres?.[p] || '[^/]+'})`)}$`),
     }));
     const trouve = motifs.find(({ motif }) => motif.test(cible.pathname));
