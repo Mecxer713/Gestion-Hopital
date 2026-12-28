@@ -11,12 +11,12 @@ namespace Modules\Hospitalisation;
 
 use App\Modules\Extensions;
 use App\Modules\Module;
-use Illuminate\Support\Carbon;
 use Modules\Facturation\FacturationModule;
 use Modules\Hospitalisation\Fhir\SejourFhir;
 use Modules\Hospitalisation\Models\Chambre;
 use Modules\Hospitalisation\Models\Hebergement;
 use Modules\Hospitalisation\Services\HebergementService;
+use Modules\Hospitalisation\Services\StatistiquesHospitalisation;
 use Modules\Patients\Models\Patient;
 use Modules\Patients\PatientsModule;
 use Modules\Soins\SoinsModule;
@@ -59,6 +59,7 @@ class HospitalisationModule extends Module
 
     protected function demarrer(): void
     {
+        Extensions::ajouter('statistiques', 'hospitalisation', fn () => new StatistiquesHospitalisation);
         Extensions::ajouter('fhir', 'Encounter:sejour', fn () => new SejourFhir);
 
         Patient::resolveRelationUsing('hebergements', fn (Patient $p) => $p->hasMany(Hebergement::class));
@@ -91,28 +92,6 @@ class HospitalisationModule extends Module
                 'Issue non précisée' => (int) ($issues[''] ?? 0),
             ]];
         });
-        Extensions::ajouter('rapport.occupation', 'hospitalisation', $this->occupation(...));
-    }
-
-    /** Nuits occupées sur nuits possibles, avec le nombre de lits actuel. */
-    private function occupation(Carbon $debut, Carbon $fin): array
-    {
-        $limite = $fin->copy()->addDay()->startOfDay()->min(Carbon::tomorrow());
-        $nuits = max(0, (int) $debut->diffInDays($limite));
-
-        $occupees = $nuits === 0 ? 0 : Hebergement::where('dateCreation', '<', $limite->toDateString())
-            ->where(fn ($q) => $q->whereNull('dateSortie')->orWhere('dateSortie', '>', $debut->toDateString()))
-            ->get(['id', 'dateCreation', 'dateSortie'])
-            ->sum(function (Hebergement $sejour) use ($debut, $limite) {
-                $entree = Carbon::parse($sejour->dateCreation)->max($debut);
-                $sortie = $sejour->dateSortie ? Carbon::parse($sejour->dateSortie)->min($limite) : $limite;
-
-                return max(0, (int) $entree->diffInDays($sortie));
-            });
-
-        $lits = (int) Chambre::sum('capacite');
-        $possibles = $lits * $nuits;
-
-        return ['lits' => $lits, 'nuits_occupees' => $occupees, 'nuits_possibles' => $possibles, 'taux' => $possibles ? round(100 * $occupees / $possibles, 1) : null];
+        Extensions::ajouter('rapport.occupation', 'hospitalisation', (new StatistiquesHospitalisation)->occupation(...));
     }
 }

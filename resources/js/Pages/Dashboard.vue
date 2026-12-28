@@ -1,8 +1,10 @@
 <!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-import { Head, Link } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { Deferred, Head, Link } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
+import ChoixPeriode from '@/Components/ChoixPeriode.vue';
+import Graphique from '@/Components/Graphique.vue';
 import { peutRoute } from '@/droits';
 import { 
     TrendingUp, Users, Calendar, CreditCard, Building2,
@@ -15,7 +17,11 @@ const props = defineProps({
     recent_factures: Array,
     recent_patients: Array,
     chart_data: Object,
+    periode: Object,
+    choix: Object,
+    graphiques: Array, // chargés après la page
 });
+const chargement = ref(false);
 
 import { Line, Bar } from 'vue-chartjs';
 import {
@@ -293,6 +299,25 @@ const patientsChartData = computed(() => ({
                     </div>
                 </div>
             </div>
+
+            <!-- Graphiques des modules que cette personne peut consulter -->
+            <Deferred data="graphiques">
+                <template #fallback>
+                    <div class="grid grid-cols-1 gap-5 lg:grid-cols-2" aria-hidden="true"><div v-for="n in 4" :key="n" class="h-80 animate-pulse rounded-2xl bg-secondary-100"></div></div>
+                </template>
+                <section v-if="graphiques?.length">
+                    <div class="mb-4 flex flex-wrap items-end justify-between gap-3">
+                        <div>
+                            <h3 class="text-lg font-bold text-secondary-900">{{ $t('dashboard_page.activity') }}</h3>
+                            <p class="text-sm text-secondary-500">{{ periode.texte }}</p>
+                        </div>
+                        <ChoixPeriode :periode="periode" :choix="choix" :adresse="route('dashboard')" :seulement="['graphiques', 'periode']" @charge="chargement = $event" />
+                    </div>
+                    <div class="grid grid-cols-1 gap-5 transition-opacity lg:grid-cols-2" :class="{ 'opacity-50': chargement }">
+                        <Graphique v-for="g in graphiques" :key="g.titre" :graphique="g" />
+                    </div>
+                </section>
+            </Deferred>
 
             <!-- Activity Tables -->
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">

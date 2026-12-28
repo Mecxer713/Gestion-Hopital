@@ -18,6 +18,7 @@ use Modules\Laboratoire\Http\LaboController;
 use Modules\Laboratoire\Models\ExamenLabo;
 use Modules\Laboratoire\Models\ModeleExamen;
 use Modules\Laboratoire\Portail\ExamenPortail;
+use Modules\Laboratoire\Services\StatistiquesLaboratoire;
 use Modules\Patients\Models\Patient;
 use Modules\Patients\PatientsModule;
 
@@ -58,6 +59,7 @@ class LaboratoireModule extends Module
 
     protected function demarrer(): void
     {
+        Extensions::ajouter('statistiques', 'laboratoire', fn () => new StatistiquesLaboratoire);
         Extensions::ajouter('facturation.declencheurs', 'labo', fn () => [
             'labo' => 'Tout examen de laboratoire',
             ...collect(ExamenLabo::TYPES)->mapWithKeys(fn ($t) => ["labo:{$t}" => "Laboratoire : {$t}"]),
