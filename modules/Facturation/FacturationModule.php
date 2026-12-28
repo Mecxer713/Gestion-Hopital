@@ -24,6 +24,7 @@ use Modules\Facturation\Models\Paiement;
 use Modules\Facturation\Portail\FacturePortail;
 use Modules\Facturation\Services\CompteService;
 use Modules\Facturation\Services\PayeurService;
+use Modules\Facturation\Services\StatistiquesRecettes;
 use Modules\Patients\Models\Patient;
 use Modules\Patients\PatientsModule;
 
@@ -108,6 +109,7 @@ class FacturationModule extends Module
 
     protected function demarrer(): void
     {
+        Extensions::ajouter('statistiques', 'recettes', fn () => new StatistiquesRecettes);
         Extensions::ajouter('acte.realise', 'compte', fn (Model $source, int $patient, array $cles, string $libelle, string $categorie, float $quantite) => app(CompteService::class)
             ->ajouter($source, $patient, $cles, $libelle, $categorie, $quantite));
         Extensions::ajouter('acte.annule', 'compte', function (Model $source) {

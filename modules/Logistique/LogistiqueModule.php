@@ -14,6 +14,7 @@ use App\Modules\Extensions;
 use App\Modules\Module;
 use App\Support\Etiquette;
 use Modules\Logistique\Models\Equipement;
+use Modules\Logistique\Services\StatistiquesEquipements;
 use Modules\Stock\StockModule;
 
 class LogistiqueModule extends Module
@@ -61,6 +62,7 @@ class LogistiqueModule extends Module
 
     protected function demarrer(): void
     {
+        Extensions::ajouter('statistiques', 'equipements', fn () => new StatistiquesEquipements);
         Extensions::ajouter('etiquettes', 'equipement', fn () => [
             'titre' => 'Équipement', 'module' => 'Logistique', 'droit' => 'EQUIPEMENTS:READ', 'largeur' => 50, 'hauteur' => 25,
             'champs' => ['code' => 'Code d\'inventaire', 'nom' => 'Équipement', 'service' => 'Service', 'serie' => 'N° de série'],

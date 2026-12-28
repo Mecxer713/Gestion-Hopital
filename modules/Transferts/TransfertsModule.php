@@ -16,6 +16,7 @@ use Modules\Confidentialite\ConfidentialiteModule;
 use Modules\Patients\Models\Patient;
 use Modules\Patients\PatientsModule;
 use Modules\Transferts\Models\Transfert;
+use Modules\Transferts\Services\StatistiquesTransferts;
 
 class TransfertsModule extends Module
 {
@@ -49,6 +50,7 @@ class TransfertsModule extends Module
 
     protected function demarrer(): void
     {
+        Extensions::ajouter('statistiques', 'transferts', fn () => new StatistiquesTransferts);
         Extensions::ajouter('patient.rattachements', 'transferts', fn () => [Transfert::class, 'patient_id']);
         Extensions::ajouter('patient.rattachements', 'transferts_recus', fn () => [Transfert::class, 'patient_destination_id']);
         Extensions::ajouter('rapport.sanitaire', 'transferts', fn ($debut, $fin) => ['Transferts' => [

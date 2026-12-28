@@ -6,8 +6,8 @@ Plan de soins infirmiers, suivi des prescriptions au quotidien et constantes vit
 - **Désactivable** : oui, avec `MODULES_DESACTIVES=SoinsInfirmiers` dans `.env`. Ses données restent en base.
 - **Droits** : `SOINS`.
 - **Modèles** : `ReleveConstantes`, `SoinPlanifie`.
-- **Services** : aucun.
+- **Services** : `StatistiquesSoins`.
 - **Points d'extension ouverts** : `service.patients`, `acte.realise`.
-- **Points d'extension utilisés** : `facturation.declencheurs`, `patient.rattachements`, `patient.dossier`.
+- **Points d'extension utilisés** : `facturation.declencheurs`, `patient.rattachements`, `patient.dossier`, `statistiques`.
 
 Tests du module : `php artisan test modules/SoinsInfirmiers/Tests`
