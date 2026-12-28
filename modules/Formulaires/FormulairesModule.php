@@ -51,7 +51,7 @@ class FormulairesModule extends Module
 
     public static function menu(): array
     {
-        return [['section' => 'administration', 'nom' => 'forms', 'route' => 'formulaires.index', 'icone' => 'ClipboardPen', 'couleur' => 'text-fuchsia-500', 'ordre' => 390]];
+        return [['section' => 'administration', 'nom' => 'forms', 'route' => 'formulaires.index', 'icone' => 'ClipboardPen', 'ordre' => 390]];
     }
 
     protected function demarrer(): void

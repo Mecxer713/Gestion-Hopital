@@ -73,7 +73,7 @@ const deleteItem = (id) => {
                 <template #col-numero="{ item }">
                     <div class="flex items-center">
                         <div class="flex-shrink-0 h-10 w-10">
-                            <div class="h-10 w-10 rounded-xl bg-indigo-100 flex items-center justify-center text-indigo-600 font-bold">
+                            <div class="h-10 w-10 rounded-xl bg-primary-100 flex items-center justify-center text-primary-600 font-bold">
                                 {{ item.numero }}
                             </div>
                         </div>

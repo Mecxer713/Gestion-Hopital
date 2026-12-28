@@ -53,8 +53,8 @@ class DiagnosticsModule extends Module
     {
 
         return [
-            ['section' => 'medical', 'nom' => 'diagnoses', 'route' => 'diagnostics.index', 'icone' => 'Stethoscope', 'couleur' => 'text-indigo-500', 'ordre' => 115],
-            ['section' => 'administration', 'nom' => 'health_report', 'route' => 'diagnostics.rapport', 'icone' => 'Activity', 'couleur' => 'text-rose-500', 'ordre' => 311],
+            ['section' => 'medical', 'nom' => 'diagnoses', 'route' => 'diagnostics.index', 'icone' => 'Stethoscope', 'ordre' => 115],
+            ['section' => 'reporting', 'nom' => 'health_report', 'route' => 'diagnostics.rapport', 'icone' => 'Activity', 'ordre' => 311],
         ];
     }
 

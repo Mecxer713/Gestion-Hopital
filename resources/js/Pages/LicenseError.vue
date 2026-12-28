@@ -1,6 +1,7 @@
 <!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
 import { Head, Link } from '@inertiajs/vue3';
+import ApplicationLogo from '@/Components/ApplicationLogo.vue';
 import { useForm } from '@inertiajs/vue3';
 
 const logoutForm = useForm({});
@@ -15,6 +16,7 @@ const logout = () => {
 
     <div class="min-h-screen bg-secondary-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
         <div class="sm:mx-auto sm:w-full sm:max-w-md">
+            <ApplicationLogo class="mx-auto mb-10 h-14 w-auto" />
             <div class="flex justify-center">
                 <div class="h-16 w-16 bg-rose-100 rounded-full flex items-center justify-center">
                     <svg class="h-10 w-10 text-rose-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">

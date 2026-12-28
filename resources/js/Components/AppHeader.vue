@@ -3,12 +3,16 @@
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue';
 import { Search, Menu, LogOut, User, ChevronRight, Home, X, Moon, Sun, Globe, Building, Building2 } from 'lucide-vue-next';
+import ApplicationLogo from '@/Components/ApplicationLogo.vue';
 import NotificationCenter from '@/Components/NotificationCenter.vue';
 import { useI18n } from 'vue-i18n';
 
 const props = defineProps({
     user: Object,
+    menuOuvert: Boolean,
 });
+
+defineEmits(['menu']);
 
 const page = usePage();
 const dropdownOpen = ref(false);
@@ -134,15 +138,15 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', handleClickOutsi
       <!-- Left: Hamburger (mobile) + Breadcrumb (desktop) -->
       <div class="flex items-center gap-4">
         <!-- Mobile hamburger -->
-        <button class="z-50 block rounded-lg border border-secondary-200 bg-white p-1.5 shadow-sm lg:hidden hover:bg-secondary-50 transition-colors">
-          <Menu class="w-5 h-5 text-secondary-600" />
+        <button type="button" :aria-label="t('header.menu')" :aria-expanded="menuOuvert" @click="$emit('menu')" class="z-50 block rounded-lg border border-secondary-200 bg-white p-1.5 shadow-sm lg:hidden hover:bg-secondary-50 transition-colors">
+          <X v-if="menuOuvert" class="w-5 h-5 text-secondary-600" />
+          <Menu v-else class="w-5 h-5 text-secondary-600" />
         </button>
 
         <!-- Mobile logo -->
         <Link class="block flex-shrink-0 lg:hidden" :href="route('dashboard')">
-          <div class="h-8 w-8 bg-gradient-to-br from-primary-500 to-primary-700 text-white rounded-lg flex items-center justify-center font-bold shadow-medical">
-            M
-          </div>
+          <ApplicationLogo variante="symbole" class="h-9 w-9 sm:hidden" />
+          <ApplicationLogo class="hidden h-9 w-auto sm:block" />
         </Link>
 
         <!-- Desktop Breadcrumb -->

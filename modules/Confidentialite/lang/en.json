@@ -1,1 +1,1 @@
-{ "access_log": "Record access" }
+{ "access_log": "Record access", "emergency_access": "Emergency access" }

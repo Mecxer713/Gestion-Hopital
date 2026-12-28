@@ -25,7 +25,7 @@ const heures = (g, jour) => {
 };
 const couleurs = {
     Service: 'bg-emerald-50 text-emerald-800 border-emerald-200',
-    Garde: 'bg-blue-50 text-blue-800 border-blue-200',
+    Garde: 'bg-primary-50 text-primary-800 border-primary-200',
     Astreinte: 'bg-amber-50 text-amber-800 border-amber-200',
     Absence: 'bg-rose-50 text-rose-800 border-rose-200',
 };

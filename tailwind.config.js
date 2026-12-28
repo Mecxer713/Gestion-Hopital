@@ -21,31 +21,46 @@ export default {
         extend: {
             // Typographie
             fontFamily: {
-                sans: ['"Outfit Variable"', ...defaultTheme.fontFamily.sans],
-                heading: ['"Outfit Variable"', ...defaultTheme.fontFamily.sans],
+                sans: ['"Inter Variable"', ...defaultTheme.fontFamily.sans],
+                heading: ['"Montserrat Variable"', ...defaultTheme.fontFamily.sans],
                 mono: ['"JetBrains Mono"', ...defaultTheme.fontFamily.mono],
             },
             
             // Couleurs améliorées
             colors: {
+                // Charte FAVORIX HEALTH : Medical Blue (primary 500) et Health Teal (accent 500).
+                // Le texte blanc se pose sur la nuance 600, plus lisible que la 500.
                 primary: {
-                    25: '#f2f7ff',
-                    50: '#ecf3ff',
-                    100: '#dde9ff',
-                    200: '#c2d6ff',
-                    300: '#9cb9ff',
-                    400: '#7592ff',
-                    500: '#465fff', // TailAdmin brand
-                    600: '#3641f5',
-                    700: '#2a31d8',
-                    800: '#252dae',
-                    900: '#262e89',
-                    950: '#161950',
+                    25: '#f4fafd',
+                    50: '#e8f4fb',
+                    100: '#cfe8f6',
+                    200: '#a5d4ee',
+                    300: '#6fbae2',
+                    400: '#3da1d6',
+                    500: '#168acb',
+                    600: '#0f74ad',
+                    700: '#0e5c8a',
+                    800: '#0f4a6e',
+                    900: '#113c58',
+                    950: '#0b2639',
+                },
+                accent: {
+                    50: '#e9f9f8',
+                    100: '#cbf1ee',
+                    200: '#9be4df',
+                    300: '#62d1ca',
+                    400: '#3cc4bd',
+                    500: '#24b8b0',
+                    600: '#17857f',
+                    700: '#146b67',
+                    800: '#145653',
+                    900: '#144745',
+                    950: '#072b2a',
                 },
                 secondary: {
-                    25: '#fcfcfd',
-                    50: '#f9fafb',
-                    100: '#f2f4f7',
+                    25: '#f9fafc',
+                    50: '#f3f6fa',
+                    100: '#eaeff5',
                     200: '#e4e7ec',
                     300: '#d0d5dd',
                     400: '#98a2b3',
@@ -53,7 +68,7 @@ export default {
                     600: '#475467',
                     700: '#344054',
                     800: '#1d2939',
-                    900: '#101828',
+                    900: '#101827',
                     950: '#0c111d',
                 },
                 success: {
@@ -78,10 +93,11 @@ export default {
                     700: '#b42318',
                 },
                 info: {
-                    50: '#f0f9ff',
-                    500: '#0ea5e9',
-                    600: '#0284c7',
-                    700: '#0369a1',
+                    50: '#e8f4fb',
+                    200: '#a5d4ee',
+                    500: '#168acb',
+                    600: '#0f74ad',
+                    700: '#0e5c8a',
                 },
             },
             
@@ -92,8 +108,8 @@ export default {
                 'glass': '0 8px 32px 0 rgba(31, 38, 135, 0.07)',
                 'card': '0 2px 12px 0 rgba(0, 0, 0, 0.04)',
                 'hover': '0 8px 30px -6px rgba(0, 0, 0, 0.12)',
-                'button': '0 2px 8px 0 rgba(59, 130, 246, 0.25)',
-                'medical': '0 4px 24px -4px rgba(59, 130, 246, 0.15)',
+                'button': '0 2px 8px 0 rgba(22, 138, 203, 0.25)',
+                'medical': '0 4px 24px -4px rgba(22, 138, 203, 0.15)',
             },
             
             // Espacement
@@ -198,7 +214,7 @@ export default {
             backgroundImage: {
                 'gradient-radial': 'radial-gradient(var(--tw-gradient-stops))',
                 'gradient-conic': 'conic-gradient(from 180deg at 50% 50%, var(--tw-gradient-stops))',
-                'medical-gradient': 'linear-gradient(135deg, #3b82f6 0%, #1e40af 100%)',
+                'medical-gradient': 'linear-gradient(135deg, #168acb 0%, #101827 100%)',
                 'soft-gradient': 'linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%)',
             },
         },

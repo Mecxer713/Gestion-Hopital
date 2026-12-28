@@ -52,8 +52,8 @@ class HospitalisationModule extends Module
     public static function menu(): array
     {
         return [
-            ['section' => 'hospitalization', 'nom' => 'rooms', 'route' => 'chambres.index', 'icone' => 'BedDouble', 'couleur' => 'text-cyan-500', 'ordre' => 200],
-            ['section' => 'hospitalization', 'nom' => 'hospitalizations', 'route' => 'hebergements.index', 'icone' => 'BedDouble', 'couleur' => 'text-teal-500', 'ordre' => 201],
+            ['section' => 'hospitalization', 'nom' => 'rooms', 'route' => 'chambres.index', 'icone' => 'BedDouble', 'ordre' => 200],
+            ['section' => 'hospitalization', 'nom' => 'hospitalizations', 'route' => 'hebergements.index', 'icone' => 'BedDouble', 'ordre' => 201],
         ];
     }
 

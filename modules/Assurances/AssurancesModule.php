@@ -50,7 +50,7 @@ class AssurancesModule extends Module
 
     public static function menu(): array
     {
-        return [['section' => 'administration', 'nom' => 'insurance', 'route' => 'assurances.index', 'icone' => 'Umbrella', 'couleur' => 'text-blue-500', 'ordre' => 345]];
+        return [['section' => 'billing', 'nom' => 'insurance', 'route' => 'assurances.index', 'icone' => 'Umbrella', 'ordre' => 304]];
     }
 
     protected function demarrer(): void

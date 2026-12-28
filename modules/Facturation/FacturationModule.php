@@ -94,7 +94,7 @@ class FacturationModule extends Module
     public static function menu(): array
     {
         $entree = fn (string $nom, string $route, string $icone, int $ordre) => [
-            'section' => 'administration', 'nom' => $nom, 'route' => $route, 'icone' => $icone, 'couleur' => 'text-amber-500', 'ordre' => $ordre,
+            'section' => 'billing', 'nom' => $nom, 'route' => $route, 'icone' => $icone, 'ordre' => $ordre,
         ];
 
         return [

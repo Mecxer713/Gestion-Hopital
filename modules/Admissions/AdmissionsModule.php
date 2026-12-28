@@ -44,7 +44,7 @@ class AdmissionsModule extends Module
 
     public static function menu(): array
     {
-        return [['section' => 'medical', 'nom' => 'admissions', 'route' => 'admissions.index', 'icone' => 'DoorOpen', 'couleur' => 'text-emerald-500', 'ordre' => 99]];
+        return [['section' => 'patients', 'nom' => 'admissions', 'route' => 'admissions.index', 'icone' => 'DoorOpen', 'ordre' => 99]];
     }
 
     protected function demarrer(): void
