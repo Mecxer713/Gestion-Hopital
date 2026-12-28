@@ -14,6 +14,17 @@
 
 return [
     'liste' => [
+        Modules\Administration\AdministrationModule::class,
+        Modules\Exploitation\ExploitationModule::class,
+        Modules\Patients\PatientsModule::class,
+        Modules\Stock\StockModule::class,
+        Modules\Soins\SoinsModule::class,
+        Modules\Laboratoire\LaboratoireModule::class,
+        Modules\Facturation\FacturationModule::class,
+        Modules\Pharmacie\PharmacieModule::class,
+        Modules\Hospitalisation\HospitalisationModule::class,
+        Modules\Agenda\AgendaModule::class,
+        Modules\Rapports\RapportsModule::class,
     ],
 
     // Noms séparés par des virgules, par exemple « Maternite,Imagerie ».

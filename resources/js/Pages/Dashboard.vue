@@ -292,7 +292,7 @@ const patientsChartData = computed(() => ({
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
 
                 <!-- Dernières Factures -->
-                <div class="bg-white rounded-2xl shadow-sm border border-secondary-200 overflow-hidden">
+                <div v-if="route().has('factures.index')" class="bg-white rounded-2xl shadow-sm border border-secondary-200 overflow-hidden">
                     <div class="px-5 py-4 border-b border-secondary-100 flex justify-between items-center">
                         <div>
                             <h3 class="text-base font-bold text-secondary-900">{{ $t('dashboard_page.recent_invoices') }}</h3>

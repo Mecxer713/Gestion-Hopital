@@ -10,7 +10,7 @@
 namespace App\Services;
 
 use App\Models\License;
-use App\Models\Patient;
+use App\Modules\Extensions;
 use App\Models\Proprietaite;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -91,7 +91,7 @@ class LicenseService
 
         return [
             'utilisateurs' => ['utilise' => $proprietaite->users()->count(), 'limite' => $licence?->max_users],
-            'patients' => ['utilise' => Patient::where('proprietaite_id', $proprietaite->id)->count(), 'limite' => $licence?->max_patients],
+            'patients' => ['utilise' => array_sum(Extensions::appeler('licence.patients', $proprietaite->id)), 'limite' => $licence?->max_patients],
         ];
     }
 
@@ -122,7 +122,7 @@ class LicenseService
             ];
         }
 
-        $used = $proprietaite->consultations()->count();
+        $used = array_sum(Extensions::appeler('licence.consultations', $proprietaite->id));
         $limitReached = $used >= $limit;
 
         return [

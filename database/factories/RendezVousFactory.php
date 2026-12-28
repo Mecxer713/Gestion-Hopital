@@ -11,10 +11,12 @@ namespace Database\Factories;
 
 use Illuminate\Database\Eloquent\Factories\Factory;
 use App\Models\Proprietaite;
-use App\Models\RendezVous;
+use Modules\Agenda\Models\RendezVous;
 
 class RendezVousFactory extends Factory
 {
+    protected $model = RendezVous::class;
+
     public function definition(): array
     {
         $start = $this->faker->dateTimeBetween('-1 month', '+2 months');

@@ -10,10 +10,13 @@
 namespace Database\Factories;
 
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Modules\Soins\Models\Ordonnance;
 use App\Models\Proprietaite;
 
 class OrdonnanceFactory extends Factory
 {
+    protected $model = Ordonnance::class;
+
     public function definition(): array
     {
         return [

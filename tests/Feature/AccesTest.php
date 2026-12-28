@@ -9,10 +9,10 @@
 
 namespace Tests\Feature;
 
-use App\Models\Agent;
-use App\Models\Facture;
+use Modules\Administration\Models\Agent;
+use Modules\Facturation\Models\Facture;
 use App\Models\License;
-use App\Models\Patient;
+use Modules\Patients\Models\Patient;
 use App\Models\Proprietaite;
 use App\Models\User;
 use App\Services\LicenseService;
