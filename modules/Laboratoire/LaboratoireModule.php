@@ -11,6 +11,8 @@ namespace Modules\Laboratoire;
 
 use App\Modules\Extensions;
 use App\Modules\Module;
+use Modules\Laboratoire\Fhir\ExamenFhir;
+use Modules\Laboratoire\Fhir\ResultatFhir;
 use Modules\Laboratoire\Models\ExamenLabo;
 use Modules\Patients\Models\Patient;
 use Modules\Patients\PatientsModule;
@@ -37,6 +39,9 @@ class LaboratoireModule extends Module
 
     protected function demarrer(): void
     {
+        Extensions::ajouter('fhir', 'DiagnosticReport:labo', fn () => new ExamenFhir);
+        Extensions::ajouter('fhir', 'Observation:labo', fn () => new ResultatFhir);
+
         Patient::resolveRelationUsing('examens', fn (Patient $p) => $p->hasMany(ExamenLabo::class));
         Extensions::ajouter('patient.rattachements', 'examens', fn () => [ExamenLabo::class, 'patient_id']);
         Extensions::ajouter('patient.dossier', 'examens', fn (Patient $p, $user, ?int $limite = 50) => ! $user->estSoignant() ? null : [

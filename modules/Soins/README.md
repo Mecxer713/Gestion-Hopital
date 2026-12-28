@@ -7,6 +7,6 @@ Consultations, fiches médicales, ordonnances et alerte d'allergie.
 - **Modèles** : `Consultation`, `Fiche`, `Ordonnance`, `OrdonnanceLigne`.
 - **Services** : `AllergieService`, `OrdonnanceService`.
 - **Points d'extension ouverts** : `ordonnance.verrou`.
-- **Points d'extension utilisés** : `licence.consultations`, `patient.rattachements`, `patient.documents`, `patient.dossier`, `tableau`, `recherche`, `rapport.activite`.
+- **Points d'extension utilisés** : `fhir`, `licence.consultations`, `patient.rattachements`, `patient.documents`, `patient.dossier`, `tableau`, `recherche`, `rapport.activite`.
 
 Tests du module : `php artisan test modules/Soins/Tests`
