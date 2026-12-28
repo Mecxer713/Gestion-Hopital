@@ -199,31 +199,31 @@ const colonnesPaiements = [
 
             <!-- Bloc KongoFiscal (Affiché uniquement si kongo_code_dgi existe) -->
             <div v-if="facture.kongo_code_dgi" class="px-10 pb-10">
-                <div class="flex justify-between items-end mb-1 text-xs font-bold text-gray-700 uppercase tracking-widest">
+                <div class="flex justify-between items-end mb-1 text-xs font-bold text-secondary-700 uppercase tracking-widest">
                     <span>--- ELÉMENTS DE SÉCURITÉ DE LA FACTURE NORMALISÉE ---</span>
                     <span>ISF: {{ facture.kongo_isf }}</span>
                 </div>
-                <div class="border-4 border-gray-200 p-6 flex justify-between items-center bg-white">
+                <div class="border-4 border-secondary-200 p-6 flex justify-between items-center bg-white">
                     <div class="w-1/3">
                         <!-- QR Code rendu (si c'est une image base64, sinon on pourrait utiliser un composant QR) -->
-                        <img v-if="facture.kongo_qr_code" :src="facture.kongo_qr_code.startsWith('data:') ? facture.kongo_qr_code : 'data:image/png;base64,' + facture.kongo_qr_code" alt="QR Code" class="w-40 h-40 object-contain border border-gray-100" />
+                        <img v-if="facture.kongo_qr_code" :src="facture.kongo_qr_code.startsWith('data:') ? facture.kongo_qr_code : 'data:image/png;base64,' + facture.kongo_qr_code" alt="QR Code" class="w-40 h-40 object-contain border border-secondary-100" />
                     </div>
                     <div class="w-2/3 text-right space-y-2">
                         <div class="mb-4">
-                            <p class="text-sm font-semibold text-gray-800">Code DEF/DGI</p>
-                            <p class="text-lg font-bold font-mono text-gray-900 tracking-tight">{{ facture.kongo_code_dgi }}</p>
+                            <p class="text-sm font-semibold text-secondary-800">Code DEF/DGI</p>
+                            <p class="text-lg font-bold font-mono text-secondary-900 tracking-tight">{{ facture.kongo_code_dgi }}</p>
                         </div>
                         <div class="flex justify-end gap-16 text-sm font-medium">
-                            <span class="text-gray-600">DEF NID:</span>
-                            <span class="font-bold text-gray-900">{{ facture.kongo_nid }}</span>
+                            <span class="text-secondary-600">DEF NID:</span>
+                            <span class="font-bold text-secondary-900">{{ facture.kongo_nid }}</span>
                         </div>
                         <div class="flex justify-end gap-16 text-sm font-medium">
-                            <span class="text-gray-600">DEF Compteurs:</span>
-                            <span class="font-bold text-gray-900">{{ facture.kongo_compteurs }}</span>
+                            <span class="text-secondary-600">DEF Compteurs:</span>
+                            <span class="font-bold text-secondary-900">{{ facture.kongo_compteurs }}</span>
                         </div>
                         <div class="flex justify-end gap-16 text-sm font-medium">
-                            <span class="text-gray-600">DEF Heure:</span>
-                            <span class="font-bold text-gray-900">{{ facture.kongo_heure }}</span>
+                            <span class="text-secondary-600">DEF Heure:</span>
+                            <span class="font-bold text-secondary-900">{{ facture.kongo_heure }}</span>
                         </div>
                     </div>
                 </div>

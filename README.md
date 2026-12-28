@@ -1,6 +1,10 @@
-# MedicarePro, gestion hospitalière
+<img src="public/images/marque/logo.svg" alt="FAVORIX HEALTH" width="360">
+
+# FAVORIX HEALTH, gestion hospitalière
 
 Logiciel de gestion pour un ou plusieurs hôpitaux. Chaque établissement ne voit que ses propres données.
+
+Une solution technologique de Favor Service. Ancien nom : MEDICARE PRO. Règles de marque : [docs/marque/README.md](docs/marque/README.md).
 
 **Auteur : Mecxer Inc.** © 2026 Mecxer Inc.
 

@@ -49,15 +49,15 @@ class StockModule extends Module
 
     public static function menu(): array
     {
-        $entree = fn (string $nom, string $route, string $icone, string $couleur, int $ordre) => [
-            'section' => 'administration', 'nom' => $nom, 'route' => $route, 'icone' => $icone, 'couleur' => $couleur, 'ordre' => $ordre,
+        $entree = fn (string $nom, string $route, string $icone, int $ordre) => [
+            'section' => 'pharmacy', 'nom' => $nom, 'route' => $route, 'icone' => $icone, 'ordre' => $ordre,
         ];
 
         return [
-            $entree('pharmacy', 'produits.index', 'Pill', 'text-rose-500', 370),
-            $entree('suppliers', 'fournisseurs.index', 'Truck', 'text-secondary-500', 371),
-            $entree('purchases', 'commandes.index', 'ShoppingCart', 'text-secondary-500', 372),
-            $entree('receptions', 'receptions.index', 'ClipboardList', 'text-secondary-500', 373),
+            $entree('pharmacy', 'produits.index', 'Pill', 251),
+            $entree('suppliers', 'fournisseurs.index', 'Truck', 252),
+            $entree('purchases', 'commandes.index', 'ShoppingCart', 253),
+            $entree('receptions', 'receptions.index', 'ClipboardList', 254),
         ];
     }
 

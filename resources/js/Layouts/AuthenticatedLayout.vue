@@ -11,6 +11,7 @@ import { provide } from 'vue';
 
 const page = usePage();
 const bannerDismissed = ref(false);
+const menuOuvert = ref(false); // téléphone et tablette
 
 const localShowTenantModal = ref(false);
 const intendedTenantUrl = ref('');
@@ -50,12 +51,13 @@ const bannerColor = computed(() => {
 <template>
     <div class="min-h-screen bg-secondary-50 text-secondary-900 font-sans antialiased lg:flex">
         <!-- Sidebar -->
-        <AppSidebar class="hidden lg:flex" />
+        <AppSidebar :class="{ 'hidden lg:flex': !menuOuvert }" />
+        <div v-if="menuOuvert" class="fixed inset-0 z-30 bg-secondary-900/50 lg:hidden" @click="menuOuvert = false"></div>
 
         <!-- Main Content Area -->
         <div class="flex-1 lg:ml-[272px] flex flex-col min-h-screen transition-all duration-300 ease-in-out">
             <!-- Header -->
-            <AppHeader :user="$page.props.auth.user" />
+            <AppHeader :user="$page.props.auth.user" :menu-ouvert="menuOuvert" @menu="menuOuvert = !menuOuvert" />
 
             <!-- Page Content -->
             <main class="flex-1 p-4 md:p-6 2xl:p-8 mx-auto max-w-screen-2xl w-full">

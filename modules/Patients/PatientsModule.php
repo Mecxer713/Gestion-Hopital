@@ -46,7 +46,7 @@ class PatientsModule extends Module
     public static function menu(): array
     {
         return [[
-            'section' => 'medical', 'nom' => 'patients', 'route' => 'patients.index', 'icone' => 'Users', 'couleur' => 'text-emerald-500', 'ordre' => 100,
+            'section' => 'patients', 'nom' => 'patients', 'route' => 'patients.index', 'icone' => 'Users', 'ordre' => 100,
         ]];
     }
 

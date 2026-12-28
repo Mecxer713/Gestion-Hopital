@@ -47,7 +47,7 @@ const columns = [
                 <template #col-description="{ item }">
                     <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium"
                           :class="{
-                              'bg-blue-100 text-blue-800': item.description === 'created',
+                              'bg-primary-100 text-primary-800': item.description === 'created',
                               'bg-amber-100 text-amber-800': item.description === 'updated',
                               'bg-rose-100 text-rose-800': item.description === 'deleted',
                           }">

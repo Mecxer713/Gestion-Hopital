@@ -43,7 +43,7 @@ class MaterniteModule extends Module
     public static function menu(): array
     {
         return [[
-            'section' => 'medical', 'nom' => 'maternity', 'route' => 'maternite.index', 'icone' => 'Baby', 'couleur' => 'text-pink-500', 'ordre' => 125,
+            'section' => 'medical', 'nom' => 'maternity', 'route' => 'maternite.index', 'icone' => 'Baby', 'ordre' => 125,
         ]];
     }
 

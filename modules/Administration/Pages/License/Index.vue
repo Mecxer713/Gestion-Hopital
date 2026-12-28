@@ -43,7 +43,7 @@ const daysLeft = (dateStr) => {
                 </div>
                 <div>
                     <h2 class="font-bold text-2xl text-secondary-900 tracking-tight">Licence & Abonnement</h2>
-                    <p class="text-sm text-secondary-400 mt-0.5">Gérez votre abonnement MediCare Pro</p>
+                    <p class="text-sm text-secondary-400 mt-0.5">Gérez votre abonnement FAVORIX HEALTH</p>
                 </div>
             </div>
         </template>
@@ -66,7 +66,7 @@ const daysLeft = (dateStr) => {
                 <div
                     class="absolute inset-0"
                     :class="activeLicense
-                        ? 'bg-gradient-to-br from-emerald-50 via-teal-50 to-white'
+                        ? 'bg-gradient-to-br from-emerald-50 via-accent-50 to-white'
                         : 'bg-gradient-to-br from-orange-50 via-amber-50 to-white'"
                 ></div>
 
@@ -75,7 +75,7 @@ const daysLeft = (dateStr) => {
                     :class="activeLicense ? 'bg-emerald-400' : 'bg-orange-400'">
                 </div>
                 <div class="absolute -bottom-6 -left-6 w-28 h-28 rounded-full opacity-5"
-                    :class="activeLicense ? 'bg-teal-400' : 'bg-amber-400'">
+                    :class="activeLicense ? 'bg-accent-400' : 'bg-amber-400'">
                 </div>
 
                 <div class="relative p-6 sm:p-8">

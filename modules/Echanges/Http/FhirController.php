@@ -36,8 +36,8 @@ class FhirController extends Controller
             'kind' => 'instance',
             'fhirVersion' => ServeurFhir::VERSION,
             'format' => ['json'],
-            'software' => ['name' => 'MedicarePro'],
-            'implementation' => ['description' => 'MedicarePro, Mecxer Inc.', 'url' => url('api/fhir')],
+            'software' => ['name' => 'FAVORIX HEALTH'],
+            'implementation' => ['description' => 'FAVORIX HEALTH, Favor Service', 'url' => url('api/fhir')],
             'rest' => [[
                 'mode' => 'server',
                 'security' => ['description' => 'Jeton remis par l\'hôpital, dans l\'en-tête Authorization: Bearer.'],

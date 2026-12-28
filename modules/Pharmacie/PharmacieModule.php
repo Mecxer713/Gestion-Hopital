@@ -45,7 +45,7 @@ class PharmacieModule extends Module
     public static function menu(): array
     {
         return [[
-            'section' => 'administration', 'nom' => 'dispensing', 'route' => 'delivrances.index', 'icone' => 'PackageCheck', 'couleur' => 'text-rose-500', 'ordre' => 360,
+            'section' => 'pharmacy', 'nom' => 'dispensing', 'route' => 'delivrances.index', 'icone' => 'PackageCheck', 'ordre' => 250,
         ]];
     }
 

@@ -38,7 +38,7 @@ class EchangesModule extends Module
     public static function menu(): array
     {
         return [[
-            'section' => 'system', 'nom' => 'exchanges', 'route' => 'echanges.index', 'icone' => 'Network', 'couleur' => 'text-primary-500', 'ordre' => 407,
+            'section' => 'system', 'nom' => 'exchanges', 'route' => 'echanges.index', 'icone' => 'Network', 'ordre' => 407,
         ]];
     }
 }

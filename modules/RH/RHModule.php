@@ -47,8 +47,8 @@ class RHModule extends Module
     public static function menu(): array
     {
         return [
-            ['section' => 'administration', 'nom' => 'leaves', 'route' => 'conges.index', 'icone' => 'Umbrella', 'couleur' => 'text-sky-500', 'ordre' => 311],
-            ['section' => 'administration', 'nom' => 'contracts', 'route' => 'contrats.index', 'icone' => 'IdCard', 'couleur' => 'text-indigo-500', 'ordre' => 312],
+            ['section' => 'administration', 'nom' => 'leaves', 'route' => 'conges.index', 'icone' => 'Umbrella', 'ordre' => 322],
+            ['section' => 'administration', 'nom' => 'contracts', 'route' => 'contrats.index', 'icone' => 'IdCard', 'ordre' => 323],
         ];
     }
 }
