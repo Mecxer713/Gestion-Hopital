@@ -9,6 +9,9 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Bootstrap\LoadConfiguration;
 use App\Modules\Registre;
 use Illuminate\Support\Facades\Route;
 use LogicException;
@@ -16,15 +19,21 @@ use Tests\TestCase;
 
 class ModulesTest extends TestCase
 {
-    protected function tearDown(): void
+    private array $desactives = [];
+
+    /** Réglé juste après la lecture de la configuration, quel que soit le fichier .env du poste. */
+    public function createApplication()
     {
-        unset($_ENV['MODULES_DESACTIVES'], $_SERVER['MODULES_DESACTIVES']);
-        parent::tearDown();
+        $app = require Application::inferBasePath() . '/bootstrap/app.php';
+        $app->afterBootstrapping(LoadConfiguration::class, fn ($app) => $app['config']->set('modules.desactives', $this->desactives));
+        $app->make(Kernel::class)->bootstrap();
+
+        return $app;
     }
 
     public function test_un_module_coupe_disparait_sans_toucher_aux_autres(): void
     {
-        $_ENV['MODULES_DESACTIVES'] = $_SERVER['MODULES_DESACTIVES'] = 'Agenda, Pharmacie';
+        $this->desactives = ['Agenda', 'Pharmacie'];
         $this->refreshApplication();
 
         $this->assertFalse(Route::has('rendezvous.index'));
