@@ -3,6 +3,7 @@
 import { Link, router } from '@inertiajs/vue3';
 import { ref, watch } from 'vue';
 import Carte from '@/Components/Carte.vue';
+import Imprimer from '@/Components/Imprimer.vue';
 import PageModule from '@/Components/PageModule.vue';
 import Pagination from '@/Components/Pagination.vue';
 import TableauSimple from '@/Components/TableauSimple.vue';
@@ -37,7 +38,7 @@ const annuler = (d) => {
             <TableauSimple :colonnes="[{ key: 'date', label: 'Date' }, { key: 'ordonnance', label: 'Ordonnance' }, { key: 'patient', label: 'Patient' }, { key: 'agent', label: 'Agent' }, { key: 'facture', label: 'Facture' }, { key: 'statut', label: 'Statut' }, { key: 'actions', label: '', droite: true }]" :lignes="delivrances">
                 <template #date="{ ligne }">{{ dateHeure(ligne.date) }}</template>
                 <template #statut="{ ligne }"><span v-if="ligne.statut" class="rounded-full px-2.5 py-0.5 text-xs font-medium" :class="teinte(ligne.statut)">{{ ligne.statut }}</span></template>
-                <template #actions="{ ligne }"><button v-if="ligne.annulable" type="button" class="text-danger-600 hover:underline" @click="annuler(ligne)">Annuler</button></template>
+                <template #actions="{ ligne }"><Imprimer class="mr-3" type="medicament" :id="ligne.id" /><button v-if="ligne.annulable" type="button" class="text-danger-600 hover:underline" @click="annuler(ligne)">Annuler</button></template>
             </TableauSimple>
         </Carte>
     </PageModule>

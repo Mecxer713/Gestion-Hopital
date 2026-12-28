@@ -11,8 +11,10 @@ namespace Modules\Imagerie;
 
 use App\Modules\Extensions;
 use App\Modules\Module;
+use App\Support\Etiquette;
 use Illuminate\Support\Carbon;
 use Modules\Imagerie\Fhir\ImagerieFhir;
+use Modules\Imagerie\Http\ImagerieController;
 use Modules\Imagerie\Models\DemandeImagerie;
 use Modules\Patients\Models\Patient;
 use Modules\Patients\PatientsModule;
@@ -70,5 +72,20 @@ class ImagerieModule extends Module
         ]);
         Extensions::ajouter('rapport.activite', 'imagerie', fn ($debut, $fin) => ['Examens d\'imagerie' => DemandeImagerie::whereBetween('realise_le', [$debut, $fin])->count()]);
         Extensions::ajouter('sauvegarde.dossiers', 'imagerie', fn () => 'imagerie');
+        Extensions::ajouter('etiquettes', 'imagerie', fn () => [
+            'titre' => 'Examen d\'imagerie', 'module' => 'Imagerie', 'droit' => 'IMAGERIE:READ', 'largeur' => 62, 'hauteur' => 29,
+            'champs' => ['num_demande' => 'N° de demande', 'modalite' => 'Examen', 'region' => 'Région', 'date' => 'Date', 'nom' => 'Patient', 'num_dossier' => 'N° de dossier'],
+            'exemple' => ['num_demande' => 'IMG-2026-00008', 'modalite' => 'Radiographie', 'region' => 'Thorax de face', 'date' => '28/12/2026', 'nom' => 'KABONGO Marie', 'num_dossier' => 'P-2026-00012'],
+            'elements' => [Etiquette::texte('{nom}', 2, 2, 58, 4.5, 10, true), Etiquette::texte('Dossier {num_dossier}', 2, 7, 58, 4), Etiquette::texte('{modalite}, {region}', 2, 11, 58, 4), Etiquette::code('code128', '{num_demande}', 2, 16, 58, 7), Etiquette::texte('{num_demande}  {date}', 2, 24, 58, 4, 7)],
+            'donnees' => function (int $id) {
+                $d = DemandeImagerie::with('patient')->findOrFail($id);
+
+                return [[
+                'num_demande' => $d->num_demande, 'modalite' => $d->modalite, 'region' => $d->region, 'date' => $d->created_at?->format('d/m/Y'), 'nom' => $d->patient?->nom_pat, 'num_dossier' => $d->patient?->num_dossier,
+            ]];
+            },
+        ]);
+        Extensions::ajouter('documents', 'imagerie', fn () => ['titre' => 'Compte rendu d\'imagerie', 'module' => 'Imagerie', 'droit' => 'IMAGERIE:PRINT', 'url' => fn (int $id) => route('imagerie.pdf', $id),
+            'pdf' => fn (int $id) => app(ImagerieController::class)->pdf(DemandeImagerie::findOrFail($id)), 'patient' => fn (int $id) => DemandeImagerie::findOrFail($id)->patient]);
     }
 }

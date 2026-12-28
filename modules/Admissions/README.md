@@ -8,6 +8,6 @@ Accueil et admissions : chaque visite ouvre le compte du patient et le place dan
 - **Modèles** : `Visite`.
 - **Services** : `AdmissionService`.
 - **Points d'extension ouverts** : `visite.ouverte`.
-- **Points d'extension utilisés** : `patient.arrive`, `patient.rattache`, `service.patients`, `patient.rattachements`, `patient.dossier`, `rapport.activite`.
+- **Points d'extension utilisés** : `patient.arrive`, `patient.rattache`, `service.patients`, `patient.rattachements`, `patient.dossier`, `rapport.activite`, `etiquettes`.
 
 Tests du module : `php artisan test modules/Admissions/Tests`

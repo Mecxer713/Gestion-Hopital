@@ -8,7 +8,8 @@ import Champ from '@/Components/Champ.vue';
 import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import Validation from '@/Components/Validation.vue';
-import { peutRoute } from '@/droits';
+import { peut, peutRoute } from '@/droits';
+import Imprimer from '@/Components/Imprimer.vue';
 import PageModule from '@/Components/PageModule.vue';
 import { dateHeure } from '@/format';
 
@@ -33,6 +34,8 @@ const taille = (o) => (o > 1048576 ? `${(o / 1048576).toFixed(1)} Mo` : `${Math.
     <PageModule :titre="`${demande.modalite} : ${demande.region}`" :sous-titre="`${demande.num_demande} · ${demande.statut}`" :retour="route('imagerie.index')" largeur="max-w-5xl">
         <template #actions>
             <Bouton v-if="demande.statut === 'Demandé' && peutRoute('imagerie.destroy')" variante="danger" @click="supprimer">Supprimer</Bouton>
+            <Imprimer type="imagerie" :id="demande.id" texte="Étiquette" />
+            <Imprimer v-if="signe && peut('IMAGERIE:PRINT')" genre="document" type="imagerie" :id="demande.id" texte="Imprimer" />
             <Bouton v-if="signe" externe target="_blank" :href="route('imagerie.pdf', demande.id)">Compte rendu (PDF)</Bouton>
         </template>
         <Carte titre="Demande">

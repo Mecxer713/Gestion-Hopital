@@ -12,6 +12,7 @@ namespace Modules\Formulaires;
 use App\Modules\Extensions;
 use App\Modules\Module;
 use App\Support\Tenant;
+use Modules\Formulaires\Http\FichePatientController;
 use Modules\Formulaires\Models\FichePatient;
 use Modules\Formulaires\Models\Formulaire;
 use Modules\Patients\Models\Patient;
@@ -65,5 +66,7 @@ class FormulairesModule extends Module
                 'lien' => ['texte' => $f->titre, 'url' => route('fiches-patient.show', $f)],
             ]),
         ]);
+        Extensions::ajouter('documents', 'fiche', fn () => ['titre' => 'Fiche patient', 'module' => 'Formulaires', 'droit' => 'FICHES_PATIENT:PRINT', 'url' => fn (int $id) => route('fiches-patient.pdf', $id),
+            'pdf' => fn (int $id) => app(FichePatientController::class)->pdf(request(), FichePatient::findOrFail($id)), 'patient' => fn (int $id) => FichePatient::findOrFail($id)->patient]);
     }
 }

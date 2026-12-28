@@ -16,6 +16,7 @@ return [
     'liste' => [
         Modules\Administration\AdministrationModule::class,
         Modules\Exploitation\ExploitationModule::class,
+        Modules\Impression\ImpressionModule::class,
         Modules\Patients\PatientsModule::class,
         Modules\Confidentialite\ConfidentialiteModule::class,
         Modules\Formulaires\FormulairesModule::class,

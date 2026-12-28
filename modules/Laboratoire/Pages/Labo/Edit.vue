@@ -8,8 +8,9 @@ import Carte from '@/Components/Carte.vue';
 import Champ from '@/Components/Champ.vue';
 import InputError from '@/Components/InputError.vue';
 import Validation from '@/Components/Validation.vue';
-import { peutRoute } from '@/droits';
+import { peut, peutRoute } from '@/droits';
 import { dateHeure } from '@/format';
+import Imprimer from '@/Components/Imprimer.vue';
 import PageModule from '@/Components/PageModule.vue';
 import PatientSelect from '@modules/Patients/Components/PatientSelect.vue';
 
@@ -40,7 +41,7 @@ const anormal = (r) => {
 
 <template>
     <PageModule :titre="`Examen ${examen.num_examen}`" :retour="route('labo.index')" largeur="max-w-6xl">
-        <template #actions><Bouton v-if="examen.valide_le" externe target="_blank" variante="neutre" :href="route('labo.pdf', examen.id)">Compte rendu PDF</Bouton></template>
+        <template #actions><Imprimer type="echantillon" :id="examen.id" texte="Étiquette du tube" /><Imprimer v-if="examen.valide_le && peut('LABO:PRINT')" genre="document" type="labo" :id="examen.id" texte="Imprimer" /><Bouton v-if="examen.valide_le" externe target="_blank" variante="neutre" :href="route('labo.pdf', examen.id)">Compte rendu PDF</Bouton></template>
         <Carte titre="Prélèvement">
             <p v-if="examen.preleve_le" class="text-sm text-secondary-700">{{ examen.nature_prelevement }}, prélevé le {{ dateHeure(examen.preleve_le) }}.</p>
             <form v-else-if="!examen.valide_le && peutRoute('labo.prelever')" class="flex flex-wrap items-end gap-4" @submit.prevent="prelevement.post(route('labo.prelever', examen.id), { preserveScroll: true })">

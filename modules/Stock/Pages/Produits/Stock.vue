@@ -4,6 +4,7 @@ import { useForm } from '@inertiajs/vue3';
 import Bouton from '@/Components/Bouton.vue';
 import Carte from '@/Components/Carte.vue';
 import Champ from '@/Components/Champ.vue';
+import Imprimer from '@/Components/Imprimer.vue';
 import PageModule from '@/Components/PageModule.vue';
 import TableauSimple from '@/Components/TableauSimple.vue';
 import { aujourdhui, date, dateHeure } from '@/format';
@@ -20,6 +21,7 @@ const envoyer = () => form.post(route('produits.inventaire', props.produit.id), 
 
 <template>
     <PageModule :titre="produit.designation_prod" :sous-titre="`${produit.quantite} ${produit.unite_mesure} en stock`" :retour="route('produits.index')" largeur="max-w-5xl">
+        <template #actions><Imprimer type="produit" :id="produit.id" texte="Étiquette" /></template>
         <Carte titre="Lots et inventaire" aide="Corrigez les quantités comptées. Mettez 0 pour un lot perdu ou détruit.">
             <form @submit.prevent="envoyer">
                 <TableauSimple :colonnes="[{ key: 'numero_lot', label: 'Lot' }, { key: 'date_peremption', label: 'Péremption' }, { key: 'quantite', label: 'En stock', droite: true }, { key: 'compte', label: 'Compté', droite: true }]" :lignes="lots" vide="Aucun lot en stock.">
