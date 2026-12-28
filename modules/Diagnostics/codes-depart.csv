@@ -1,0 +1,48 @@
+code;libelle;a_declarer
+A00;Choléra;oui
+A01;Fièvres typhoïde et paratyphoïde;oui
+A09;Diarrhée et gastroentérite d'origine présumée infectieuse;non
+A15;Tuberculose de l'appareil respiratoire, confirmée;oui
+A20;Peste;oui
+A39;Infection à méningocoques;oui
+A64;Maladie sexuellement transmissible, sans précision;non
+A80;Poliomyélite aiguë;oui
+A82;Rage;oui
+A95;Fièvre jaune;oui
+A98.4;Maladie à virus Ebola;oui
+B04;Variole simienne (mpox);oui
+B05;Rougeole;oui
+B24;Immunodéficience humaine virale (VIH), sans précision;non
+B50;Paludisme à Plasmodium falciparum;non
+B54;Paludisme, sans précision;non
+B65;Schistosomiase (bilharziose);non
+B82;Parasitose intestinale, sans précision;non
+D50;Anémie par carence en fer;non
+D57;Affections drépanocytaires;non
+E11;Diabète sucré de type 2;non
+E14;Diabète sucré, sans précision;non
+E43;Malnutrition protéino-énergétique grave;non
+E44;Malnutrition protéino-énergétique modérée ou légère;non
+G00;Méningite bactérienne;oui
+G40;Épilepsie;non
+I10;Hypertension essentielle;non
+I50;Insuffisance cardiaque;non
+I64;Accident vasculaire cérébral;non
+J06;Infection aiguë des voies respiratoires supérieures;non
+J18;Pneumopathie à micro-organisme non précisé;non
+J45;Asthme;non
+K29;Gastrite et duodénite;non
+K35;Appendicite aiguë;non
+K40;Hernie inguinale;non
+L08;Autre infection de la peau et du tissu sous-cutané;non
+N39.0;Infection des voies urinaires, siège non précisé;non
+O14;Prééclampsie;non
+O72;Hémorragie du post-partum;non
+O80;Accouchement unique et spontané;non
+P07;Prématurité ou petit poids de naissance;non
+P21;Asphyxie obstétricale à la naissance;non
+P36;Infection bactérienne du nouveau-né;non
+R50;Fièvre d'origine autre ou inconnue;non
+T14;Traumatisme d'une région du corps non précisée;non
+T30;Brûlure, partie du corps non précisée;non
+U07.1;COVID-19, virus identifié;oui

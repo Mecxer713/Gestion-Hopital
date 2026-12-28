@@ -1,5 +1,6 @@
 /*! @author Mecxer Inc. | © 2026 Mecxer Inc. */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+/* Police servie par le logiciel : l'hôpital peut travailler sans Internet. */
+@import '@fontsource-variable/outfit';
 
 @tailwind base;
 @tailwind components;
