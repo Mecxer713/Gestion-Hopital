@@ -24,6 +24,15 @@ class Paiement extends Model
 
     protected $guarded = [];
 
+    protected static function booted(): void
+    {
+        // Sans change, ce qui est reçu est ce qui est compté.
+        static::creating(function (Paiement $paiement) {
+            $paiement->montant_recu ??= $paiement->montant;
+            $paiement->devise_recue ??= $paiement->devise;
+        });
+    }
+
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()

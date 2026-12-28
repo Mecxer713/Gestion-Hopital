@@ -17,6 +17,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Modules\Facturation\Models\Couverture;
 use Modules\Facturation\Models\Facture;
 use Modules\Facturation\Models\Paiement;
+use Modules\Facturation\Portail\FacturePortail;
 use Modules\Facturation\Services\PayeurService;
 use Modules\Patients\Models\Patient;
 use Modules\Patients\PatientsModule;
@@ -53,6 +54,15 @@ class FacturationModule extends Module
 
     protected function demarrer(): void
     {
+        Extensions::ajouter('portail', 'facture', fn () => app(FacturePortail::class));
+        // Sommes du mois par devise.
+        Extensions::ajouter('rapport.recettes', 'facturation', fn ($debut, $fin) => [
+            'facture' => Facture::where('statut', '!=', Facture::ANNULEE)->whereBetween('date_facture', [$debut->toDateString(), $fin->toDateString()])->groupBy('devise')
+                ->selectRaw('devise, sum(montant_total) as total')->toBase()->pluck('total', 'devise')->map(fn ($t) => (float) $t)->all(),
+            'encaisse' => Paiement::valides()->whereBetween('recu_le', [$debut, $fin])->groupBy('devise_recue')
+                ->selectRaw('devise_recue, sum(montant_recu) as total')->toBase()->pluck('total', 'devise_recue')->map(fn ($t) => (float) $t)->all(),
+        ]);
+
         $this->callAfterResolving(Schedule::class, fn (Schedule $schedule) => $schedule->command('factures:declarer')->hourly()->withoutOverlapping());
 
         Patient::resolveRelationUsing('factures', fn (Patient $p) => $p->hasMany(Facture::class));
