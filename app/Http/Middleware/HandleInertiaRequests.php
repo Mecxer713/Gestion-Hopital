@@ -75,6 +75,8 @@ class HandleInertiaRequests extends Middleware
                 'limit'         => 0,
             ]),
 
+            'menu' => fn () => $request->user() ? \App\Modules\Registre::menu($request->user()) : [],
+
             'flash' => [
                 'success' => $request->session()->get('success'),
                 'error'   => $request->session()->get('error'),
