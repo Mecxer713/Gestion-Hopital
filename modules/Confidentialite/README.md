@@ -7,6 +7,6 @@ Journal des accès aux dossiers, consentements du patient et copie de son dossie
 - **Modèles** : `AccesDossier`, `Consentement`.
 - **Services** : `JournalAcces`.
 - **Points d'extension ouverts** : `patient.dossier`.
-- **Points d'extension utilisés** : `acces.tracer`, `patient.consentement`, `patient.rattachements`, `patient.dossier`.
+- **Points d'extension utilisés** : `patients.refus`, `acces.tracer`, `patient.consentement`, `patient.rattachements`, `patient.dossier`.
 
 Tests du module : `php artisan test modules/Confidentialite/Tests`

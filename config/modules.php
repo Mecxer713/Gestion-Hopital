@@ -21,10 +21,12 @@ return [
         Modules\Stock\StockModule::class,
         Modules\Soins\SoinsModule::class,
         Modules\Laboratoire\LaboratoireModule::class,
+        Modules\Imagerie\ImagerieModule::class,
         Modules\Facturation\FacturationModule::class,
         Modules\Pharmacie\PharmacieModule::class,
         Modules\Hospitalisation\HospitalisationModule::class,
         Modules\Agenda\AgendaModule::class,
+        Modules\Echanges\EchangesModule::class,
         Modules\Rapports\RapportsModule::class,
     ],
 

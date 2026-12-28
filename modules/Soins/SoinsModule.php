@@ -13,6 +13,8 @@ use App\Modules\Extensions;
 use App\Modules\Module;
 use Modules\Patients\Models\Patient;
 use Modules\Patients\PatientsModule;
+use Modules\Soins\Fhir\ConsultationFhir;
+use Modules\Soins\Fhir\PrescriptionFhir;
 use Modules\Soins\Models\Consultation;
 use Modules\Soins\Models\Fiche;
 use Modules\Soins\Models\Ordonnance;
@@ -47,6 +49,9 @@ class SoinsModule extends Module
 
     protected function demarrer(): void
     {
+        Extensions::ajouter('fhir', 'Encounter:consultation', fn () => new ConsultationFhir);
+        Extensions::ajouter('fhir', 'MedicationRequest:ligne', fn () => new PrescriptionFhir);
+
         Patient::resolveRelationUsing('consultations', fn (Patient $p) => $p->hasMany(Consultation::class, 'numP'));
         Patient::resolveRelationUsing('fiches', fn (Patient $p) => $p->hasMany(Fiche::class, 'numP'));
         Patient::resolveRelationUsing('ordonnances', fn (Patient $p) => $p->hasMany(Ordonnance::class));
