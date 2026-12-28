@@ -9,8 +9,8 @@
 
 namespace Tests\Feature;
 
-use App\Models\ExamenLabo;
-use App\Models\Patient;
+use Modules\Laboratoire\Models\ExamenLabo;
+use Modules\Patients\Models\Patient;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 use Illuminate\Support\Facades\Broadcast;
@@ -84,7 +84,7 @@ class CloisonnementTest extends HospitalTestCase
             $this->post('/factures', $this->facture())->assertSessionHasNoErrors();
         }
 
-        $this->assertSame(2, \App\Models\Facture::withoutGlobalScopes()->where('num_facture', 'FAC-000001')->count());
+        $this->assertSame(2, \Modules\Facturation\Models\Facture::withoutGlobalScopes()->where('num_facture', 'FAC-000001')->count());
     }
 
     public function test_un_admin_ne_voit_que_le_journal_de_son_hopital(): void

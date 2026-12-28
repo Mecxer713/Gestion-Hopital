@@ -10,10 +10,13 @@
 namespace Database\Factories;
 
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Modules\Stock\Models\Produit;
 use App\Models\Proprietaite;
 
 class ProduitFactory extends Factory
 {
+    protected $model = Produit::class;
+
     public function definition(): array
     {
         return [

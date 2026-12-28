@@ -10,10 +10,13 @@
 namespace Database\Factories;
 
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Modules\Soins\Models\Fiche;
 use App\Models\Proprietaite;
 
 class FicheFactory extends Factory
 {
+    protected $model = Fiche::class;
+
     public function definition(): array
     {
         return [

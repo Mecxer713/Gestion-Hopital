@@ -12,6 +12,7 @@ namespace App\Providers;
 use App\Modules\Extensions;
 use App\Modules\Registre;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\ServiceProvider;
 
 class ModulesServiceProvider extends ServiceProvider
@@ -31,6 +32,13 @@ class ModulesServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Nom enregistré en base (journal, rôles) : il reste le même si une classe change de module.
+        foreach (glob(base_path('modules/*/Models/*.php')) as $fichier) {
+            $modele = basename($fichier, '.php');
+            $morphes["App\\Models\\{$modele}"] = 'Modules\\' . basename(dirname($fichier, 2)) . "\\Models\\{$modele}";
+        }
+        Relation::morphMap($morphes ?? []);
+
         // Les fabriques restent dans database/factories, quel que soit le module du modèle.
         Factory::guessFactoryNamesUsing(fn (string $modele) => 'Database\\Factories\\' . class_basename($modele) . 'Factory');
     }

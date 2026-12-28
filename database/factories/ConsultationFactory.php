@@ -10,10 +10,13 @@
 namespace Database\Factories;
 
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Modules\Soins\Models\Consultation;
 use App\Models\Proprietaite;
 
 class ConsultationFactory extends Factory
 {
+    protected $model = Consultation::class;
+
     public function definition(): array
     {
         return [
