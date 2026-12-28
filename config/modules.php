@@ -18,6 +18,7 @@ return [
         Modules\Exploitation\ExploitationModule::class,
         Modules\Patients\PatientsModule::class,
         Modules\Confidentialite\ConfidentialiteModule::class,
+        Modules\Formulaires\FormulairesModule::class,
         Modules\Stock\StockModule::class,
         Modules\Soins\SoinsModule::class,
         Modules\Laboratoire\LaboratoireModule::class,
