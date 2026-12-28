@@ -30,6 +30,10 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->report(function (Throwable $e) {
+            \App\Support\AlerteErreur::envoyer($e);
+        });
+
         $exceptions->respond(function (Response $response, Throwable $exception, Request $request) {
             if (!app()->environment(['local', 'testing']) && in_array($response->getStatusCode(), [500, 503, 404, 403])) {
                 return Inertia::render('Errors/Index', ['status' => $response->getStatusCode()])
@@ -49,6 +53,8 @@ return Application::configure(basePath: dirname(__DIR__))
         });
 
         $exceptions->shouldRenderJsonWhen(
-            fn (Request $request) => $request->is('api/*'),
+            // L'agenda appelle le serveur avec axios et attend ses erreurs en JSON.
+            fn (Request $request) => $request->is('api/*')
+                || ($request->expectsJson() && ! $request->hasHeader('X-Inertia')),
         );
     })->create();
