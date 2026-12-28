@@ -59,26 +59,26 @@ class SoinsModule extends Module
         Extensions::ajouter('patient.documents', 'ordonnance', fn () => [Ordonnance::class, 'num_ordonnance', 'nom_malade', 'datedes']);
 
         $constantes = fn ($l) => "{$l->poids} kg · {$l->temperature} °C · {$l->taille} m";
-        Extensions::ajouter('patient.dossier', 'consultations', fn (Patient $p, $user) => ! $user->estSoignant() ? null : [
+        Extensions::ajouter('patient.dossier', 'consultations', fn (Patient $p, $user, ?int $limite = 50) => ! $user->estSoignant() ? null : [
             'titre' => 'Consultations', 'ordre' => 10,
             'colonnes' => [['key' => 'date', 'label' => 'Date', 'type' => 'date'], ['key' => 'observation', 'label' => 'Observation'], ['key' => 'constantes', 'label' => 'Constantes'], ['key' => 'lien', 'label' => '', 'type' => 'lien']],
-            'lignes' => $p->consultations()->latest('dateCreation')->limit(50)->get()->map(fn ($c) => [
+            'lignes' => $p->consultations()->latest('dateCreation')->limit($limite)->get()->map(fn ($c) => [
                 'id' => $c->id, 'date' => $c->dateCreation, 'observation' => $c->observation, 'constantes' => $constantes($c),
                 'lien' => ['texte' => 'Ouvrir', 'url' => route('consultations.edit', $c)],
             ]),
         ]);
-        Extensions::ajouter('patient.dossier', 'ordonnances', fn (Patient $p, $user) => ! $user->estSoignant() ? null : [
-            'titre' => 'Ordonnances', 'ordre' => 20, 'action' => ['texte' => 'Prescrire', 'url' => route('ordonnances.create', ['patient' => $p->id])],
+        Extensions::ajouter('patient.dossier', 'ordonnances', fn (Patient $p, $user, ?int $limite = 50) => ! $user->estSoignant() ? null : [
+            'titre' => 'Ordonnances', 'ordre' => 20, 'action' => ['texte' => 'Prescrire', 'url' => route('ordonnances.create', ['patient' => $p->id]), 'entete' => true],
             'colonnes' => [['key' => 'date', 'label' => 'Date', 'type' => 'date'], ['key' => 'lien', 'label' => 'Numéro', 'type' => 'lien'], ['key' => 'medicaments', 'label' => 'Médicaments'], ['key' => 'medecin', 'label' => 'Médecin']],
-            'lignes' => $p->ordonnances()->latest('datedes')->limit(50)->get()->map(fn ($o) => [
+            'lignes' => $p->ordonnances()->latest('datedes')->limit($limite)->get()->map(fn ($o) => [
                 'id' => $o->id, 'date' => $o->datedes, 'medicaments' => $o->medicaments, 'medecin' => $o->nom_medecin,
                 'lien' => ['texte' => $o->num_ordonnance, 'url' => route('ordonnances.pdf', $o), 'fichier' => true],
             ]),
         ]);
-        Extensions::ajouter('patient.dossier', 'fiches', fn (Patient $p, $user) => ! $user->estSoignant() ? null : [
+        Extensions::ajouter('patient.dossier', 'fiches', fn (Patient $p, $user, ?int $limite = 50) => ! $user->estSoignant() ? null : [
             'titre' => 'Fiches', 'ordre' => 90,
             'colonnes' => [['key' => 'date', 'label' => 'Date', 'type' => 'date'], ['key' => 'numero', 'label' => 'Numéro'], ['key' => 'constantes', 'label' => 'Constantes']],
-            'lignes' => $p->fiches()->latest('dateCreation')->limit(50)->get()->map(fn ($f) => ['id' => $f->id, 'date' => $f->dateCreation, 'numero' => $f->numF, 'constantes' => $constantes($f)]),
+            'lignes' => $p->fiches()->latest('dateCreation')->limit($limite)->get()->map(fn ($f) => ['id' => $f->id, 'date' => $f->dateCreation, 'numero' => $f->numF, 'constantes' => $constantes($f)]),
         ]);
 
         Extensions::ajouter('tableau', 'soins', fn () => ['stats' => ['consultations' => Consultation::count()]]);

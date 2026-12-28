@@ -47,10 +47,10 @@ class HospitalisationModule extends Module
         Extensions::ajouter('patient.rattachements', 'hebergements', fn () => [Hebergement::class, 'patient_id']);
         Extensions::ajouter('patient.fusion.refus', 'hospitalisation', fn (Patient $a, Patient $b) => $a->hebergements()->enCours()->exists() && $b->hebergements()->enCours()->exists()
             ? 'Les deux dossiers ont un séjour en cours. Enregistrez d\'abord une sortie.' : null);
-        Extensions::ajouter('patient.dossier', 'hebergements', fn (Patient $p, $user) => ! $user->hasAnyRole(self::ROLES) ? null : [
+        Extensions::ajouter('patient.dossier', 'hebergements', fn (Patient $p, $user, ?int $limite = 50) => ! $user->hasAnyRole(self::ROLES) ? null : [
             'titre' => 'Séjours', 'ordre' => 50,
             'colonnes' => [['key' => 'entree', 'label' => 'Entrée', 'type' => 'date'], ['key' => 'sortie', 'label' => 'Sortie', 'type' => 'date', 'vide' => 'Présent'], ['key' => 'numero', 'label' => 'Chambre'], ['key' => 'motif', 'label' => 'Motif']],
-            'lignes' => $p->hebergements()->latest('dateCreation')->limit(50)->get()->map(fn ($h) => ['id' => $h->id, 'entree' => $h->dateCreation, 'sortie' => $h->dateSortie, 'numero' => $h->numero, 'motif' => $h->motif]),
+            'lignes' => $p->hebergements()->latest('dateCreation')->limit($limite)->get()->map(fn ($h) => ['id' => $h->id, 'entree' => $h->dateCreation, 'sortie' => $h->dateSortie, 'numero' => $h->numero, 'motif' => $h->motif]),
         ]);
         Extensions::ajouter('tableau', 'hospitalisation', fn () => ['stats' => ['lits_total' => (int) Chambre::sum('capacite'), 'lits_occupes' => Hebergement::enCours()->count()]]);
         Extensions::ajouter('rapport.activite', 'hospitalisation', fn ($debut, $fin) => [

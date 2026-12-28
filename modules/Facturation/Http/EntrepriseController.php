@@ -14,8 +14,10 @@ use App\Support\Tenant;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
-use Modules\Facturation\Models\Facture;
+use Modules\Facturation\Models\Couverture;
+use Modules\Facturation\Models\FacturePayeur;
 use Modules\Facturation\Models\ReleveEntreprise;
 use Modules\Facturation\Services\ConventionService;
 use Modules\Patients\Models\Entreprise;
@@ -28,6 +30,7 @@ class EntrepriseController extends Controller
     {
         return Inertia::render('Entreprises/Index', [
             'entreprises' => Entreprise::withCount('patients')->orderBy('nom_entrep')->get(),
+            'types' => Entreprise::TYPES,
         ]);
     }
 
@@ -35,17 +38,18 @@ class EntrepriseController extends Controller
     {
         $entreprise = Entreprise::create($this->valider($request));
 
-        return redirect()->route('entreprises.show', $entreprise)->with('success', 'Entreprise ajoutée.');
+        return redirect()->route('entreprises.show', $entreprise)->with('success', 'Payeur ajouté.');
     }
 
     public function show(Entreprise $entreprise)
     {
         return Inertia::render('Entreprises/Show', [
             'entreprise' => $entreprise,
-            'a_relever' => Facture::where('entreprise_id', $entreprise->id)->where('part_entreprise', '>', 0)
-                ->whereNull('releve_entreprise_id')->where('statut', '!=', Facture::ANNULEE)
-                ->orderBy('date_facture')->get(),
-            'releves' => ReleveEntreprise::where('entreprise_id', $entreprise->id)->withCount('factures')->latest('id')->get(),
+            'a_relever' => $this->conventions->aRelever($entreprise)->get()->sortBy('facture.date_facture')->map(fn (FacturePayeur $p) => [
+                ...$p->facture->only(['id', 'date_facture', 'num_facture', 'nom_patient', 'devise']), 'num_affilie' => $p->num_affilie, 'montant' => $p->montant,
+            ])->values(),
+            'types' => Entreprise::TYPES,
+            'releves' => ReleveEntreprise::where('entreprise_id', $entreprise->id)->withCount('lignes as factures_count')->latest('id')->get(),
         ]);
     }
 
@@ -54,17 +58,17 @@ class EntrepriseController extends Controller
     {
         $entreprise->update($this->valider($request, $entreprise));
 
-        return redirect()->back()->with('success', 'Entreprise mise à jour.');
+        return redirect()->back()->with('success', 'Payeur mis à jour.');
     }
 
     public function destroy(Entreprise $entreprise)
     {
-        if ($entreprise->patients()->exists()) {
-            return redirect()->back()->with('error', 'Des patients sont rattachés à cette entreprise. Désactivez-la plutôt.');
+        if ($entreprise->patients()->exists() || Couverture::where('entreprise_id', $entreprise->id)->exists()) {
+            return redirect()->back()->with('error', 'Des patients sont rattachés à ce payeur. Suspendez-le plutôt.');
         }
         $entreprise->delete();
 
-        return redirect()->route('entreprises.index')->with('success', 'Entreprise supprimée.');
+        return redirect()->route('entreprises.index')->with('success', 'Payeur supprimé.');
     }
 
     public function genererReleve(Request $request, Entreprise $entreprise)
@@ -95,7 +99,7 @@ class EntrepriseController extends Controller
 
     public function pdfReleve(ReleveEntreprise $releve)
     {
-        $releve->load('entreprise', 'factures.patient:id,num_dossier');
+        $releve->load('entreprise', 'lignes.facture');
 
         return Pdf::loadView('facturation::releve', ['releve' => $releve, 'hopital' => $releve->proprietaite])
             ->download("releve-{$releve->num_releve}.pdf");
@@ -108,6 +112,7 @@ class EntrepriseController extends Controller
             'telephone' => 'nullable|string|max:50',
             'email' => 'nullable|email|max:255',
             'adresse' => 'nullable|string|max:255',
+            'type' => ['required', Rule::in(Entreprise::TYPES)],
             'taux_prise_en_charge' => 'required|numeric|min:0|max:100',
             'actif' => 'boolean',
         ]);

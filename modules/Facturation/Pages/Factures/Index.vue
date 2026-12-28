@@ -89,7 +89,7 @@ const columns = [
                     </div>
                     <select v-model="statut" aria-label="Statut" class="rounded-xl border-secondary-200 py-2.5 sm:text-sm">
                         <option value="">Tous les statuts</option>
-                        <option v-for="s in ['En attente', 'Partielle', 'Payée', 'Annulée']" :key="s" :value="s">{{ s }}</option>
+                        <option v-for="s in ['En attente', 'Partielle', 'Payée', 'Annulée', 'Créditée', 'À rembourser', 'Remboursée']" :key="s" :value="s">{{ s }}</option>
                     </select>
                 </template>
 

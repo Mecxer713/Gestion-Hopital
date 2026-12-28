@@ -43,7 +43,7 @@ const reste = [{ key: 'nombre', label: 'Nombre', droite: true }, { key: 'total',
             </Carte>
         </div>
 
-        <Carte titre="Occupation des lits" aide="Calculée avec le nombre de lits actuel.">
+        <Carte v-if="rapport.occupation" titre="Occupation des lits" aide="Calculée avec le nombre de lits actuel.">
             <p v-if="rapport.occupation.taux !== null" class="text-secondary-800"><strong class="text-2xl">{{ rapport.occupation.taux }} %</strong> · {{ rapport.occupation.nuits_occupees }} nuits occupées sur {{ rapport.occupation.nuits_possibles }} possibles ({{ rapport.occupation.lits }} lits)</p>
             <p v-else class="text-sm text-secondary-500">Aucun lit enregistré, ou mois à venir.</p>
         </Carte>
@@ -51,7 +51,7 @@ const reste = [{ key: 'nombre', label: 'Nombre', droite: true }, { key: 'total',
         <Carte titre="Impayés à ce jour">
             <div class="mb-6 grid gap-6 lg:grid-cols-2">
                 <div><h4 class="text-sm font-medium text-secondary-700">Patients</h4><TableauSimple :colonnes="reste" :lignes="rapport.impayes.patients" vide="Aucun impayé."><template #total="{ ligne }">{{ montant(ligne.total, ligne.devise) }}</template></TableauSimple></div>
-                <div><h4 class="text-sm font-medium text-secondary-700">Entreprises, relevés non réglés</h4><TableauSimple :colonnes="reste" :lignes="rapport.impayes.entreprises" vide="Aucun relevé en attente."><template #total="{ ligne }">{{ montant(ligne.total, ligne.devise) }}</template></TableauSimple></div>
+                <div><h4 class="text-sm font-medium text-secondary-700">Payeurs, relevés non réglés</h4><TableauSimple :colonnes="reste" :lignes="rapport.impayes.entreprises" vide="Aucun relevé en attente."><template #total="{ ligne }">{{ montant(ligne.total, ligne.devise) }}</template></TableauSimple></div>
             </div>
             <h4 class="text-sm font-medium text-secondary-700">Les 100 plus anciennes factures à régler</h4>
             <TableauSimple :colonnes="[{ key: 'date_facture', label: 'Date' }, { key: 'num_facture', label: 'Facture' }, { key: 'nom_patient', label: 'Patient' }, { key: 'jours', label: 'Jours', droite: true }, { key: 'solde', label: 'Reste dû', droite: true }]" :lignes="rapport.impayes.factures" vide="Aucune facture à régler.">

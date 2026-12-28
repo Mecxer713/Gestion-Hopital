@@ -13,7 +13,7 @@ const form = useForm({
     patient_id: f.patient_id,
     nom_patient: f.patient_id ? '' : f.nom_patient,
     devise: f.devise,
-    convention: !f.patient_id || Number(f.part_entreprise) > 0 || !props.patient?.convention,
+    convention: !f.patient_id || Number(f.part_entreprise) > 0 || !props.patient?.payeurs?.length,
     lignes: f.lignes.map((l) => ({
         // Un tarif retiré depuis devient une ligne libre au même prix.
         tarif_id: actifs.has(l.tarif_id) ? l.tarif_id : null,

@@ -10,23 +10,27 @@
 namespace Modules\Facturation\Http;
 
 use App\Http\Controllers\Controller;
+use App\Support\Devise;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Modules\Facturation\Models\Tarif;
-use Modules\Facturation\Services\FacturationService;
+use Modules\Facturation\Services\DeclarationFiscaleService;
+use Modules\Patients\Models\Entreprise;
 
 class TarifController extends Controller
 {
-    public function __construct(private FacturationService $facturation) {}
+    public function __construct(private DeclarationFiscaleService $fiscal) {}
 
     public function index()
     {
         return Inertia::render('Tarifs/Index', [
             'tarifs' => Tarif::orderBy('categorie')->orderBy('libelle')->get(),
             'categories' => Tarif::CATEGORIES,
-            'devises' => $this->facturation->devisesAutorisees(Tenant::current()),
+            'groupes' => $this->fiscal->groupes(Tenant::current()),
+            'programmes' => Entreprise::whereIn('type', Entreprise::PROGRAMMES)->orderBy('nom_entrep')->get(['id', 'nom_entrep']),
+            'devises' => Devise::autorisees(Tenant::current()),
         ]);
     }
 
@@ -59,8 +63,10 @@ class TarifController extends Controller
                 Tenant::unique('tarifs', 'libelle')->where('devise', $request->input('devise'))->withoutTrashed()->ignore($tarif)],
             'categorie' => ['required', Rule::in(Tarif::CATEGORIES)],
             'prix' => 'required|numeric|min:0.01|max:99999999',
-            'devise' => ['required', Rule::in($this->facturation->devisesAutorisees(Tenant::current()))],
+            'devise' => ['required', Rule::in(Devise::autorisees(Tenant::current()))],
             'actif' => 'boolean',
+            'groupe_taxe' => ['nullable', Rule::in(array_map('strval', array_keys($this->fiscal->groupes(Tenant::current()))))],
+            'programme_id' => ['nullable', 'integer', Tenant::exists('entreprises')->whereIn('type', Entreprise::PROGRAMMES)],
         ]);
     }
 }

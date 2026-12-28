@@ -14,7 +14,7 @@ const props = defineProps({ patient: Object, soignant: Boolean, dossier: Array, 
 // Une rubrique par module actif : { cle, titre, colonnes, lignes, action }.
 const actif = ref(props.dossier[0]?.cle);
 const section = computed(() => props.dossier.find((s) => s.cle === actif.value));
-const actions = computed(() => props.dossier.filter((s) => s.action).map((s) => s.action));
+const actions = computed(() => props.dossier.filter((s) => s.action?.entete).map((s) => s.action));
 const identite = computed(() => [
     ['Âge', props.patient.age_texte + (props.patient.date_naissance_estimee ? ' (estimé)' : '')],
     ['Date de naissance', props.patient.date_naissance_estimee ? 'Inconnue' : date(props.patient.date_naissance)],
@@ -64,6 +64,7 @@ const identite = computed(() => [
                     {{ s.titre }} ({{ s.lignes.length }})
                 </button>
             </div>
+            <div v-if="section.action && !section.action.entete" class="mb-3 flex justify-end"><Bouton variante="neutre" :href="section.action.url">{{ section.action.texte }}</Bouton></div>
             <TableauSimple :key="actif" :colonnes="section.colonnes" :lignes="section.lignes" vide="Rien d'enregistré pour ce patient.">
                 <template v-for="c in section.colonnes" :key="c.key" #[c.key]="{ ligne }"><Cellule :colonne="c" :ligne="ligne" /></template>
             </TableauSimple>

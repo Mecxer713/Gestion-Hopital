@@ -45,7 +45,7 @@ class DelivranceController extends Controller
                     'agent' => $d->user?->name,
                     'facture' => $d->facture?->num_facture,
                     'statut' => $d->annulee_le ? 'Annulée' : $d->facture?->statut,
-                    'annulable' => ! $d->annulee_le && (! $d->facture || $d->facture->statut === 'En attente'),
+                    'annulable' => ! $d->annulee_le && (! $d->facture || in_array($d->facture->statut, ['En attente', 'Créditée'], true)),
                 ]),
             'filters' => $request->only('search'),
         ]);

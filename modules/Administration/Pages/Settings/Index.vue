@@ -1,5 +1,6 @@
 <!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
+import Champ from '@/Components/Champ.vue';
 import { ref, computed } from 'vue';
 import { Head, useForm, router } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
@@ -90,6 +91,8 @@ const fiscalForm = useForm({
     nif:           props.settings.fiscal.nif           || '',
     num_tva:       props.settings.fiscal.num_tva       || '',
     regime_fiscal: props.settings.fiscal.regime_fiscal || '',
+    groupe_defaut: props.settings.fiscal.groupe_defaut || 'A',
+    groupes_taxe:  props.settings.fiscal.groupes_taxe  || [],
 });
 
 const submitFiscal = () => fiscalForm.post(route('settings.fiscal.update'), { preserveScroll: true });
@@ -388,6 +391,19 @@ const submitDocument = () => documentForm.post(route('settings.document.update')
                                     <TextInput id="tva_rate" type="number" step="0.01" class="mt-1 block w-full" v-model="fiscalForm.tva_rate" />
                                 </div>
                             </div>
+                        </div>
+
+                        <div>
+                            <h4 class="text-sm font-semibold text-secondary-700 uppercase tracking-wide mb-4 pb-2 border-b border-secondary-100">Groupes de taxe de la facture normalisée</h4>
+                            <p class="mb-4 text-sm text-secondary-500">Le groupe habituel s'applique à toutes les prestations, avec le taux ci-dessus. Ajoutez un groupe pour les prestations taxées autrement, puis choisissez-le dans la page Tarifs. Confirmez les lettres avec la DGI ou KongoFiscal.</p>
+                            <Champ id="groupe_defaut" v-model="fiscalForm.groupe_defaut" class="mb-4 max-w-xs" label="Groupe habituel" maxlength="2" :error="fiscalForm.errors.groupe_defaut" />
+                            <div v-for="(g, i) in fiscalForm.groupes_taxe" :key="i" class="mb-3 grid items-start gap-3 sm:grid-cols-6">
+                                <Champ :id="`groupe-code-${i}`" v-model="g.code" label="Groupe" maxlength="2" required :error="fiscalForm.errors[`groupes_taxe.${i}.code`]" />
+                                <Champ :id="`groupe-libelle-${i}`" v-model="g.libelle" class="sm:col-span-3" label="Description" />
+                                <Champ :id="`groupe-taux-${i}`" v-model="g.taux" type="number" min="0" max="100" step="0.01" label="Taux (%)" required :error="fiscalForm.errors[`groupes_taxe.${i}.taux`]" />
+                                <button type="button" class="text-sm text-danger-600 hover:underline sm:mt-10" @click="fiscalForm.groupes_taxe.splice(i, 1)">Retirer</button>
+                            </div>
+                            <button type="button" class="text-sm font-medium text-primary-600 hover:underline" @click="fiscalForm.groupes_taxe.push({ code: '', libelle: '', taux: 0 })">Ajouter un groupe</button>
                         </div>
 
                         <div class="flex justify-end pt-2">

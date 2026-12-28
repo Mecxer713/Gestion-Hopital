@@ -58,6 +58,8 @@ class SettingController extends Controller
                     'nif'           => '',
                     'num_tva'       => '',
                     'regime_fiscal' => '',
+                    'groupe_defaut' => 'A',
+                    'groupes_taxe' => [],
                 ], $proprietaire->fiscal_settings ?? []),
                 'legal' => array_merge([
                     'rccm'               => '',
@@ -185,7 +187,12 @@ class SettingController extends Controller
             'nif'           => 'nullable|string|max:50',
             'num_tva'       => 'nullable|string|max:50',
             'regime_fiscal' => 'nullable|string|max:100',
-        ]);
+            'groupe_defaut' => 'nullable|string|regex:/^[A-Z]{1,2}$/',
+            'groupes_taxe' => 'nullable|array|max:20',
+            'groupes_taxe.*.code' => 'required|string|distinct|different:groupe_defaut|regex:/^[A-Z]{1,2}$/',
+            'groupes_taxe.*.libelle' => 'nullable|string|max:60',
+            'groupes_taxe.*.taux' => 'required|numeric|min:0|max:100',
+        ], [], ['groupes_taxe.*.code' => 'code du groupe', 'groupes_taxe.*.taux' => 'taux du groupe']);
 
         $proprietaire = Tenant::current();
         if ($proprietaire) {
