@@ -18,7 +18,7 @@ trait BelongsToProprietaite
     protected static function bootBelongsToProprietaite()
     {
         static::addGlobalScope('proprietaite', function (Builder $builder) {
-            if (! auth()->check()) {
+            if (! auth()->check() && ! Tenant::estImpose()) {
                 return; // console, files d'attente
             }
 
@@ -33,6 +33,11 @@ trait BelongsToProprietaite
         });
 
         static::creating(function ($model) {
+            if (Tenant::estImpose()) {
+                $model->proprietaite_id = Tenant::id();
+
+                return;
+            }
             if (! auth()->check()) {
                 return;
             }

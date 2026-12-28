@@ -12,7 +12,7 @@ const form = useForm({
     // Une date estimée à partir de l'âge n'est pas une vraie date de naissance.
     date_naissance: p.date_naissance_estimee ? '' : (p.date_naissance || ''),
     age_pat: p.age_pat,
-    sexe: p.sexe, tel_pat: p.tel_pat, email: p.email || '', adresse_pat: p.adresse_pat,
+    sexe: p.sexe, ins: p.ins || '', ins_verifie_le: p.ins_verifie_le || '', tel_pat: p.tel_pat, email: p.email || '', adresse_pat: p.adresse_pat,
     groupe_sanguin: p.groupe_sanguin ?? null, allergies: p.allergies || '', antecedents: p.antecedents || '',
     contact_urgence_nom: p.contact_urgence_nom || '', contact_urgence_tel: p.contact_urgence_tel || '',
     type_pat: p.type_pat, entreprise_id: p.entreprise_id ?? null,

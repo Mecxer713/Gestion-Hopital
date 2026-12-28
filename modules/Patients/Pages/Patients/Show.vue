@@ -19,6 +19,7 @@ const identite = computed(() => [
     ['Âge', props.patient.age_texte + (props.patient.date_naissance_estimee ? ' (estimé)' : '')],
     ['Date de naissance', props.patient.date_naissance_estimee ? 'Inconnue' : date(props.patient.date_naissance)],
     ['Sexe', { F: 'Féminin', M: 'Masculin' }[props.patient.sexe]],
+    ['Identifiant national de santé', props.patient.ins && `${props.patient.ins} (${props.patient.ins_verifie_le ? `vérifié le ${date(props.patient.ins_verifie_le)}` : 'non vérifié'})`],
     ['Groupe sanguin', props.patient.groupe_sanguin],
     ['Téléphone', props.patient.tel_pat],
     ['E-mail', props.patient.email],

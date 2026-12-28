@@ -10,12 +10,14 @@
 namespace Modules\Patients\Models;
 
 use App\Models\Traits\BelongsToProprietaite;
+use App\Modules\Extensions;
 use App\Support\Numero;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
@@ -37,12 +39,19 @@ class Patient extends Model
     protected $casts = [
         'date_naissance' => 'date:Y-m-d',
         'date_naissance_estimee' => 'boolean',
+        'ins_verifie_le' => 'date:Y-m-d',
     ];
 
     protected static function booted(): void
     {
         static::saving(function (Patient $patient) {
             $patient->accorderAgeEtNaissance();
+
+            // Un identifiant modifié doit être vérifié de nouveau sur la pièce.
+            if ($patient->isDirty('ins')) {
+                $patient->ins = Str::upper(preg_replace('/[\s\-.\/]+/', '', (string) $patient->ins)) ?: null;
+                $patient->ins_verifie_le = $patient->isDirty('ins_verifie_le') && $patient->ins ? $patient->ins_verifie_le : null;
+            }
 
             if ($patient->isDirty('entreprise_id')) {
                 $patient->entreprise = Entreprise::whereKey($patient->entreprise_id)->value('nom_entrep');
@@ -110,6 +119,12 @@ class Patient extends Model
     }
 
     // ─── Relations ───────────────────────────────────────────────────────────────
+
+    /** Dernier choix du patient pour cet usage (SMS, Partage...) : true, false, ou null s'il n'a rien dit. */
+    public function consent(string $objet): ?bool
+    {
+        return array_values(Extensions::appeler('patient.consentement', $this, $objet))[0] ?? null;
+    }
 
     // Les autres modules ajoutent les leurs avec resolveRelationUsing (voir leur classe *Module).
 
