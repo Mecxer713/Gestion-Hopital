@@ -3,6 +3,7 @@
 import { Link, usePage } from '@inertiajs/vue3';
 import { computed, ref, inject } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { icones } from '@/icones';
 import { 
     LayoutDashboard, 
     Users, 
@@ -159,6 +160,14 @@ const menuCategories = computed(() => {
     }
     if (systemItems.length > 0) {
         categories.push({ name: t('nav.categories.system'), items: systemItems });
+    }
+
+    // Entrées déclarées par les modules (app/Modules/Module.php).
+    for (const entree of page.props.menu || []) {
+        const nom = t(`nav.categories.${entree.section}`);
+        let categorie = categories.find((c) => c.name === nom);
+        if (!categorie) categories.push((categorie = { name: nom, items: [] }));
+        categorie.items.push({ name: t(`nav.items.${entree.nom}`), route: entree.route, icon: icones[entree.icone], color: entree.couleur });
     }
 
     return categories;
