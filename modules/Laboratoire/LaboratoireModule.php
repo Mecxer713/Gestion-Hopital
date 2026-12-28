@@ -14,6 +14,7 @@ use App\Modules\Module;
 use Modules\Laboratoire\Fhir\ExamenFhir;
 use Modules\Laboratoire\Fhir\ResultatFhir;
 use Modules\Laboratoire\Models\ExamenLabo;
+use Modules\Laboratoire\Portail\ExamenPortail;
 use Modules\Patients\Models\Patient;
 use Modules\Patients\PatientsModule;
 
@@ -39,6 +40,8 @@ class LaboratoireModule extends Module
 
     protected function demarrer(): void
     {
+        Extensions::ajouter('portail', 'examen', fn () => new ExamenPortail);
+
         Extensions::ajouter('fhir', 'DiagnosticReport:labo', fn () => new ExamenFhir);
         Extensions::ajouter('fhir', 'Observation:labo', fn () => new ResultatFhir);
 

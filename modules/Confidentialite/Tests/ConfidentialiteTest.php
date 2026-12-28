@@ -9,6 +9,7 @@
 
 namespace Modules\Confidentialite\Tests;
 
+use Inertia\Testing\AssertableInertia as Assert;
 use LogicException;
 use Modules\Confidentialite\Models\AccesDossier;
 use Modules\Patients\Models\Patient;
@@ -33,7 +34,7 @@ class ConfidentialiteTest extends HospitalTestCase
         $this->assertSame([[$patient->id, $medecin->id, 'Consultation', 'Dossier']], AccesDossier::all()->map(fn ($a) => [$a->patient_id, $a->user_id, $a->action, $a->objet])->all());
         $this->get('/confidentialite')->assertForbidden();
 
-        $this->actingAs($this->utilisateur('Admin', $this->hopitalA))->get('/confidentialite?search=mbuyi')->assertOk()->assertSee($medecin->name);
+        $this->actingAs($this->utilisateur('Admin', $this->hopitalA))->get('/confidentialite?search=mbuyi')->assertOk()->assertInertia(fn (Assert $p) => $p->where('acces.data.0.acteur', $medecin->name));
         $this->actingAs($this->utilisateur('Admin', $this->hopitalB))->get("/patients/{$patient->id}/confidentialite")->assertNotFound();
         $this->assertSame(1, AccesDossier::withoutGlobalScopes()->count());
 

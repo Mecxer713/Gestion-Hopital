@@ -1,0 +1,84 @@
+# MedicarePro sur un serveur placé dans l'hôpital : le logiciel marche sans Internet.
+# @author Mecxer Inc. | © 2026 Mecxer Inc.
+name: medicarepro
+
+x-application: &application
+  image: medicarepro:local
+  restart: unless-stopped
+  env_file: .env
+  environment: &variables
+    DB_CONNECTION: pgsql
+    DB_HOST: base
+    DB_PORT: 5432
+    DB_DATABASE: medicarepro
+    DB_USERNAME: medicarepro
+    DB_PASSWORD: ${DB_PASSWORD:?Renseignez DB_PASSWORD dans .env}
+    APP_URL: https://${HOPITAL_HOTE:?Renseignez HOPITAL_HOTE dans .env}
+    # Seul Caddy, dans le réseau interne, parle à l'application.
+    TRUSTED_PROXIES: "*"
+    SESSION_SECURE_COOKIE: "true"
+  volumes:
+    - fichiers:/var/www/html/storage/app
+    - journaux:/var/www/html/storage/logs
+  depends_on:
+    base: { condition: service_healthy }
+
+services:
+  web:
+    <<: *application
+    build: { context: ../.., dockerfile: Dockerfile }
+    environment: { <<: *variables, ROLE: web }
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost/up"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+
+  # Courriels et envois en attente.
+  file:
+    <<: *application
+    command: php artisan queue:work --tries=3 --max-time=3600
+    depends_on:
+      web: { condition: service_healthy }
+
+  # Rappels, sauvegardes, déclarations à renvoyer.
+  horloge:
+    <<: *application
+    command: php artisan schedule:work
+    depends_on:
+      web: { condition: service_healthy }
+
+  base:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: medicarepro
+      POSTGRES_DB: medicarepro
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - base:/var/lib/postgresql/data
+      - ./base-restauration.sql:/docker-entrypoint-initdb.d/base-restauration.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U medicarepro"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # HTTPS dans le réseau de l'hôpital.
+  acces:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      HOPITAL_HOTE: ${HOPITAL_HOTE}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificats:/data
+    depends_on: [web]
+
+volumes:
+  base:
+  fichiers:
+  journaux:
+  certificats:
