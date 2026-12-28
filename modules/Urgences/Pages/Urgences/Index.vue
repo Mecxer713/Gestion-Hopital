@@ -17,8 +17,7 @@ const cle = ref(0); // vide la recherche de patient après l'envoi
 const arrivee = () => form.transform((d) => ({ ...d, file: props.file, ...(inconnu.value ? { patient_id: null } : { identite_provisoire: '' }) }))
     .post(route('urgences.store'), { preserveScroll: true, onSuccess: () => { form.reset(); inconnu.value = false; cle.value++; } });
 
-const maintenant = ref(Date.now());
-const minutes = (p) => Math.max(0, Math.floor((maintenant.value - new Date(p.arrive_le.replace(' ', 'T')).getTime()) / 60000));
+const minutes = (p) => p.attend_depuis;
 const duree = (m) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`);
 const enRetard = (p) => p.niveau && minutes(p) > props.niveaux[p.niveau].minutes;
 const appeler = (p) => {
@@ -26,7 +25,7 @@ const appeler = (p) => {
     if (salle !== null) router.post(route('urgences.appeler', p.id), { salle }, { preserveScroll: true });
 };
 let minuterie;
-onMounted(() => { minuterie = setInterval(() => { maintenant.value = Date.now(); router.reload({ only: ['attente', 'en_cours', 'termines'] }); }, 30000); });
+onMounted(() => { minuterie = setInterval(() => { router.reload({ only: ['attente', 'en_cours', 'termines'] }); }, 30000); });
 onBeforeUnmount(() => clearInterval(minuterie));
 const nom = (p) => p.patient?.nom_pat || `${p.identite_provisoire} (non identifié)`;
 </script>
