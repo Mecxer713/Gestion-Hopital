@@ -1,12 +1,22 @@
 <!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
 import { router } from '@inertiajs/vue3';
+import { computed } from 'vue';
 import Bouton from '@/Components/Bouton.vue';
 import Carte from '@/Components/Carte.vue';
 import Champ from '@/Components/Champ.vue';
+import Graphique from '@/Components/Graphique.vue';
 import PageModule from '@/Components/PageModule.vue';
 
-defineProps({ mois: String, rapport: Object });
+const props = defineProps({ mois: String, rapport: Object });
+const premieres = computed(() => [...props.rapport.maladies].sort((a, b) => b.total - a.total).slice(0, 10));
+const graphiques = computed(() => [
+    { type: 'classement', titre: 'Dix premières maladies', etiquettes: premieres.value.map((m) => m.libelle), series: [{ nom: 'Cas', valeurs: premieres.value.map((m) => m.total) }] },
+    {
+        type: 'barres', titre: 'Cas par âge et sexe', etiquettes: props.rapport.tranches,
+        series: [['Femmes', 'F'], ['Hommes', 'M']].map(([nom, sexe]) => ({ nom, valeurs: props.rapport.tranches.map((t) => props.rapport.maladies.reduce((n, m) => n + m.cas[t][sexe], 0)) })),
+    },
+]);
 </script>
 
 <template>
@@ -15,6 +25,7 @@ defineProps({ mois: String, rapport: Object });
             <Champ id="mois" class="-mt-2" type="month" label="Mois" :model-value="mois" @update:model-value="$event && router.get(route('diagnostics.rapport'), { mois: $event }, { preserveState: true })" />
             <Bouton externe class="self-end" :href="route('diagnostics.rapport.export', { mois })">Exporter en Excel</Bouton>
         </template>
+        <div v-if="rapport.maladies.length" class="grid gap-5 lg:grid-cols-2"><Graphique v-for="g in graphiques" :key="g.titre" :graphique="g" /></div>
         <Carte titre="Maladies" aide="Un cas est compté pour chaque diagnostic posé dans le mois, à l'âge du patient ce jour-là.">
             <div class="overflow-x-auto">
                 <table class="min-w-full text-sm">

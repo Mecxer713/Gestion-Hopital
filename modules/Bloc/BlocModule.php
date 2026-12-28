@@ -12,6 +12,7 @@ namespace Modules\Bloc;
 use App\Modules\Extensions;
 use App\Modules\Module;
 use Modules\Bloc\Models\Intervention;
+use Modules\Bloc\Services\StatistiquesBloc;
 use Modules\Patients\Models\Patient;
 use Modules\Patients\PatientsModule;
 
@@ -50,6 +51,7 @@ class BlocModule extends Module
 
     protected function demarrer(): void
     {
+        Extensions::ajouter('statistiques', 'bloc', fn () => new StatistiquesBloc);
         $prise = fn ($debut, $fin, ?array $sauf) => Intervention::occupante($debut, $fin)->when(($sauf[0] ?? null) === 'intervention', fn ($q) => $q->whereKeyNot($sauf[1]));
         Extensions::ajouter('personne.occupee', 'bloc', fn (int $user, $debut, $fin, ?array $sauf) => ($i = $prise($debut, $fin, $sauf)->avec($user)->first())
             ? "Cette personne est au bloc à {$i->debut->format('H:i')} ({$i->numero})." : null);

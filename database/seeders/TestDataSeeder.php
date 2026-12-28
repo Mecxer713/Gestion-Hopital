@@ -153,7 +153,7 @@ class TestDataSeeder extends Seeder
         if ($facture->statut === Facture::PAYEE) {
             Paiement::create([
                 'proprietaite_id' => $facture->proprietaite_id, 'facture_id' => $facture->id, 'montant' => $facture->montant_total,
-                'devise' => 'USD', 'mode' => 'Espèces', 'recu_le' => $facture->date_facture,
+                'devise' => 'USD', 'montant_recu' => $facture->montant_total, 'devise_recue' => 'USD', 'mode' => 'Espèces', 'recu_le' => $facture->date_facture,
             ]);
             $facture->update(['montant_paye' => $facture->montant_total]);
         }

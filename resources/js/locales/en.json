@@ -98,6 +98,7 @@
         "quiet_day": "Enjoy this quiet day!"
     },
     "dashboard_page": {
+        "activity": "Activity",
         "low_stock": "{n} product(s) below minimum stock",
         "expired_products": "{n} expired product(s)",
         "overview": "Overview",

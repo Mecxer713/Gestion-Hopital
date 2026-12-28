@@ -98,6 +98,7 @@
         "quiet_day": "Profitez de cette journée calme !"
     },
     "dashboard_page": {
+        "activity": "Activité",
         "low_stock": "{n} produit(s) sous le seuil minimum",
         "expired_products": "{n} produit(s) périmé(s)",
         "overview": "Vue d'ensemble",

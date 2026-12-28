@@ -13,6 +13,7 @@ use App\Modules\Extensions;
 use App\Modules\Module;
 use Modules\Diagnostics\Fhir\DiagnosticFhir;
 use Modules\Diagnostics\Models\Diagnostic;
+use Modules\Diagnostics\Services\StatistiquesMorbidite;
 use Modules\Patients\Models\Patient;
 use Modules\Patients\PatientsModule;
 
@@ -60,6 +61,7 @@ class DiagnosticsModule extends Module
 
     protected function demarrer(): void
     {
+        Extensions::ajouter('statistiques', 'morbidite', fn () => new StatistiquesMorbidite);
         Extensions::ajouter('fhir', 'Condition:diagnostic', fn () => new DiagnosticFhir);
         Extensions::ajouter('patient.rattachements', 'diagnostics', fn () => [Diagnostic::class, 'patient_id']);
         Extensions::ajouter('patient.dossier', 'diagnostics', fn (Patient $p, $user, ?int $limite = 50) => ! $user->can('DIAGNOSTICS:READ') ? null : [
