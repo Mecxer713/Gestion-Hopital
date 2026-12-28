@@ -12,6 +12,7 @@ namespace Modules\Hospitalisation\Http;
 use App\Http\Controllers\Controller;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Modules\Facturation\Models\Facture;
 use Modules\Hospitalisation\Models\Chambre;
@@ -31,6 +32,7 @@ class HebergementController extends Controller
             'hebergements' => Hebergement::latest()
                 ->withExists(['factures as facture' => fn ($q) => $q->where('statut', '!=', Facture::ANNULEE)])
                 ->paginate(10),
+            'issues' => Hebergement::ISSUES,
         ]);
     }
 
@@ -66,13 +68,14 @@ class HebergementController extends Controller
     }
 
     /** Enregistre la sortie du patient et libère son lit. */
-    public function sortie(Hebergement $hebergement)
+    public function sortie(Request $request, Hebergement $hebergement)
     {
+        $data = $request->validate(['issue' => ['nullable', Rule::in(Hebergement::ISSUES)]]);
         if ($hebergement->dateSortie) {
             return redirect()->back()->with('error', 'La sortie de ce patient est déjà enregistrée.');
         }
 
-        $facture = $this->service->enregistrerSortie($hebergement, now()->toDateString());
+        $facture = $this->service->enregistrerSortie($hebergement, now()->toDateString(), $data['issue'] ?? null);
 
         return $facture
             ? redirect()->back()->with('success', "Sortie enregistrée, le lit est libéré. Facture {$facture->num_facture} préparée.")

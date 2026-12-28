@@ -2,7 +2,10 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import DataTable from '@/Components/DataTable.vue';
-import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import Bouton from '@/Components/Bouton.vue';
+import Champ from '@/Components/Champ.vue';
+import Modal from '@/Components/Modal.vue';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import { CreditCard, LogOut } from 'lucide-vue-next';
 
@@ -10,7 +13,8 @@ const props = defineProps({
     hebergements: {
         type: Object,
         required: true,
-    }
+    },
+    issues: Array,
 });
 
 const search = ref('');
@@ -25,11 +29,14 @@ const columns = [
     { key: 'dateSortie', label: 'Sortie' },
 ];
 
+const sortant = ref(null);
+const sortie = useForm({ issue: '' });
 const enregistrerSortie = (item) => {
-    if (confirm(`Confirmer la sortie de ${item.nomComplet} ? Le lit sera libéré et la facture du séjour préparée.`)) {
-        router.patch(route('hebergements.sortie', item.id), {}, { preserveScroll: true });
-    }
+    sortie.reset();
+    sortie.clearErrors();
+    sortant.value = item;
 };
+const confirmerSortie = () => sortie.patch(route('hebergements.sortie', sortant.value.id), { preserveScroll: true, onSuccess: () => { sortant.value = null; } });
 
 const deleteItem = (id) => {
     if (confirm('Voulez-vous vraiment annuler cet hébergement ?')) {
@@ -142,5 +149,13 @@ const deleteItem = (id) => {
                 </template>
             </DataTable>
         </div>
+        <Modal :show="!!sortant" max-width="md" @close="sortant = null">
+            <form v-if="sortant" class="space-y-5 p-6" @submit.prevent="confirmerSortie">
+                <h3 class="text-lg font-bold text-secondary-900">Sortie de {{ sortant.nomComplet }}</h3>
+                <Champ id="issue" v-model="sortie.issue" type="select" label="Issue du séjour" required :options="[{ value: '', label: 'Choisir' }, ...issues]" :error="sortie.errors.issue" />
+                <p class="text-sm text-secondary-500">Le lit sera libéré et la facture du séjour préparée.</p>
+                <div class="flex justify-end gap-3"><Bouton variante="neutre" @click="sortant = null">Annuler</Bouton><Bouton type="submit" :disabled="sortie.processing">Enregistrer la sortie</Bouton></div>
+            </form>
+        </Modal>
     </AuthenticatedLayout>
 </template>
