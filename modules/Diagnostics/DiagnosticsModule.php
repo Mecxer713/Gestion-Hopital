@@ -34,8 +34,8 @@ class DiagnosticsModule extends Module
         return [
             'DIAGNOSTICS' => [
                 'libelle' => 'Diagnostics codés', 'clinique' => true, 'sauf_admin' => 'CREATE VALIDATE DELETE',
-                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Poser un diagnostic', 'VALIDATE' => 'Confirmer', 'DELETE' => 'Retirer'],
-                'roles' => ['Directeur médical' => 'READ', 'Médecin' => 'READ CREATE VALIDATE DELETE', 'Infirmier' => 'READ'],
+                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Poser un diagnostic', 'VALIDATE' => 'Confirmer', 'DELETE' => 'Retirer', 'EXPORT' => 'Exporter en Excel'],
+                'roles' => ['Directeur médical' => 'READ EXPORT', 'Médecin' => 'READ CREATE VALIDATE DELETE', 'Infirmier' => 'READ'],
             ],
             'RAPPORT_SANITAIRE' => [
                 'libelle' => 'Rapport pour les autorités sanitaires',
@@ -44,9 +44,16 @@ class DiagnosticsModule extends Module
             ],
             'CODES_DIAGNOSTIC' => [
                 'libelle' => 'Liste des codes de diagnostic',
-                'actions' => ['READ' => 'Consulter', 'UPDATE' => 'Modifier'],
-                'roles' => ['Directeur médical' => 'READ'],
+                'actions' => ['READ' => 'Consulter', 'UPDATE' => 'Modifier', 'EXPORT' => 'Exporter en Excel', 'IMPORT' => 'Importer depuis Excel'],
+                'roles' => ['Directeur médical' => 'READ EXPORT'],
             ],
+        ];
+    }
+
+    public static function listes(): array
+    {
+        return [
+            'diagnostics.types' => ['libelle' => 'Types de diagnostic', 'options' => Diagnostic::TYPES, 'fixes' => ['Principal']],
         ];
     }
 

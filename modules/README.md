@@ -46,7 +46,34 @@ Le module déclare ses droits dans `droits()` : libellé, actions et rôles de d
 - Pages : `peut('EXEMPLE:VALIDATE')`, `peutRoute('exemples.store')` ou `v-peut`. `Bouton` se cache seul si son lien est interdit.
 - Prévenir les bonnes personnes : `app(Droits::class)->personnes('EXEMPLE:VALIDATE', $hopital)`.
 
+Exporter et importer sont deux droits à part, `EXPORT` et `IMPORT`. Le bouton n'apparaît qu'aux personnes qui l'ont.
+
 Un acte à facturer s'annonce avec `Acte::realise(...)` et s'annule avec `Acte::annule(...)`. La facturation l'inscrit au compte du patient si elle est active.
+
+## Listes : filtres, pages, Excel
+
+```php
+return Tableau::de(Tarif::query()->latest(), 'TARIFS')
+    ->chercher('Prestation', 'libelle')
+    ->choix('categorie', 'Service', Listes::toutes('facturation.categories'))
+    ->excel('tarifs', ['Prestation' => 'libelle', 'Prix' => 'prix'])
+    ->importer('tarifs.import')
+    ->rendre('Facturation/Tarifs', 'tarifs');
+```
+
+La page affiche le résultat avec `TableauSimple` ou `DataTable` et `:outils="outils"`. L'export reprend les filtres choisis. Un import étend `App\Support\Import`, reprend les règles du formulaire et se branche avec `Acces::import(...)` : une seule ligne fausse et rien n'est enregistré.
+
+## Listes de choix
+
+Une liste déroulante se déclare dans `listes()` du module ; chaque hôpital la complète ensuite dans Système, Listes de choix.
+
+```php
+'exemple.types' => ['libelle' => 'Types d\'exemple', 'options' => ['Simple', 'Double'], 'fixes' => ['Simple']],
+```
+
+- `fixes` : options dont le code se sert, qu'on ne peut pas masquer.
+- Formulaire : `Listes::valeurs('exemple.types')`. Contrôle : `Listes::regle('exemple.types', $fiche?->type)`. Filtres et rapports : `Listes::toutes(...)`.
+- Un statut qui fait avancer un dossier n'est pas une liste de choix : il reste dans le code.
 
 ## Travailler avec un autre module sans en dépendre
 

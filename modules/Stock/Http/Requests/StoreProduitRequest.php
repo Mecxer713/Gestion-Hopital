@@ -9,11 +9,10 @@
 
 namespace Modules\Stock\Http\Requests;
 
+use App\Support\Listes;
 use App\Support\Tenant;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
-use Modules\Stock\Models\Produit;
 
 class StoreProduitRequest extends FormRequest
 {
@@ -35,8 +34,8 @@ class StoreProduitRequest extends FormRequest
         return [
             'id_prod' => ['required', 'string', 'max:255', Tenant::unique('produits', 'id_prod')],
             'designation_prod' => 'required|string',
-            'nature' => ['nullable', Rule::in(Produit::NATURES)],
-            'unite_mesure' => 'required|string',
+            'nature' => ['nullable', Listes::regle('stock.natures')],
+            'unite_mesure' => ['required', Listes::regle('stock.unites')],
             'prix_unitaire' => 'required|numeric|min:0',
             'quantite' => 'required|integer|min:0',
             'date_expiration' => 'required|date',

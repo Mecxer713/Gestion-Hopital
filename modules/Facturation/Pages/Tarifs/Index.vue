@@ -3,6 +3,7 @@
 import { router, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import Bouton from '@/Components/Bouton.vue';
+import BoutonLigne from '@/Components/BoutonLigne.vue';
 import Carte from '@/Components/Carte.vue';
 import Champ from '@/Components/Champ.vue';
 import PageModule from '@/Components/PageModule.vue';
@@ -10,7 +11,7 @@ import TableauSimple from '@/Components/TableauSimple.vue';
 import { peutRoute } from '@/droits';
 import { montant } from '@/format';
 
-const props = defineProps({ tarifs: Array, categories: Array, devises: Array, groupes: Object, programmes: Array, declencheurs: Object });
+const props = defineProps({ tarifs: Object, categories: Array, devises: Array, groupes: Object, programmes: Array, declencheurs: Object, outils: Object });
 const vide = () => ({ libelle: '', categorie: 'Consultation', prix: '', devise: props.devises[0], actif: true, groupe_taxe: null, programme_id: null, declencheur: null });
 const enCours = ref(null);
 const form = useForm(vide());
@@ -58,13 +59,13 @@ const colonnes = [
             </form>
         </Carte>
         <Carte>
-            <TableauSimple :colonnes="colonnes" :lignes="tarifs" vide="Aucun tarif. Ajoutez le premier ci-dessus.">
+            <TableauSimple :colonnes="colonnes" :page="tarifs" :outils="outils" vide="Aucun tarif. Ajoutez le premier ci-dessus.">
                 <template #prix="{ ligne }">{{ montant(ligne.prix, ligne.devise) }}</template>
                 <template #declencheur="{ ligne }">{{ declencheurs[ligne.declencheur] }}</template>
                 <template #actif="{ ligne }">{{ ligne.actif ? 'Actif' : 'Désactivé' }}</template>
                 <template #actions="{ ligne }">
-                    <button v-if="peutRoute('tarifs.update')" type="button" class="mr-4 text-primary-600 hover:underline" @click="modifier(ligne)">Modifier</button>
-                    <button v-if="peutRoute('tarifs.destroy')" type="button" class="text-danger-600 hover:underline" @click="supprimer(ligne)">Supprimer</button>
+                    <BoutonLigne v-if="peutRoute('tarifs.update')" action="modifier" @click="modifier(ligne)" />
+                    <BoutonLigne v-if="peutRoute('tarifs.destroy')" action="supprimer" @click="supprimer(ligne)" />
                 </template>
             </TableauSimple>
         </Carte>

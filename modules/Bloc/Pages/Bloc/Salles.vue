@@ -2,6 +2,7 @@
 <script setup>
 import { useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
+import BoutonLigne from '@/Components/BoutonLigne.vue';
 import Bouton from '@/Components/Bouton.vue';
 import Carte from '@/Components/Carte.vue';
 import Champ from '@/Components/Champ.vue';
@@ -34,7 +35,7 @@ const enregistrer = () => {
             <TableauSimple :colonnes="[{ key: 'nom', label: 'Salle' }, { key: 'service', label: 'Service' }, { key: 'actif', label: 'État' }, { key: 'actions', label: '', droite: true }]" :lignes="salles" vide="Aucune salle.">
                 <template #service="{ ligne }">{{ ligne.service?.nom }}</template>
                 <template #actif="{ ligne }">{{ ligne.actif ? 'Ouverte' : 'Fermée' }}</template>
-                <template #actions="{ ligne }"><Bouton v-if="peutRoute('salles-bloc.update')" variante="neutre" @click="modifier(ligne)">Modifier</Bouton></template>
+                <template #actions="{ ligne }"><BoutonLigne v-if="peutRoute('salles-bloc.update')" action="modifier" @click="modifier(ligne)" /></template>
             </TableauSimple>
         </Carte>
     </PageModule>

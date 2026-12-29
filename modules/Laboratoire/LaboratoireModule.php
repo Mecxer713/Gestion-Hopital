@@ -9,6 +9,7 @@
 
 namespace Modules\Laboratoire;
 
+use App\Support\Listes;
 use App\Modules\Extensions;
 use App\Modules\Module;
 use App\Support\Etiquette;
@@ -39,14 +40,22 @@ class LaboratoireModule extends Module
         return [
             'LABO' => [
                 'libelle' => 'Demandes et résultats de laboratoire', 'clinique' => true, 'sauf_admin' => 'VALIDATE AMEND',
-                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Demander', 'SAMPLE' => 'Enregistrer le prélèvement', 'UPDATE' => 'Saisir les résultats', 'VALIDATE' => 'Valider les résultats', 'AMEND' => 'Ajouter un avenant', 'DELETE' => 'Supprimer', 'PRINT' => 'Imprimer'],
-                'roles' => ['Directeur médical' => 'READ PRINT', 'Médecin' => 'READ CREATE PRINT', 'Infirmier' => 'READ SAMPLE', 'Technicien de laboratoire' => 'READ SAMPLE UPDATE VALIDATE AMEND PRINT'],
+                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Demander', 'SAMPLE' => 'Enregistrer le prélèvement', 'UPDATE' => 'Saisir les résultats', 'VALIDATE' => 'Valider les résultats', 'AMEND' => 'Ajouter un avenant', 'DELETE' => 'Supprimer', 'PRINT' => 'Imprimer', 'EXPORT' => 'Exporter en Excel'],
+                'roles' => ['Directeur médical' => 'READ PRINT EXPORT', 'Médecin' => 'READ CREATE PRINT', 'Infirmier' => 'READ SAMPLE', 'Technicien de laboratoire' => 'READ SAMPLE UPDATE VALIDATE AMEND PRINT EXPORT'],
             ],
             'MODELES_LABO' => [
                 'libelle' => 'Modèles d\'examens',
-                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Créer', 'UPDATE' => 'Modifier', 'DELETE' => 'Supprimer'],
-                'roles' => ['Médecin' => 'READ CREATE UPDATE DELETE', 'Technicien de laboratoire' => 'READ CREATE UPDATE DELETE'],
+                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Créer', 'UPDATE' => 'Modifier', 'DELETE' => 'Supprimer', 'EXPORT' => 'Exporter en Excel', 'IMPORT' => 'Importer depuis Excel'],
+                'roles' => ['Médecin' => 'READ CREATE UPDATE DELETE', 'Technicien de laboratoire' => 'READ CREATE UPDATE DELETE EXPORT IMPORT'],
             ],
+        ];
+    }
+
+    public static function listes(): array
+    {
+        return [
+            'laboratoire.types' => ['libelle' => 'Types d\'examen de laboratoire', 'options' => ExamenLabo::TYPES],
+            'laboratoire.prelevements' => ['libelle' => 'Natures de prélèvement', 'options' => ExamenLabo::PRELEVEMENTS, 'fixes' => ['Sang']],
         ];
     }
 
@@ -62,7 +71,7 @@ class LaboratoireModule extends Module
         Extensions::ajouter('statistiques', 'laboratoire', fn () => new StatistiquesLaboratoire);
         Extensions::ajouter('facturation.declencheurs', 'labo', fn () => [
             'labo' => 'Tout examen de laboratoire',
-            ...collect(ExamenLabo::TYPES)->mapWithKeys(fn ($t) => ["labo:{$t}" => "Laboratoire : {$t}"]),
+            ...collect(Listes::toutes('laboratoire.types'))->mapWithKeys(fn ($t) => ["labo:{$t}" => "Laboratoire : {$t}"]),
             ...ModeleExamen::orderBy('nom')->get(['id', 'nom'])->mapWithKeys(fn ($m) => ["labo:modele:{$m->id}" => "Laboratoire : {$m->nom}"]),
         ]);
         Extensions::ajouter('portail', 'examen', fn () => new ExamenPortail);

@@ -9,6 +9,7 @@
 
 namespace Modules\Urgences\Http;
 
+use App\Support\Listes;
 use App\Http\Controllers\Controller;
 use App\Modules\Extensions;
 use App\Support\Constantes;
@@ -73,7 +74,7 @@ class PassageController extends Controller
             'allergies' => $soignant ? $passage->patient()->value('allergies') : null,
             'niveaux' => config('urgences.niveaux'),
             'constantes' => Passage::CONSTANTES,
-            'orientations' => Passage::ORIENTATIONS,
+            'orientations' => Listes::valeurs('urgences.orientations'),
             'soignant' => $request->user()->can('URGENCES:UPDATE'),
         ]);
     }
@@ -122,7 +123,7 @@ class PassageController extends Controller
     {
         $this->exigerOuvert($passage);
         $data = $request->validate([
-            'orientation' => ['required', Rule::in(Passage::ORIENTATIONS)],
+            'orientation' => ['required', Listes::regle('urgences.orientations')],
             'compte_rendu' => 'nullable|required_unless:orientation,Parti sans soins|string|max:10000',
         ], ['compte_rendu.required_unless' => 'Le compte rendu est obligatoire.']);
         // Un patient reparti sans être vu n'a pas été pris en charge.

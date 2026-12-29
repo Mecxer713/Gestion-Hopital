@@ -14,6 +14,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Extensions;
 use App\Support\ChampsLibres;
+use App\Support\Tableau;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -30,12 +31,16 @@ class PatientController extends Controller
 {
     public function __construct(private PatientService $service) {}
 
-    public function index(Request $request)
+    public function index()
     {
-        return Inertia::render('Patients/Index', [
-            'patients' => $this->filtrer((string) $request->input('search'))->latest()->paginate(10)->withQueryString(),
-            'filters' => $request->only('search'),
-        ]);
+        return Tableau::de(Patient::latest()->latest('id'), 'PATIENTS')
+            ->chercher('Nom, dossier, téléphone ou identité de santé', 'nom_pat', 'num_dossier', 'ins', 'tel_pat')
+            ->choix('type', 'Catégorie', ['Privé', 'Abonné'], 'type_pat')
+            ->choix('sexe', 'Sexe', ['M' => 'Masculin', 'F' => 'Féminin'])
+            ->dates('created_at', 'Inscrit')
+            ->excel('patients', PatientsExport::colonnes())
+            ->importer('patients')
+            ->rendre('Patients/Index', 'patients');
     }
 
     /** Recherche rapide utilisée par les formulaires (facture, ordonnance...). */

@@ -39,8 +39,8 @@ class ConfidentialiteModule extends Module
         return [
             'ACCES' => [
                 'libelle' => 'Journal des accès aux dossiers',
-                'actions' => ['READ' => 'Consulter'],
-                'roles' => ['SuperAdmin' => 'READ', 'Directeur médical' => 'READ'],
+                'actions' => ['READ' => 'Consulter', 'EXPORT' => 'Exporter en Excel'],
+                'roles' => ['SuperAdmin' => 'READ', 'Directeur médical' => 'READ EXPORT'],
             ],
             'CONSENTEMENTS' => [
                 'libelle' => 'Consentements du patient',
@@ -54,9 +54,16 @@ class ConfidentialiteModule extends Module
             ],
             'BRIS_DE_GLACE' => [
                 'libelle' => 'Accès d\'urgence hors de son service', 'clinique' => true, 'sauf_admin' => 'CREATE',
-                'actions' => ['CREATE' => 'Ouvrir un accès d\'urgence', 'READ' => 'Contrôler les accès d\'urgence'],
-                'roles' => ['Directeur médical' => 'READ', 'Médecin' => 'CREATE', 'Infirmier' => 'CREATE'],
+                'actions' => ['CREATE' => 'Ouvrir un accès d\'urgence', 'READ' => 'Contrôler les accès d\'urgence', 'EXPORT' => 'Exporter en Excel'],
+                'roles' => ['Directeur médical' => 'READ EXPORT', 'Médecin' => 'CREATE', 'Infirmier' => 'CREATE'],
             ],
+        ];
+    }
+
+    public static function listes(): array
+    {
+        return [
+            'confidentialite.modes' => ['libelle' => 'Façons de donner son accord', 'options' => Consentement::MODES],
         ];
     }
 

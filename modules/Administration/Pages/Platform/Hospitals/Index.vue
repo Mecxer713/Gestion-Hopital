@@ -8,6 +8,7 @@ import { Building2, X, ShieldCheck, ShieldAlert, ShieldOff, KeyRound, Calendar, 
 
 const props = defineProps({
     hospitals: Object,
+    outils: Object,
 });
 
 const form = useForm({
@@ -119,6 +120,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', handleKeydown));
         <div class="max-w-7xl mx-auto">
             <DataTable
                 :columns="columns"
+                :outils="outils"
                 :data="hospitals"
                 :actions="true"
                 :sortable="true"

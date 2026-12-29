@@ -10,6 +10,8 @@
 namespace Modules\Diagnostics\Http;
 
 use App\Http\Controllers\Controller;
+use App\Support\Listes;
+use App\Support\Tableau;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -24,18 +26,19 @@ use Modules\Patients\Models\Patient;
 
 class DiagnosticController extends Controller
 {
-    public function index(Request $request)
+    public function index()
     {
-        $filtres = $request->validate(['search' => 'nullable|string|max:255']);
-
-        return Inertia::render('Diagnostics/Index', [
-            'diagnostics' => Diagnostic::with('patient:id,nom_pat,num_dossier', 'code', 'auteur:id,name')
-                ->when($filtres['search'] ?? null, fn ($q, $terme) => $q->where(fn ($q) => $q
-                    ->whereHas('patient', fn ($q) => $q->whereLike('nom_pat', "%{$terme}%"))
-                    ->orWhereHas('code', fn ($q) => $q->whereLike('code', "{$terme}%")->orWhereLike('libelle', "%{$terme}%"))))
-                ->latest('date')->latest('id')->paginate(20)->withQueryString(),
-            'filters' => $filtres,
-        ]);
+        return Tableau::de(Diagnostic::with('patient:id,nom_pat,num_dossier', 'code', 'auteur:id,name')->latest('date')->latest('id'), 'DIAGNOSTICS')
+            ->chercher('Patient, code ou maladie', 'patient.nom_pat', 'patient.num_dossier', 'code.code', 'code.libelle')
+            ->choix('type', 'Type', Listes::toutes('diagnostics.types'))
+            ->choix('certitude', 'Certitude', Diagnostic::CERTITUDES)
+            ->choix('declarer', 'À déclarer', ['oui' => 'Oui', 'non' => 'Non'], fn ($q, $oui) => $q->whereHas('code', fn ($q) => $q->where('a_declarer', $oui === 'oui')))
+            ->dates('date', 'Posé')
+            ->excel('diagnostics', [
+                'Date' => 'date', 'Dossier' => 'patient.num_dossier', 'Patient' => 'patient.nom_pat', 'Code' => 'code.code', 'Diagnostic' => 'code.libelle', 'À déclarer' => fn ($d) => (bool) $d->code?->a_declarer,
+                'Type' => 'type', 'Certitude' => 'certitude', 'Médecin' => 'auteur.name', 'Note' => 'note',
+            ])
+            ->rendre('Diagnostics/Index', 'diagnostics', par: 20);
     }
 
     public function create(Request $request)
@@ -44,7 +47,7 @@ class DiagnosticController extends Controller
 
         return Inertia::render('Diagnostics/Create', [
             'patient' => $patient?->only(['id', 'nom_pat', 'num_dossier']),
-            'types' => Diagnostic::TYPES,
+            'types' => Listes::valeurs('diagnostics.types'),
             'certitudes' => Diagnostic::CERTITUDES,
             'catalogue_vide' => CodeDiagnostic::where('actif', true)->doesntExist(),
         ]);
@@ -66,7 +69,7 @@ class DiagnosticController extends Controller
             'patient_id' => ['required', 'integer', Tenant::exists('patients')],
             'code_diagnostic_id' => ['required', 'integer', Tenant::exists('codes_diagnostic', softDeletes: false)->where('actif', true)],
             'date' => 'required|date|before_or_equal:today',
-            'type' => ['required', Rule::in(Diagnostic::TYPES)],
+            'type' => ['required', Listes::regle('diagnostics.types')],
             'certitude' => ['required', Rule::in(Diagnostic::CERTITUDES)],
             'note' => 'nullable|string|max:5000',
         ], [], ['code_diagnostic_id' => 'diagnostic']);

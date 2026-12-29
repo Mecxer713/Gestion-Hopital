@@ -2,6 +2,8 @@
 <script setup>
 import { router, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
+import { peut } from '@/droits';
+import BoutonLigne from '@/Components/BoutonLigne.vue';
 import Bouton from '@/Components/Bouton.vue';
 import Carte from '@/Components/Carte.vue';
 import Champ from '@/Components/Champ.vue';
@@ -44,8 +46,8 @@ const supprimer = (c) => {
                 <template #taux="{ ligne }">{{ ligne.taux === null ? 'Convention' : `${ligne.taux} %` }}</template>
                 <template #validite="{ ligne }">{{ ligne.debut ? `du ${date(ligne.debut)}` : '' }} {{ ligne.fin ? `jusqu'au ${date(ligne.fin)}` : 'sans limite' }}</template>
                 <template #actions="{ ligne }">
-                    <button type="button" class="mr-4 text-primary-600 hover:underline" @click="modifier(ligne)">Modifier</button>
-                    <button type="button" class="text-danger-600 hover:underline" @click="supprimer(ligne)">Retirer</button>
+                    <BoutonLigne v-if="peut('COUVERTURES:UPDATE')" action="modifier" @click="modifier(ligne)" />
+                    <BoutonLigne v-if="peut('COUVERTURES:DELETE')" action="supprimer" titre="Retirer" @click="supprimer(ligne)" />
                 </template>
             </TableauSimple>
         </Carte>

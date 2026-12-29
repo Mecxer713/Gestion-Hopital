@@ -35,8 +35,8 @@ class TransfertsModule extends Module
         return [
             'TRANSFERTS' => [
                 'libelle' => 'Transferts entre hôpitaux', 'clinique' => true, 'sauf_admin' => 'CREATE VALIDATE',
-                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Envoyer un dossier', 'VALIDATE' => 'Accepter ou refuser'],
-                'roles' => ['Directeur médical' => 'READ', 'Médecin' => 'READ CREATE VALIDATE', 'Infirmier' => 'READ'],
+                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Envoyer un dossier', 'VALIDATE' => 'Accepter ou refuser', 'EXPORT' => 'Exporter en Excel'],
+                'roles' => ['Directeur médical' => 'READ EXPORT', 'Médecin' => 'READ CREATE VALIDATE', 'Infirmier' => 'READ'],
             ],
         ];
     }

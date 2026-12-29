@@ -9,6 +9,7 @@
 
 namespace Modules\Administration\Http\Requests;
 
+use App\Support\Listes;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -34,9 +35,9 @@ class UpdateAgentRequest extends FormRequest
             'noms' => 'required|string',
             'telephone' => 'required|string',
             'adresse' => 'required|string',
-            'categorie' => 'required|string',
+            'categorie' => ['required', Listes::regle('administration.agents', $this->route('agent')->categorie)],
             'qualification' => 'required|string',
-            'etatcivil' => 'required|string',
+            'etatcivil' => ['required', Listes::regle('administration.etats_civils', $this->route('agent')->etatcivil)],
             'nombreEnfant' => 'required|integer|min:0',
         ];
     }

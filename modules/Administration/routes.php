@@ -12,11 +12,15 @@ use Illuminate\Support\Facades\Route;
 use Modules\Administration\Http\AgentController;
 use Modules\Administration\Http\AuditLogController;
 use Modules\Administration\Http\LicenseManagerController;
+use Modules\Administration\Http\ListeController;
 use Modules\Administration\Http\PlatformController;
 use Modules\Administration\Http\RoleController;
 use Modules\Administration\Http\ServiceController;
 use Modules\Administration\Http\SettingController;
 use Modules\Administration\Http\TenantSwitchController;
+use Modules\Administration\Imports\ListesImport;
+use Modules\Administration\Imports\ServicesImport;
+use Modules\Administration\Imports\AgentsImport;
 
 // Appelé depuis le profil ; le contrôleur vérifie de quel hôpital il s'agit.
 Route::middleware('can:PARAMETRES:UPDATE')->group(function () {
@@ -38,7 +42,18 @@ Route::prefix('settings')->name('settings.')->controller(SettingController::clas
     });
 });
 
+Acces::import('listes', ListesImport::class, 'LISTES');
+Route::prefix('listes')->name('listes.')->controller(ListeController::class)->group(function () {
+    Route::get('/', 'index')->name('index')->middleware('can:LISTES:READ');
+    Route::get('export', 'export')->name('export')->middleware('can:LISTES:EXPORT');
+    Route::post('{liste}', 'store')->name('store')->middleware('can:LISTES:CREATE');
+    Route::put('{liste}', 'update')->name('update')->middleware('can:LISTES:UPDATE');
+    Route::delete('{liste}', 'destroy')->name('destroy')->middleware('can:LISTES:DELETE');
+});
+
+Acces::import('agents', AgentsImport::class, 'AGENTS');
 Acces::ressource('agents', AgentController::class, 'AGENTS', ['index', 'create', 'store', 'edit', 'update', 'destroy']);
+Acces::import('services', ServicesImport::class, 'SERVICES');
 Acces::ressource('services', ServiceController::class, 'SERVICES', ['index', 'store', 'update', 'destroy']);
 Route::get('audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index')->middleware('can:AUDIT:READ');
 

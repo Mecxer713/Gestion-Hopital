@@ -2,13 +2,13 @@
 <script setup>
 import { peut } from '@/droits';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import BoutonLigne from '@/Components/BoutonLigne.vue';
 import DataTable from '@/Components/DataTable.vue';
 import Bouton from '@/Components/Bouton.vue';
 import Champ from '@/Components/Champ.vue';
 import Modal from '@/Components/Modal.vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
-import { CreditCard, LogOut } from 'lucide-vue-next';
 
 const props = defineProps({
     hebergements: {
@@ -16,9 +16,9 @@ const props = defineProps({
         required: true,
     },
     issues: Array,
+    outils: Object,
 });
 
-const search = ref('');
 const peutFacturer = peut('HEBERGEMENTS:BILL');
 
 const columns = [
@@ -66,27 +66,13 @@ const deleteItem = (id) => {
 
         <div class="max-w-7xl mx-auto py-10 sm:px-6 lg:px-8">
             <DataTable 
-                :columns="columns" 
+                :columns="columns"
+                :outils="outils" 
                 :data="hebergements"
                 editRoute="hebergements.edit"
                 deleteRoute="hebergements.destroy"
                 @delete="deleteItem"
             >
-                <template #toolbar>
-                    <div class="relative flex-1 max-w-sm">
-                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                            <svg class="h-5 w-5 text-secondary-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                            </svg>
-                        </div>
-                        <input 
-                            v-model="search"
-                            type="text" 
-                            class="focus:ring-primary-500 focus:border-primary-500 block w-full rounded-xl pl-10 sm:text-sm border-secondary-200" 
-                            placeholder="Rechercher une admission..."
-                        >
-                    </div>
-                </template>
 
                 <template #col-dateCreation="{ item }">
                     <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-sm font-medium bg-secondary-100 text-secondary-800">
@@ -128,25 +114,8 @@ const deleteItem = (id) => {
                 </template>
 
                 <template #actions="{ item }">
-                    <button
-                        v-if="!item.dateSortie"
-                        type="button"
-                        title="Enregistrer la sortie"
-                        class="inline-flex items-center justify-center p-2 rounded-lg text-emerald-700 bg-emerald-50 hover:bg-emerald-100 transition-colors"
-                        @click="enregistrerSortie(item)"
-                    >
-                        <LogOut class="w-4 h-4" />
-                    </button>
-                    <button
-                        v-else-if="!item.facture && peutFacturer"
-                        type="button"
-                        title="Facturer le séjour"
-                        aria-label="Facturer le séjour"
-                        class="inline-flex items-center justify-center p-2 rounded-lg text-amber-700 bg-amber-50 hover:bg-amber-100 transition-colors"
-                        @click="router.post(route('hebergements.facturer', item.id))"
-                    >
-                        <CreditCard class="w-4 h-4" />
-                    </button>
+                    <BoutonLigne v-if="!item.dateSortie && peut('HEBERGEMENTS:DISCHARGE')" action="sortie" @click="enregistrerSortie(item)" />
+                    <BoutonLigne v-else-if="item.dateSortie && !item.facture && peutFacturer" action="facturer" titre="Facturer le séjour" @click="router.post(route('hebergements.facturer', item.id))" />
                 </template>
             </DataTable>
         </div>

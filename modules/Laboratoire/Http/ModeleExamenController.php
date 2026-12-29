@@ -10,21 +10,23 @@
 namespace Modules\Laboratoire\Http;
 
 use App\Http\Controllers\Controller;
+use App\Support\Listes;
+use App\Support\Tableau;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Inertia\Inertia;
-use Modules\Laboratoire\Models\ExamenLabo;
 use Modules\Laboratoire\Models\ModeleExamen;
 
 class ModeleExamenController extends Controller
 {
     public function index()
     {
-        return Inertia::render('Labo/Modeles', [
-            'modeles' => ModeleExamen::with('parametres')->orderBy('nom')->get(),
-            'types' => ExamenLabo::TYPES,
-        ]);
+        return Tableau::de(ModeleExamen::with('parametres')->orderBy('nom'), 'MODELES_LABO')
+            ->chercher('Modèle ou paramètre', 'nom', 'parametres.parametre')
+            ->choix('type', 'Type', Listes::toutes('laboratoire.types'), 'type_examen')
+            ->excel('modeles-examens', ['Modèle' => 'nom', 'Type' => 'type_examen', 'Paramètres' => fn ($m) => $m->parametres->map(fn ($p) => trim("{$p->parametre} ({$p->unite})", ' ()'))->join(', ')])
+            ->importer('modeles-examen')
+            ->rendre('Labo/Modeles', 'modeles', fn () => ['types' => Listes::valeurs('laboratoire.types')], 20);
     }
 
     public function store(Request $request)
@@ -62,7 +64,7 @@ class ModeleExamenController extends Controller
     {
         return $request->validate([
             'nom' => ['required', 'string', 'max:255', Tenant::unique('modeles_examen', 'nom')->withoutTrashed()->ignore($modele)],
-            'type_examen' => 'required|string|max:255',
+            'type_examen' => ['required', Listes::regle('laboratoire.types', $modele?->type_examen)],
             'parametres' => 'required|array|min:1|max:100',
             'parametres.*.parametre' => 'required|string|max:255',
             'parametres.*.unite' => 'nullable|string|max:255',

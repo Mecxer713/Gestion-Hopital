@@ -2,7 +2,8 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head, router } from '@inertiajs/vue3';
-import { ref, watch, onMounted } from 'vue';
+import { computed, ref, watch, onMounted } from 'vue';
+import { peut } from '@/droits';
 import axios from 'axios';
 import dayjs from 'dayjs';
 
@@ -32,8 +33,8 @@ const modalOpen = ref(false);
 const selectedEvent = ref(null);
 const initialDateForCreate = ref(null);
 
-// Fetch events from server via AJAX when date or filters change
-const fetchEvents = async () => {
+// Jours affichés dans la vue choisie
+const periode = () => {
     let start, end;
     const d = dayjs(currentDate.value);
     
@@ -51,12 +52,16 @@ const fetchEvents = async () => {
         start = d.startOf('month').format('YYYY-MM-DD');
         end = d.endOf('month').format('YYYY-MM-DD');
     }
+    return { start, end };
+};
+const excel = computed(() => (peut('RENDEZVOUS:EXPORT') ? route('rendezvous.index', { ...periode(), medecin_id: filters.value.medecin_id || undefined, statut: filters.value.statut || undefined, excel: 1 }) : undefined));
 
+// Fetch events from server via AJAX when date or filters change
+const fetchEvents = async () => {
     try {
         const res = await axios.get(route('rendezvous.events'), {
             params: {
-                start,
-                end,
+                ...periode(),
                 medecin_id: filters.value.medecin_id,
                 statut: filters.value.statut,
             }
@@ -146,6 +151,7 @@ const refreshData = () => {
                     :medecins="medecins"
                     :statuts="statuts"
                     :filters="filters"
+                    :excel="excel"
                     @update:viewMode="viewMode = $event"
                     @update:filters="filters = $event"
                     @prev="goPrev"

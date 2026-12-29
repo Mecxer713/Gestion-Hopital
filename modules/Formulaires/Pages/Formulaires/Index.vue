@@ -1,6 +1,7 @@
 <!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
 import { Link, router } from '@inertiajs/vue3';
+import BoutonLigne from '@/Components/BoutonLigne.vue';
 import Bouton from '@/Components/Bouton.vue';
 import Carte from '@/Components/Carte.vue';
 import PageModule from '@/Components/PageModule.vue';
@@ -21,8 +22,9 @@ const retablir = (f) => confirm(`Revenir à la version standard de « ${f.titre}
                 <template #clinique="{ ligne }">{{ ligne.clinique ? 'Soignants' : 'Soignants et accueil' }}</template>
                 <template #actif="{ ligne }">{{ ligne.actif ? 'Active' : 'Désactivée' }}</template>
                 <template #actions="{ ligne }">
-                    <Bouton v-if="ligne.origine === 'Standard adaptée' && peutRoute('formulaires.retablir')" variante="neutre" @click="retablir(ligne)">Rétablir le standard</Bouton>
-                    <Bouton v-if="!ligne.cle && peutRoute('formulaires.destroy')" variante="neutre" @click="supprimer(ligne)">Supprimer</Bouton>
+                    <BoutonLigne v-if="peutRoute('formulaires.edit')" action="modifier" :href="route('formulaires.edit', ligne.id)" />
+                    <BoutonLigne v-if="ligne.origine === 'Standard adaptée' && peutRoute('formulaires.retablir')" action="retablir" titre="Rétablir le standard" @click="retablir(ligne)" />
+                    <BoutonLigne v-if="!ligne.cle && peutRoute('formulaires.destroy')" action="supprimer" @click="supprimer(ligne)" />
                 </template>
             </TableauSimple>
         </Carte>

@@ -9,6 +9,7 @@
 
 namespace Modules\Maternite\Services;
 
+use App\Support\Listes;
 use App\Modules\Statistiques;
 use App\Support\Graphique;
 use App\Support\Periode;
@@ -76,7 +77,7 @@ class StatistiquesMaternite extends Statistiques
             $this->parMode($periode),
             Graphique::classement('Poids des enfants nés vivants', $poids),
             Graphique::parts('État des enfants à la naissance', $this->parValeur($enfants, 'etat', NouveauNe::ETATS)),
-            Graphique::parts('État des mères', $this->parValeur($periode->filtrer(Accouchement::query(), 'date'), 'etat_mere', Accouchement::ETATS_MERE)),
+            Graphique::parts('État des mères', $this->parValeur($periode->filtrer(Accouchement::query(), 'date'), 'etat_mere', Listes::toutes('maternite.etats'))),
             Graphique::barres('Visites de suivi', $periode->etiquettes(), $periode->series($visites, 'suivis_grossesse.date', 'suivis_grossesse.type', ['Prénatale', 'Postnatale'])),
         ];
     }
@@ -88,7 +89,7 @@ class StatistiquesMaternite extends Statistiques
 
     private function parMode(Periode $periode): array
     {
-        return Graphique::empile('Accouchements', $periode->etiquettes(), $periode->series(Accouchement::query(), 'date', 'mode', Accouchement::MODES));
+        return Graphique::empile('Accouchements', $periode->etiquettes(), $periode->series(Accouchement::query(), 'date', 'mode', Listes::toutes('maternite.accouchements')));
     }
 
     private function enfants(Periode $periode): Builder

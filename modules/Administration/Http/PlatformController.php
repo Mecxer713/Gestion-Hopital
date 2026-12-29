@@ -13,6 +13,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Proprietaite;
 use App\Models\Service;
 use App\Models\User;
+use App\Support\Tableau;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -26,14 +27,14 @@ class PlatformController extends Controller
      */
     public function index()
     {
-        $hospitals = Proprietaite::with('activeLicense')
-            ->withCount('users')
-            ->latest()
-            ->paginate(15);
-
-        return Inertia::render('Platform/Hospitals/Index', [
-            'hospitals' => $hospitals,
-        ]);
+        return Tableau::de(Proprietaite::with('activeLicense')->withCount('users')->latest()->latest('id'), 'HOPITAUX')
+            ->chercher('Nom, adresse, téléphone ou e-mail', 'nom_firme', 'adresse', 'telephone', 'email')
+            ->choix('licence', 'Licence', ['oui' => 'Active', 'non' => 'Sans licence active'], fn ($q, $l) => $l === 'oui' ? $q->whereHas('activeLicense') : $q->whereDoesntHave('activeLicense'))
+            ->excel('hopitaux', [
+                'Hôpital' => 'nom_firme', 'Adresse' => 'adresse', 'Téléphone' => 'telephone', 'E-mail' => 'email', 'Utilisateurs' => 'users_count',
+                'Licence' => fn ($h) => $h->activeLicense?->status ?? 'Aucune', 'Expire le' => 'activeLicense.expires_at',
+            ])
+            ->rendre('Platform/Hospitals/Index', 'hospitals', par: 20);
     }
 
     /**
@@ -168,20 +169,24 @@ class PlatformController extends Controller
                 ->whereDoesntHave('roles', fn($q) => $q->where('name', 'SuperAdmin'));
         }
 
-        $users = $query->latest()->paginate(15)->withQueryString();
-
         $attribution = app(AttributionService::class);
         $hopital = (int) $selectedHospitalId ?: null;
         $roles = $attribution->roles($hopital)->map(fn ($r) => ['nom' => $r->name, 'libelle' => $r->libelle ?? $r->name, 'permis' => $attribution->peutDonner($user, $r, $hopital)])->values();
 
-        return Inertia::render('Platform/Users/Index', [
-            'users'             => $users,
+        $tableau = Tableau::de($query->latest()->latest('id'), 'UTILISATEURS')
+            ->chercher('Nom ou e-mail', 'name', 'email')
+            ->choix('role', 'Rôle', $roles->pluck('libelle', 'nom')->all(), fn ($q, $nom) => $q->whereHas('roles', fn ($q) => $q->where('name', $nom)))
+            ->excel('utilisateurs', [
+                'Nom' => 'name', 'E-mail' => 'email', 'Rôles' => fn ($u) => $u->roles->map(fn ($r) => $r->libelle ?? $r->name)->join(', '), 'Services' => fn ($u) => $u->services->pluck('nom')->join(', '), 'Créé le' => 'created_at',
+            ]);
+
+        return $tableau->rendre('Platform/Users/Index', 'users', fn () => [
             'hospitals'         => $hospitals,
             'selectedHospitalId'=> (int) $selectedHospitalId,
             'roles'             => $user->hasRole('SuperAdmin') ? $roles->prepend(['nom' => 'SuperAdmin', 'libelle' => 'SuperAdmin', 'permis' => true]) : $roles,
             'services'          => $hopital ? Service::withoutGlobalScopes()->where(['proprietaite_id' => $hopital, 'deleted_at' => null])->orderBy('nom')->get(['id', 'nom']) : [],
             'isSuperAdmin'      => $user->hasRole('SuperAdmin'),
-        ]);
+        ], 20);
     }
 
     /** Rôles et services d'une personne. Elle peut en avoir plusieurs. */

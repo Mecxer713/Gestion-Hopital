@@ -17,6 +17,8 @@ use Modules\Facturation\Http\EntrepriseController;
 use Modules\Facturation\Http\FactureController;
 use Modules\Facturation\Http\PaymentController;
 use Modules\Facturation\Http\TarifController;
+use Modules\Facturation\Imports\PayeursImport;
+use Modules\Facturation\Imports\TarifsImport;
 
 Acces::ressource('factures', FactureController::class, 'FACTURES', ['index', 'create', 'store', 'show', 'edit', 'update']);
 Route::get('factures/{facture}/pdf', [FactureController::class, 'generatePdf'])->name('factures.pdf')->middleware('can:FACTURES:PRINT');
@@ -51,7 +53,9 @@ Route::get('patients/{patient}/couvertures', [CouvertureController::class, 'inde
 Route::post('patients/{patient}/couvertures', [CouvertureController::class, 'store'])->name('couvertures.store')->middleware('can:COUVERTURES:CREATE');
 Acces::ressource('couvertures', CouvertureController::class, 'COUVERTURES', ['update', 'destroy']);
 
+Acces::import('tarifs', TarifsImport::class, 'TARIFS');
 Acces::ressource('tarifs', TarifController::class, 'TARIFS', ['index', 'store', 'update', 'destroy']);
+Acces::import('entreprises', PayeursImport::class, 'PAYEURS');
 Acces::ressource('entreprises', EntrepriseController::class, 'PAYEURS', ['index', 'store', 'show', 'update', 'destroy']);
 Route::post('entreprises/{entreprise}/releves', [EntrepriseController::class, 'genererReleve'])->name('releves.store')->middleware('can:RELEVES:CREATE');
 Route::post('releves/{releve}/regler', [EntrepriseController::class, 'reglerReleve'])->name('releves.regler')->middleware('can:RELEVES:VALIDATE');

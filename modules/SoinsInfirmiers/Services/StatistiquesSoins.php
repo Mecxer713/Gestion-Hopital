@@ -9,6 +9,7 @@
 
 namespace Modules\SoinsInfirmiers\Services;
 
+use App\Support\Listes;
 use App\Modules\Statistiques;
 use App\Support\Graphique;
 use App\Support\Periode;
@@ -57,7 +58,7 @@ class StatistiquesSoins extends Statistiques
     {
         return [
             $this->execution($periode),
-            Graphique::classement('Soins par type', $this->parValeur($periode->filtrer(SoinPlanifie::query(), 'prevu_le'), 'type', SoinPlanifie::TYPES)),
+            Graphique::classement('Soins par type', $this->parValeur($periode->filtrer(SoinPlanifie::query(), 'prevu_le'), 'type', Listes::toutes('soins.types'))),
             Graphique::barres('Relevés de constantes', $periode->etiquettes(), ['Relevés' => $periode->serie(ReleveConstantes::query(), 'pris_le')]),
         ];
     }

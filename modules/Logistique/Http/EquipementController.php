@@ -13,6 +13,8 @@ use App\Droits\Droits;
 use App\Http\Controllers\Controller;
 use App\Models\Service;
 use App\Notifications\Avis;
+use App\Support\Listes;
+use App\Support\Tableau;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -24,28 +26,29 @@ use Modules\Logistique\Models\Maintenance;
 
 class EquipementController extends Controller
 {
-    public function index(Request $request)
+    public function index()
     {
-        $terme = trim((string) $request->input('search'));
-
-        return Inertia::render('Equipements/Index', [
-            'equipements' => Equipement::with('service:id,nom')->withMin(['maintenances as prochaine' => fn ($q) => $q->whereNull('faite_le')], 'prevue_le')
-                ->when($terme !== '', fn ($q) => $q->where(fn ($q) => $q->whereLike('nom', "%{$terme}%")->orWhereLike('code', "%{$terme}%")->orWhereLike('numero_serie', "%{$terme}%")))
-                ->orderByRaw('case when statut = ? then 0 else 1 end', [Equipement::EN_PANNE])->orderBy('nom')->paginate(20)->withQueryString(),
-            'a_faire' => Maintenance::with('equipement:id,nom,code')->whereNull('faite_le')->where('prevue_le', '<=', today()->addDays(30))->orderBy('prevue_le')->limit(30)->get(),
-            'filters' => ['search' => $terme],
-            ...$this->options(),
-        ]);
+        return Tableau::de(
+            Equipement::with('service:id,nom')->withMin(['maintenances as prochaine' => fn ($q) => $q->whereNull('faite_le')], 'prevue_le')
+                ->orderByRaw('case when statut = ? then 0 else 1 end', [Equipement::EN_PANNE])->orderBy('nom')->orderBy('id'), 'EQUIPEMENTS')
+            ->chercher('Nom, code ou n° de série', 'nom', 'code', 'numero_serie')
+            ->choix('categorie', 'Catégorie', Listes::toutes('logistique.categories'))
+            ->choix('statut', 'État', Listes::toutes('logistique.statuts'))
+            ->choix('service', 'Service', Service::choix(), 'service_id')
+            ->excel('equipements', [
+                'Code' => 'code', 'Équipement' => 'nom', 'Catégorie' => 'categorie', 'Marque' => 'marque', 'Modèle' => 'modele', 'N° de série' => 'numero_serie', 'Service' => 'service.nom',
+                'Acquis le' => 'acquis_le', 'Fin de garantie' => 'garantie_fin', 'Entretien (mois)' => 'entretien_mois', 'État' => 'statut', 'Prochaine maintenance' => 'prochaine',
+            ])
+            ->importer('equipements')
+            ->rendre('Equipements/Index', 'equipements', fn () => [
+                'a_faire' => Maintenance::with('equipement:id,nom,code')->whereNull('faite_le')->where('prevue_le', '<=', today()->addDays(30))->orderBy('prevue_le')->limit(200)->get(),
+                ...$this->options(),
+            ], 20);
     }
 
     public function store(Request $request)
     {
-        $equipement = DB::transaction(function () use ($request) {
-            $equipement = Equipement::create($this->valider($request));
-            $this->prochainEntretien($equipement);
-
-            return $equipement;
-        });
+        $equipement = $this->creer($this->valider($request));
 
         return redirect()->route('equipements.show', $equipement)->with('success', 'Équipement ajouté.');
     }
@@ -122,35 +125,51 @@ class EquipementController extends Controller
     }
 
     /** L'entretien périodique se replanifie seul après chaque passage. */
+    /** Aussi appelé par l'import Excel : l'entretien périodique se planifie de la même façon. */
+    public function creer(array $data): Equipement
+    {
+        return DB::transaction(function () use ($data) {
+            $equipement = Equipement::create(['statut' => $data['statut'] ?? Equipement::EN_SERVICE] + $data);
+            $this->prochainEntretien($equipement);
+
+            return $equipement;
+        });
+    }
+
     private function prochainEntretien(Equipement $equipement, ?\DateTimeInterface $dernier = null): void
     {
         $prevu = $equipement->maintenances()->where('type', Maintenance::ENTRETIEN)->whereNull('faite_le')->exists();
         if ($equipement->entretien_mois && ! $prevu && $equipement->statut !== 'Réformé') {
             $equipement->maintenances()->create([
                 'proprietaite_id' => $equipement->proprietaite_id, 'type' => Maintenance::ENTRETIEN, 'description' => 'Entretien périodique',
-                'prevue_le' => today()->parse($dernier ?? today())->addMonthsNoOverflow($equipement->entretien_mois),
+                'prevue_le' => today()->parse($dernier ?? today())->addMonthsNoOverflow((int) $equipement->entretien_mois),
             ]);
         }
     }
 
     private function options(): array
     {
-        return ['services' => Service::choix(), 'categories' => Equipement::CATEGORIES, 'statuts' => Equipement::STATUTS];
+        return ['services' => Service::choix(), 'categories' => Listes::valeurs('logistique.categories'), 'statuts' => Listes::valeurs('logistique.statuts')];
     }
 
     private function valider(Request $request, ?Equipement $equipement = null): array
     {
-        $data = $request->validate([
+        $data = $request->validate(self::regles($equipement), [], ['numero_serie' => 'numéro de série', 'entretien_mois' => 'intervalle d\'entretien']);
+
+        return [...$data, 'statut' => $data['statut'] ?? $equipement?->statut ?? Equipement::EN_SERVICE];
+    }
+
+    public static function regles(?Equipement $equipement = null): array
+    {
+        return [
             'code' => ['required', 'string', 'max:60', Tenant::unique('equipements', 'code')->ignore($equipement)],
             'nom' => 'required|string|max:255',
-            'categorie' => ['required', Rule::in(Equipement::CATEGORIES)],
+            'categorie' => ['required', Listes::regle('logistique.categories', $equipement?->categorie)],
             'service_id' => ['nullable', 'integer', Tenant::exists('services')],
             'marque' => 'nullable|string|max:255', 'modele' => 'nullable|string|max:255', 'numero_serie' => 'nullable|string|max:255',
             'acquis_le' => 'nullable|date', 'garantie_fin' => 'nullable|date',
             'entretien_mois' => 'nullable|integer|min:1|max:120',
-            'statut' => ['nullable', Rule::in(Equipement::STATUTS)],
-        ], [], ['numero_serie' => 'numéro de série', 'entretien_mois' => 'intervalle d\'entretien']);
-
-        return [...$data, 'statut' => $data['statut'] ?? $equipement?->statut ?? Equipement::EN_SERVICE];
+            'statut' => ['nullable', Listes::regle('logistique.statuts', $equipement?->statut)],
+        ];
     }
 }

@@ -24,7 +24,7 @@ const envoyer = () => form.post(route('produits.inventaire', props.produit.id), 
         <template #actions><Imprimer type="produit" :id="produit.id" texte="Étiquette" /></template>
         <Carte titre="Lots et inventaire" aide="Corrigez les quantités comptées. Mettez 0 pour un lot perdu ou détruit.">
             <form @submit.prevent="envoyer">
-                <TableauSimple :colonnes="[{ key: 'numero_lot', label: 'Lot' }, { key: 'date_peremption', label: 'Péremption' }, { key: 'quantite', label: 'En stock', droite: true }, { key: 'compte', label: 'Compté', droite: true }]" :lignes="lots" vide="Aucun lot en stock.">
+                <TableauSimple :colonnes="[{ key: 'numero_lot', label: 'Lot' }, { key: 'date_peremption', label: 'Péremption' }, { key: 'quantite', label: 'En stock', droite: true }, { key: 'compte', label: 'Compté', droite: true }]" :lignes="lots" :par-page="100" vide="Aucun lot en stock.">
                     <template #numero_lot="{ ligne }">{{ ligne.numero_lot || 'Sans numéro' }}</template>
                     <template #date_peremption="{ ligne }"><span :class="{ 'font-semibold text-danger-700': perime(ligne) }">{{ date(ligne.date_peremption) || 'Non précisée' }}{{ perime(ligne) ? ' (périmé, non délivrable)' : '' }}</span></template>
                     <template #compte="{ ligne }"><input v-model="form.comptes[ligne.id]" type="number" min="0" required :aria-label="`Quantité comptée du lot ${ligne.numero_lot || ligne.id}`" class="w-28 rounded-lg border-secondary-300 text-right sm:text-sm"></template>

@@ -11,6 +11,8 @@ namespace Modules\Stock\Http;
 
 use App\Http\Controllers\Controller;
 use App\Support\Devise;
+use App\Support\Listes;
+use App\Support\Tableau;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -22,23 +24,28 @@ use Modules\Stock\Services\StockService;
 
 class ProduitController extends Controller
 {
-    public function index(Request $request)
+    public function index()
     {
-        $terme = trim((string) $request->input('search'));
-
-        return Inertia::render('Produits/Index', [
-            'items' => Produit::latest()
-                ->when($terme !== '', fn ($q) => $q->where(fn ($q) => $q
-                    ->whereLike('designation_prod', "%{$terme}%")->orWhereLike('id_prod', "%{$terme}%")))
-                ->paginate(10)->withQueryString(),
-            'devise' => Devise::parDefaut(Tenant::current()),
-            'filters' => $request->only('search'),
-        ]);
+        return Tableau::de(Produit::latest()->latest('id'), 'PRODUITS')
+            ->chercher('Désignation, code ou fournisseur', 'designation_prod', 'id_prod', 'nom_fournisseur')
+            ->choix('nature', 'Nature', Listes::toutes('stock.natures'))
+            ->choix('stock', 'Stock', ['bas' => 'Sous le seuil', 'rupture' => 'En rupture', 'perime' => 'Périmé'], fn ($q, $etat) => match ($etat) {
+                'bas' => $q->whereRaw("cast(nullif(quantite, '') as decimal(15,2)) <= cast(nullif(seuil_min, '') as decimal(15,2))"),
+                'rupture' => $q->whereRaw("cast(nullif(quantite, '') as decimal(15,2)) <= 0"),
+                'perime' => $q->whereRaw("cast(nullif(quantite, '') as decimal(15,2)) > 0")->where('date_expiration', '<', today()->toDateString()),
+            })
+            ->excel('produits', [
+                'Code' => 'id_prod', 'Désignation' => 'designation_prod', 'Nature' => 'nature', 'Unité de mesure' => 'unite_mesure', 'Prix unitaire' => fn ($p) => (float) $p->prix_unitaire,
+                'Quantité' => fn ($p) => (float) $p->quantite, 'Seuil minimum' => fn ($p) => (float) $p->seuil_min, 'Seuil maximum' => fn ($p) => (float) $p->seuil_max,
+                'Péremption' => 'date_expiration', 'Fournisseur' => 'nom_fournisseur', 'Emplacement' => 'localisation',
+            ])
+            ->importer('produits')
+            ->rendre('Produits/Index', 'items', fn () => ['devise' => Devise::parDefaut(Tenant::current())]);
     }
 
     public function create()
     {
-        return Inertia::render('Produits/Create');
+        return Inertia::render('Produits/Create', $this->listes());
     }
 
     public function store(StoreProduitRequest $request)
@@ -50,7 +57,7 @@ class ProduitController extends Controller
 
     public function edit(Produit $produit)
     {
-        return Inertia::render('Produits/Edit', ['item' => $produit]);
+        return Inertia::render('Produits/Edit', ['item' => $produit, ...$this->listes()]);
     }
 
     public function update(UpdateProduitRequest $request, Produit $produit)
@@ -65,6 +72,11 @@ class ProduitController extends Controller
         $produit->delete();
 
         return redirect()->route('produits.index')->with('success', 'Supprimé avec succès.');
+    }
+
+    private function listes(): array
+    {
+        return ['natures' => Listes::valeurs('stock.natures'), 'unites' => Listes::valeurs('stock.unites')];
     }
 
     /** Lots et mouvements d'un produit, avec la saisie d'inventaire. */

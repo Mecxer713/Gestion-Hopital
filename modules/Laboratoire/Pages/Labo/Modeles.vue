@@ -2,15 +2,17 @@
 <script setup>
 import { router, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
+import { peutRoute } from '@/droits';
 import { Trash2 } from 'lucide-vue-next';
 import Bouton from '@/Components/Bouton.vue';
+import BoutonLigne from '@/Components/BoutonLigne.vue';
 import Carte from '@/Components/Carte.vue';
 import Champ from '@/Components/Champ.vue';
 import InputError from '@/Components/InputError.vue';
 import PageModule from '@/Components/PageModule.vue';
 import TableauSimple from '@/Components/TableauSimple.vue';
 
-const props = defineProps({ modeles: Array, types: Array });
+const props = defineProps({ modeles: Object, types: Array, outils: Object });
 const parametre = (p = {}) => ({ parametre: p.parametre || '', unite: p.unite || '', valeur_min: p.valeur_min ?? '', valeur_max: p.valeur_max ?? '', valeur_reference: p.valeur_reference || '' });
 const vide = () => ({ nom: '', type_examen: props.types[0], parametres: [parametre()] });
 const enCours = ref(null);
@@ -64,11 +66,11 @@ const erreur = (i, champ) => form.errors[`parametres.${i}.${champ}`];
             </form>
         </Carte>
         <Carte>
-            <TableauSimple :colonnes="[{ key: 'nom', label: 'Modèle' }, { key: 'type_examen', label: 'Type' }, { key: 'parametres', label: 'Paramètres' }, { key: 'actions', label: '', droite: true }]" :lignes="modeles" vide="Aucun modèle pour le moment.">
+            <TableauSimple :colonnes="[{ key: 'nom', label: 'Modèle' }, { key: 'type_examen', label: 'Type' }, { key: 'parametres', label: 'Paramètres' }, { key: 'actions', label: '', droite: true }]" :page="modeles" :outils="outils" vide="Aucun modèle pour le moment.">
                 <template #parametres="{ ligne }">{{ ligne.parametres.map((p) => p.parametre).join(', ') }}</template>
                 <template #actions="{ ligne }">
-                    <button type="button" class="mr-4 text-primary-600 hover:underline" @click="modifier(ligne)">Modifier</button>
-                    <button type="button" class="text-danger-600 hover:underline" @click="supprimer(ligne)">Supprimer</button>
+                    <BoutonLigne v-if="peutRoute('modeles-examen.update')" action="modifier" @click="modifier(ligne)" />
+                    <BoutonLigne v-if="peutRoute('modeles-examen.destroy')" action="supprimer" @click="supprimer(ligne)" />
                 </template>
             </TableauSimple>
         </Carte>

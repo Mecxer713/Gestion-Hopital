@@ -9,6 +9,7 @@
 
 namespace Modules\Logistique\Services;
 
+use App\Support\Listes;
 use App\Modules\Statistiques;
 use App\Support\Graphique;
 use App\Support\Periode;
@@ -51,7 +52,7 @@ class StatistiquesEquipements extends Statistiques
 
     public function etat(): array
     {
-        $statuts = $this->parValeur(Equipement::query(), 'statut', Equipement::STATUTS);
+        $statuts = $this->parValeur(Equipement::query(), 'statut', Listes::toutes('logistique.statuts'));
 
         return ['En service' => $this->nombre($statuts[Equipement::EN_SERVICE]), 'En panne' => $this->nombre($statuts[Equipement::EN_PANNE])];
     }
@@ -59,12 +60,12 @@ class StatistiquesEquipements extends Statistiques
     public function graphiques(Periode $periode): array
     {
         return [
-            Graphique::parts('État du matériel', $this->parValeur(Equipement::query(), 'statut', Equipement::STATUTS), 'Aujourd\'hui.'),
+            Graphique::parts('État du matériel', $this->parValeur(Equipement::query(), 'statut', Listes::toutes('logistique.statuts')), 'Aujourd\'hui.'),
             Graphique::barres('Pannes et entretiens', $periode->etiquettes(), [
                 'Pannes signalées' => $periode->serie($this->maintenances(Maintenance::PANNE), 'created_at'),
                 'Entretiens faits' => $periode->serie($this->maintenances(Maintenance::ENTRETIEN), 'faite_le'),
             ]),
-            Graphique::classement('Matériel par catégorie', $this->parValeur(Equipement::query(), 'categorie', Equipement::CATEGORIES), 'Aujourd\'hui.'),
+            Graphique::classement('Matériel par catégorie', $this->parValeur(Equipement::query(), 'categorie', Listes::toutes('logistique.categories')), 'Aujourd\'hui.'),
         ];
     }
 

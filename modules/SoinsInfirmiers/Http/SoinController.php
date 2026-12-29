@@ -9,6 +9,7 @@
 
 namespace Modules\SoinsInfirmiers\Http;
 
+use App\Support\Listes;
 use App\Http\Controllers\Controller;
 use App\Models\Service;
 use App\Modules\Extensions;
@@ -18,7 +19,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Modules\Patients\Models\Patient;
@@ -52,7 +52,7 @@ class SoinController extends Controller
             'soins' => SoinPlanifie::with('faitPar:id,name')->where('patient_id', $patient->id)->where('prevu_le', '>=', now()->subDays(3))->orderBy('prevu_le')->limit(300)->get(),
             'constantes' => ReleveConstantes::with('user:id,name')->where('patient_id', $patient->id)->latest('pris_le')->limit(30)->get(),
             'mesures' => Constantes::MESURES,
-            'types' => SoinPlanifie::TYPES,
+            'types' => Listes::valeurs('soins.types'),
             'prescriptions' => Ordonnance::with('lignes')->where('patient_id', $patient->id)->whereNotNull('valide_le')->latest('datedes')->limit(5)->get()
                 ->flatMap(fn (Ordonnance $o) => $o->lignes->map(fn ($l) => ['id' => $l->id, 'libelle' => trim("{$l->medicament} {$l->dose}"), 'consigne' => collect([$l->frequence, $l->duree])->filter()->join(', '), 'ordonnance' => $o->num_ordonnance]))->values(),
         ]);
@@ -62,7 +62,7 @@ class SoinController extends Controller
     public function store(Request $request, Patient $patient)
     {
         $data = $request->validate([
-            'type' => ['required', Rule::in(SoinPlanifie::TYPES)],
+            'type' => ['required', Listes::regle('soins.types')],
             'libelle' => 'required|string|max:255',
             'consigne' => 'nullable|string|max:500',
             'debut' => 'required|date|after:-1 day',

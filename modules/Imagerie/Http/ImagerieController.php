@@ -14,13 +14,14 @@ use App\Http\Controllers\Controller;
 use App\Notifications\Avis;
 use App\Support\Acte;
 use App\Support\Disponibilite;
+use App\Support\Listes;
 use App\Support\Numero;
+use App\Support\Tableau;
 use App\Support\Tenant;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Modules\Imagerie\Models\DemandeImagerie;
@@ -31,20 +32,19 @@ class ImagerieController extends Controller
 {
     public function __construct(private ImageService $images) {}
 
-    public function index(Request $request)
+    public function index()
     {
-        $filtres = $request->validate(['search' => 'nullable|string|max:255', 'statut' => ['nullable', Rule::in([DemandeImagerie::DEMANDE, DemandeImagerie::REALISE, DemandeImagerie::INTERPRETE])]]);
-
-        return Inertia::render('Imagerie/Index', [
-            'demandes' => DemandeImagerie::with('patient:id,nom_pat,num_dossier')->withCount('images')
-                ->when($filtres['statut'] ?? null, fn ($q, $s) => $q->where('statut', $s))
-                ->when($filtres['search'] ?? null, fn ($q, $terme) => $q->where(fn ($q) => $q->whereLike('num_demande', "%{$terme}%")
-                    ->orWhereHas('patient', fn ($q) => $q->whereLike('nom_pat', "%{$terme}%"))))
-                // Les urgences non interprétées d'abord.
-                ->orderByRaw("case when urgent and statut <> 'Interprété' then 0 else 1 end")->latest('id')
-                ->paginate(20)->withQueryString(),
-            'filters' => $filtres,
-        ]);
+        // Les urgences non interprétées d'abord.
+        return Tableau::de(DemandeImagerie::with('patient:id,nom_pat,num_dossier')->withCount('images')->orderByRaw("case when urgent and statut <> 'Interprété' then 0 else 1 end")->latest('id'), 'IMAGERIE')
+            ->chercher('Patient ou numéro', 'num_demande', 'patient.nom_pat', 'patient.num_dossier')
+            ->choix('modalite', 'Examen', Listes::toutes('imagerie.modalites'))
+            ->choix('statut', 'Statut', [DemandeImagerie::DEMANDE, DemandeImagerie::REALISE, DemandeImagerie::INTERPRETE])
+            ->dates('created_at', 'Demandé')
+            ->excel('imagerie', [
+                'N° demande' => 'num_demande', 'Demandé le' => 'created_at', 'Dossier' => 'patient.num_dossier', 'Patient' => 'patient.nom_pat', 'Examen' => 'modalite', 'Région' => 'region',
+                'Indication' => 'indication', 'Urgent' => 'urgent', 'Prescripteur' => 'prescripteur', 'Réalisé le' => 'realise_le', 'Interprété le' => 'interprete_le', 'Statut' => 'statut',
+            ])
+            ->rendre('Imagerie/Index', 'demandes', par: 20);
     }
 
     public function create(Request $request)
@@ -53,7 +53,7 @@ class ImagerieController extends Controller
 
         return Inertia::render('Imagerie/Create', [
             'patient' => $patient?->only(['id', 'nom_pat', 'num_dossier']),
-            'modalites' => DemandeImagerie::MODALITES,
+            'modalites' => Listes::valeurs('imagerie.modalites'),
             'prescripteur' => $request->user()->hasRole('Médecin') ? $request->user()->name : '',
         ]);
     }
@@ -63,7 +63,7 @@ class ImagerieController extends Controller
         $demande = DemandeImagerie::create([
             ...$request->validate([
                 'patient_id' => ['required', 'integer', Tenant::exists('patients')],
-                'modalite' => ['required', Rule::in(DemandeImagerie::MODALITES)],
+                'modalite' => ['required', Listes::regle('imagerie.modalites')],
                 'region' => 'required|string|max:255',
                 'indication' => 'required|string|max:2000',
                 'prescripteur' => 'required|string|max:255',

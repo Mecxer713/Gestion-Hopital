@@ -4,12 +4,14 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head, useForm, Link } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import { ShieldCheck, ShieldAlert, Key, Copy, Eye, EyeOff, Ban, KeyRound } from 'lucide-vue-next';
+import BarreTable from '@/Components/BarreTable.vue';
+import Pagination from '@/Components/Pagination.vue';
 import Modal from '@/Components/Modal.vue';
 
 const props = defineProps({
     licenses: Object,
     proprietaires: Array,
-    filters: Object,
+    outils: Object,
 });
 
 // UI State
@@ -121,6 +123,7 @@ const formatDate = (dateString) => {
         <div class="space-y-6 max-w-7xl mx-auto">
             
             <div class="bg-white border border-secondary-200 rounded-2xl shadow-sm overflow-hidden">
+                <div class="border-b border-secondary-200 p-4"><BarreTable :outils="outils" /></div>
                 <div class="overflow-x-auto">
                     <table class="min-w-full divide-y divide-secondary-200">
                         <thead class="bg-secondary-50">
@@ -198,6 +201,7 @@ const formatDate = (dateString) => {
                         </tbody>
                     </table>
                 </div>
+                <Pagination :page="licenses" class="border-t border-secondary-100 px-6 py-4" />
             </div>
 
             <!-- Generate Modal -->
