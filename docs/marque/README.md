@@ -47,7 +47,7 @@ Montserrat pour les titres (`font-heading`, appliquée à `h1`, `h2` et `h3`), I
 | Facturation | Actes à facturer, Facturation, Caisse, Tarifs, Payeurs, Assurances |
 | Rapports | Rapports, Rapport sanitaire, Rapports médicaux, Tableau du groupe |
 | Administration | Personnel, planning, congés, contrats, matériel, fiches patient, impression |
-| Système | Paramètres, licences, rôles et droits, journaux |
+| Système | Paramètres, listes de choix, licences, rôles et droits, journaux |
 
 ## Noms techniques conservés
 

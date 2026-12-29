@@ -46,7 +46,7 @@ const nom = (p) => p.patient?.nom_pat || `${p.identite_provisoire} (non identifi
             </form>
         </Carte>
         <Carte :titre="`En attente (${attente.length})`">
-            <TableauSimple :colonnes="[{ key: 'numero', label: 'Numéro' }, { key: 'niveau', label: 'Gravité' }, { key: 'patient', label: 'Patient' }, { key: 'motif', label: 'Motif' }, { key: 'attente', label: 'Attente', droite: true }, { key: 'actions', label: '', droite: true }]" :lignes="attente" vide="Personne n'attend.">
+            <TableauSimple :colonnes="[{ key: 'numero', label: 'Numéro' }, { key: 'niveau', label: 'Gravité' }, { key: 'patient', label: 'Patient' }, { key: 'motif', label: 'Motif' }, { key: 'attente', label: 'Attente', droite: true }, { key: 'actions', label: '', droite: true }]" :lignes="attente" :par-page="50" vide="Personne n'attend.">
                 <template #numero="{ ligne }"><Link class="font-bold text-primary-600 hover:underline" :href="route('urgences.show', ligne.id)">{{ ligne.numero }}</Link></template>
                 <template #niveau="{ ligne }"><Niveau :niveau="ligne.niveau" :niveaux="niveaux" /></template>
                 <template #patient="{ ligne }">{{ nom(ligne) }}</template>
@@ -61,7 +61,7 @@ const nom = (p) => p.patient?.nom_pat || `${p.identite_provisoire} (non identifi
             </TableauSimple>
         </Carte>
         <Carte :titre="`En cours (${en_cours.length})`">
-            <TableauSimple :colonnes="[{ key: 'numero', label: 'Numéro' }, { key: 'niveau', label: 'Gravité' }, { key: 'patient', label: 'Patient' }, { key: 'motif', label: 'Motif' }, { key: 'salle', label: 'Salle' }, { key: 'soignant', label: 'Pris en charge par' }]" :lignes="en_cours" vide="Aucune prise en charge en cours.">
+            <TableauSimple :colonnes="[{ key: 'numero', label: 'Numéro' }, { key: 'niveau', label: 'Gravité' }, { key: 'patient', label: 'Patient' }, { key: 'motif', label: 'Motif' }, { key: 'salle', label: 'Salle' }, { key: 'soignant', label: 'Pris en charge par' }]" :lignes="en_cours" :par-page="50" vide="Aucune prise en charge en cours.">
                 <template #numero="{ ligne }"><Link class="font-bold text-primary-600 hover:underline" :href="route('urgences.show', ligne.id)">{{ ligne.numero }}</Link></template>
                 <template #niveau="{ ligne }"><Niveau :niveau="ligne.niveau" :niveaux="niveaux" /></template>
                 <template #patient="{ ligne }">{{ nom(ligne) }}</template>

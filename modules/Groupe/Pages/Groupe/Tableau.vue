@@ -2,6 +2,8 @@
 <script setup>
 import { router } from '@inertiajs/vue3';
 import { computed } from 'vue';
+import { Download } from 'lucide-vue-next';
+import Bouton from '@/Components/Bouton.vue';
 import Carte from '@/Components/Carte.vue';
 import Champ from '@/Components/Champ.vue';
 import Graphique from '@/Components/Graphique.vue';
@@ -25,7 +27,7 @@ const graphiques = computed(() => [
 
 <template>
     <PageModule :titre="groupe.nom" sous-titre="Totaux du mois pour chaque hôpital, sans aucune donnée de patient.">
-        <template #actions><Champ id="mois" type="month" label="Mois" :model-value="mois" @update:model-value="$event && router.get(route().current(), { ...route().params, mois: $event }, { preserveState: true })" /></template>
+        <template #actions><Bouton v-if="tableau.hopitaux.length" class="self-end" variante="neutre" externe :href="route(route().current(), { ...route().params, mois, excel: 1 })"><Download class="h-4 w-4" />Exporter</Bouton><Champ id="mois" type="month" label="Mois" :model-value="mois" @update:model-value="$event && router.get(route().current(), { ...route().params, mois: $event }, { preserveState: true })" /></template>
         <p v-if="!tableau.hopitaux.length" class="rounded-2xl bg-white p-6 text-sm text-secondary-600 ring-1 ring-secondary-200">Aucun hôpital dans ce groupe.</p>
         <template v-else>
             <div class="grid gap-6 sm:grid-cols-2">

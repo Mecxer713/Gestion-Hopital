@@ -33,7 +33,7 @@ class PatientsModule extends Module
         return [
             'PATIENTS' => [
                 'libelle' => 'Accueil : dossiers administratifs',
-                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Créer', 'UPDATE' => 'Modifier', 'DELETE' => 'Supprimer', 'EXPORT' => 'Exporter', 'MERGE' => 'Réunir des doublons'],
+                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Créer', 'UPDATE' => 'Modifier', 'DELETE' => 'Supprimer', 'EXPORT' => 'Exporter', 'MERGE' => 'Réunir des doublons', 'IMPORT' => 'Importer depuis Excel'],
                 'roles' => ['SuperAdmin' => 'READ', 'Directeur médical' => 'READ', 'Médecin' => 'READ', 'Infirmier' => 'READ', 'Réceptionniste' => 'READ CREATE UPDATE', 'Comptable' => 'READ'],
             ],
             'ANTECEDENTS' => [

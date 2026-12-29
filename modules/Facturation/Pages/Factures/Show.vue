@@ -1,5 +1,6 @@
 <!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
+import BoutonLigne from '@/Components/BoutonLigne.vue';
 import Imprimer from '@/Components/Imprimer.vue';
 import { peut } from '@/droits';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
@@ -98,7 +99,7 @@ const colonnesPaiements = [
             <template #user="{ ligne }">{{ ligne.user?.name }}</template>
             <template #montant="{ ligne }"><span :class="{ 'line-through': ligne.annule_le }">{{ montant(ligne.montant_recu, ligne.devise_recue) }}</span><span v-if="ligne.taux_change" class="block text-xs text-secondary-500">soit {{ montant(ligne.montant, ligne.devise) }}</span></template>
             <template #num_recu="{ ligne }"><a v-if="ligne.num_recu && !ligne.annule_le" class="text-primary-600 hover:underline" :href="route('paiements.recu', ligne.id)">{{ ligne.num_recu }}</a><span v-else>{{ ligne.num_recu }}</span></template>
-            <template #actions="{ ligne }"><button v-if="peut('PAIEMENTS:DELETE') && !estAvoir && facture.statut !== 'Créditée' && !ligne.annule_le && ['Espèces', 'Virement'].includes(ligne.mode)" type="button" class="text-danger-600 hover:underline" @click="annulerPaiement(ligne)">Annuler</button></template>
+            <template #actions="{ ligne }"><BoutonLigne v-if="peut('PAIEMENTS:DELETE') && !estAvoir && facture.statut !== 'Créditée' && !ligne.annule_le && ['Espèces', 'Virement'].includes(ligne.mode)" action="annuler" titre="Annuler ce paiement" @click="annulerPaiement(ligne)" /></template>
         </TableauSimple>
     </Carte>
 

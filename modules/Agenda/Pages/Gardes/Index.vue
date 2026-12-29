@@ -4,6 +4,7 @@ import { peut, peutRoute } from '@/droits';
 import { router, useForm } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import dayjs from 'dayjs';
+import { Download } from 'lucide-vue-next';
 import Bouton from '@/Components/Bouton.vue';
 import Carte from '@/Components/Carte.vue';
 import Champ from '@/Components/Champ.vue';
@@ -40,6 +41,7 @@ const retirer = (g) => {
 <template>
     <PageModule :titre="tout ? 'Planning du personnel' : 'Mon planning'" :sous-titre="`Semaine du ${date(lundi)}`">
         <template #actions>
+            <Bouton v-if="peut('PLANNING:EXPORT')" variante="neutre" externe :href="route('gardes.index', { semaine: lundi, excel: 1 })"><Download class="h-4 w-4" />Exporter</Bouton>
             <Bouton v-if="peutRoute('gardes.valider') && gardes.some((g) => !g.valide_le)" @click="router.post(route('gardes.valider'), { semaine: lundi }, { preserveScroll: true })">Valider la semaine</Bouton>
             <Bouton variante="neutre" @click="aller(-1)">Semaine précédente</Bouton>
             <Bouton variante="neutre" :href="route('gardes.index')">Aujourd'hui</Bouton>

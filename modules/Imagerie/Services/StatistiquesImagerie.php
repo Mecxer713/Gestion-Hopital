@@ -9,6 +9,7 @@
 
 namespace Modules\Imagerie\Services;
 
+use App\Support\Listes;
 use App\Modules\Statistiques;
 use App\Support\Graphique;
 use App\Support\Periode;
@@ -67,6 +68,6 @@ class StatistiquesImagerie extends Statistiques
 
     private function parModalite(Periode $periode): array
     {
-        return Graphique::empile('Examens d\'imagerie', $periode->etiquettes(), $periode->series(DemandeImagerie::query(), 'created_at', 'modalite', DemandeImagerie::MODALITES), 'Par date de demande.');
+        return Graphique::empile('Examens d\'imagerie', $periode->etiquettes(), $periode->series(DemandeImagerie::query(), 'created_at', 'modalite', Listes::toutes('imagerie.modalites')), 'Par date de demande.');
     }
 }

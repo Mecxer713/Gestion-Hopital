@@ -10,6 +10,8 @@
 namespace Modules\Stock\Http;
 
 use App\Http\Controllers\Controller;
+use App\Support\Devise;
+use App\Support\Tableau;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -26,10 +28,14 @@ class CommandeController extends Controller
     }
     public function index()
     {
-        $commandes = \Modules\Stock\Models\Commande::latest()->paginate(10);
-        return Inertia::render('Commandes/Index', [
-            'commandes' => $commandes
-        ]);
+        return Tableau::de(Commande::latest()->latest('id'), 'COMMANDES')
+            ->chercher('Numéro ou produit', 'num_cmd', 'nom_produit', 'num_produit')
+            ->dates('date_creation', 'Commandé')
+            ->excel('commandes', [
+                'N° commande' => 'num_cmd', 'Date' => 'date_creation', 'Référence' => 'num_produit', 'Produit' => 'nom_produit', 'Quantité' => fn ($c) => (float) $c->qte,
+                'Unité' => 'unite_mesure', 'Prix unitaire' => fn ($c) => (float) $c->prix_unit, 'Total' => fn ($c) => (float) $c->prix_total,
+            ])
+            ->rendre('Commandes/Index', 'commandes', fn () => ['devise' => Devise::parDefaut(Tenant::current())]);
     }
 
     public function create()

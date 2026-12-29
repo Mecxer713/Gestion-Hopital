@@ -10,11 +10,12 @@
 namespace Modules\Facturation\Http;
 
 use App\Http\Controllers\Controller;
+use App\Support\Listes;
+use App\Support\Tableau;
 use App\Support\Tenant;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
-use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Modules\Facturation\Models\Couverture;
 use Modules\Facturation\Models\FacturePayeur;
@@ -28,10 +29,16 @@ class EntrepriseController extends Controller
 
     public function index()
     {
-        return Inertia::render('Entreprises/Index', [
-            'entreprises' => Entreprise::withCount('patients')->orderBy('nom_entrep')->get(),
-            'types' => Entreprise::TYPES,
-        ]);
+        return Tableau::de(Entreprise::withCount('patients')->orderBy('nom_entrep'), 'PAYEURS')
+            ->chercher('Nom, téléphone ou e-mail', 'nom_entrep', 'telephone', 'email')
+            ->choix('type', 'Type', Listes::toutes('facturation.payeurs'))
+            ->choix('convention', 'Convention', ['active' => 'Active', 'suspendue' => 'Suspendue'], fn ($q, $etat) => $q->where('actif', $etat === 'active'))
+            ->excel('payeurs', [
+                'Payeur' => 'nom_entrep', 'Type' => 'type', 'Téléphone' => 'telephone', 'E-mail' => 'email', 'Adresse' => 'adresse',
+                'Part prise en charge (%)' => fn ($e) => $e->taux_prise_en_charge === null ? null : (float) $e->taux_prise_en_charge, 'Patients' => 'patients_count', 'Convention active' => fn ($e) => (bool) $e->actif,
+            ])
+            ->importer('entreprises')
+            ->rendre('Entreprises/Index', 'entreprises', fn () => ['types' => Listes::valeurs('facturation.payeurs')], 20);
     }
 
     public function store(Request $request)
@@ -48,7 +55,7 @@ class EntrepriseController extends Controller
             'a_relever' => $this->conventions->aRelever($entreprise)->get()->sortBy('facture.date_facture')->map(fn (FacturePayeur $p) => [
                 ...$p->facture->only(['id', 'date_facture', 'num_facture', 'nom_patient', 'devise']), 'num_affilie' => $p->num_affilie, 'montant' => $p->montant,
             ])->values(),
-            'types' => Entreprise::TYPES,
+            'types' => Listes::valeurs('facturation.payeurs'),
             'releves' => ReleveEntreprise::where('entreprise_id', $entreprise->id)->withCount('lignes as factures_count')->latest('id')->get(),
         ]);
     }
@@ -107,16 +114,26 @@ class EntrepriseController extends Controller
 
     private function valider(Request $request, ?Entreprise $entreprise = null): array
     {
-        $data = $request->validate([
+        return self::completer($request->validate(self::regles($entreprise)));
+    }
+
+    /** Aussi appliquées à l'import Excel. */
+    public static function regles(?Entreprise $entreprise = null): array
+    {
+        return [
             'nom_entrep' => ['required', 'string', 'max:255', Tenant::unique('entreprises', 'nom_entrep')->withoutTrashed()->ignore($entreprise)],
             'telephone' => 'nullable|string|max:50',
             'email' => 'nullable|email|max:255',
             'adresse' => 'nullable|string|max:255',
-            'type' => ['required', Rule::in(Entreprise::TYPES)],
+            'type' => ['required', Listes::regle('facturation.payeurs', $entreprise?->type)],
             'taux_prise_en_charge' => 'required|numeric|min:0|max:100',
             'actif' => 'boolean',
-        ]);
+        ];
+    }
 
+    /** Ces colonnes n'acceptent pas le vide dans la base. */
+    public static function completer(array $data): array
+    {
         return [...$data, 'telephone' => $data['telephone'] ?? '', 'adresse' => $data['adresse'] ?? ''];
     }
 }

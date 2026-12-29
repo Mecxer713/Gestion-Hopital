@@ -37,8 +37,8 @@ class PharmacieModule extends Module
         return [
             'DELIVRANCES' => [
                 'libelle' => 'Délivrance des ordonnances', 'clinique' => true,
-                'actions' => ['READ' => 'Consulter', 'VALIDATE' => 'Délivrer', 'DELETE' => 'Annuler une délivrance'],
-                'roles' => ['Directeur médical' => 'READ', 'Pharmacien' => 'READ VALIDATE DELETE'],
+                'actions' => ['READ' => 'Consulter', 'VALIDATE' => 'Délivrer', 'DELETE' => 'Annuler une délivrance', 'EXPORT' => 'Exporter en Excel'],
+                'roles' => ['Directeur médical' => 'READ EXPORT', 'Pharmacien' => 'READ VALIDATE DELETE EXPORT'],
             ],
         ];
     }

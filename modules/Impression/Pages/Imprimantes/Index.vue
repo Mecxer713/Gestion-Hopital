@@ -2,6 +2,7 @@
 <script setup>
 import { router, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
+import BoutonLigne from '@/Components/BoutonLigne.vue';
 import Bouton from '@/Components/Bouton.vue';
 import Carte from '@/Components/Carte.vue';
 import Champ from '@/Components/Champ.vue';
@@ -34,7 +35,7 @@ const titre = (cle) => props.objets.find((o) => o.cle === cle)?.titre || cle;
                 <template #mode="{ ligne }">{{ modes[ligne.mode] }}</template>
                 <template #adresse="{ ligne }">{{ ligne.adresse ? `${ligne.adresse}:${ligne.port}` : '' }}</template>
                 <template #actif="{ ligne }">{{ ligne.actif ? 'En service' : 'Arrêtée' }}</template>
-                <template #actions="{ ligne }"><span class="inline-flex gap-2"><template v-if="peutRoute('imprimantes.update')"><Bouton v-if="reseau && ligne.mode !== 'navigateur'" variante="neutre" @click="router.post(route('imprimantes.essai', ligne.id), {}, { preserveScroll: true })">Essai</Bouton><Bouton variante="neutre" @click="modifier(ligne)">Modifier</Bouton></template><Bouton v-if="peutRoute('imprimantes.destroy')" variante="neutre" @click="supprimer(ligne.nom, route('imprimantes.destroy', ligne.id))">Retirer</Bouton></span></template>
+                <template #actions="{ ligne }"><span class="inline-flex gap-2"><template v-if="peutRoute('imprimantes.update')"><Bouton v-if="reseau && ligne.mode !== 'navigateur'" variante="neutre" @click="router.post(route('imprimantes.essai', ligne.id), {}, { preserveScroll: true })">Essai</Bouton><BoutonLigne action="modifier" @click="modifier(ligne)" /></template><BoutonLigne v-if="peutRoute('imprimantes.destroy')" action="supprimer" titre="Retirer" @click="supprimer(ligne.nom, route('imprimantes.destroy', ligne.id))" /></span></template>
             </TableauSimple>
             <p v-if="$page.props.errors.imprimante" class="mt-3 text-sm text-danger-600">{{ $page.props.errors.imprimante }}</p>
             <form v-if="peutRoute(enCours ? 'imprimantes.update' : 'imprimantes.store')" class="mt-5 grid items-start gap-4 border-t border-secondary-100 pt-5 sm:grid-cols-4" @submit.prevent="enregistrer">

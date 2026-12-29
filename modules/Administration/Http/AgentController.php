@@ -10,8 +10,8 @@
 namespace Modules\Administration\Http;
 
 use App\Http\Controllers\Controller;
-use App\Models\User;
-use App\Services\LicenseService;
+use App\Support\Listes;
+use App\Support\Tableau;
 use App\Support\Tenant;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -19,51 +19,37 @@ use Inertia\Inertia;
 use Modules\Administration\Http\Requests\StoreAgentRequest;
 use Modules\Administration\Http\Requests\UpdateAgentRequest;
 use Modules\Administration\Models\Agent;
-use Modules\Administration\Services\AttributionService;
-use Spatie\Permission\Models\Role;
+use Modules\Administration\Services\AgentService;
 
 class AgentController extends Controller
 {
     /** Catégories professionnelles. Toutes, sauf « Autre », portent le nom d'un rôle. */
-    private const CATEGORIES = ['Médecin', 'Infirmier', 'Réceptionniste', 'Comptable', 'Pharmacien', 'Technicien de laboratoire', 'Radiologue', 'Responsable RH', 'Autre'];
+    const CATEGORIES = ['Médecin', 'Infirmier', 'Réceptionniste', 'Comptable', 'Pharmacien', 'Technicien de laboratoire', 'Radiologue', 'Responsable RH', 'Autre'];
 
     public function index()
     {
-        $items = Agent::latest()->paginate(10);
-        return Inertia::render('Agents/Index', ['items' => $items]);
+        return Tableau::de(Agent::latest()->latest('id'), 'AGENTS')
+            ->chercher('Nom, téléphone ou qualification', 'noms', 'telephone', 'qualification')
+            ->choix('categorie', 'Catégorie', Listes::toutes('administration.agents'))
+            ->dates('dateCreation', 'Embauche')
+            ->excel('agents', [
+                'Nom complet' => 'noms', 'Catégorie' => 'categorie', 'Qualification' => 'qualification', 'Téléphone' => 'telephone', 'Adresse' => 'adresse', 'État civil' => 'etatcivil',
+                'Enfants' => fn ($a) => (int) $a->nombreEnfant, 'Embauche' => 'dateCreation', 'Compte utilisateur' => fn ($a) => $a->user_id !== null,
+            ])
+            ->importer('agents')
+            ->rendre('Agents/Index', 'items');
     }
 
     public function create()
     {
-        return Inertia::render('Agents/Create', ['categories' => self::CATEGORIES]);
+        return Inertia::render('Agents/Create', $this->listes());
     }
 
-    public function store(StoreAgentRequest $request, LicenseService $licences)
+    public function store(StoreAgentRequest $request, AgentService $agents)
     {
         // Mot de passe aléatoire, affiché une seule fois à l'administrateur.
         $motDePasse = Str::password(14, symbols: false);
-
-        $user = DB::transaction(function () use ($request, $motDePasse, $licences) {
-            $licences->exigerPlaceUtilisateur(Tenant::current());
-            $agent = Agent::create($request->safe()->except('email'));
-
-            $user = User::create([
-                'name' => $agent->noms,
-                'email' => $request->validated('email'),
-                'password' => $motDePasse,
-                'proprietaite_id' => $agent->proprietaite_id,
-            ]);
-
-            // Le rôle se donne avec le droit de donner des rôles : créer une fiche ne suffit pas.
-            $role = Role::where('name', $agent->categorie)->whereNull('proprietaite_id')->whereNotIn('name', ['SuperAdmin', 'Admin'])->first();
-            if ($role && $request->user()->can('UTILISATEURS:UPDATE') && app(AttributionService::class)->peutDonner($request->user(), $role, $agent->proprietaite_id)) {
-                $user->assignRole($role);
-            }
-
-            $agent->update(['user_id' => $user->id]);
-
-            return $user;
-        });
+        $user = $agents->creer($request->validated(), $request->user(), $motDePasse)->user;
 
         return redirect()->route('agents.index')
             ->with('success', $user->roles->isEmpty()
@@ -72,9 +58,14 @@ class AgentController extends Controller
             ->with('identifiants', ['email' => $user->email, 'mot_de_passe' => $motDePasse]);
     }
 
+    private function listes(): array
+    {
+        return ['categories' => Listes::valeurs('administration.agents'), 'etats_civils' => Listes::valeurs('administration.etats_civils')];
+    }
+
     public function edit(Agent $agent)
     {
-        return Inertia::render('Agents/Edit', ['item' => $agent, 'categories' => self::CATEGORIES]);
+        return Inertia::render('Agents/Edit', ['item' => $agent, ...$this->listes()]);
     }
 
     public function update(UpdateAgentRequest $request, Agent $agent)

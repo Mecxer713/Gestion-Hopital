@@ -9,6 +9,7 @@
 
 namespace Modules\Hospitalisation;
 
+use App\Support\Listes;
 use App\Modules\Extensions;
 use App\Modules\Module;
 use Modules\Facturation\FacturationModule;
@@ -38,14 +39,21 @@ class HospitalisationModule extends Module
         return [
             'CHAMBRES' => [
                 'libelle' => 'Chambres et lits',
-                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Créer', 'UPDATE' => 'Modifier', 'DELETE' => 'Supprimer'],
-                'roles' => ['SuperAdmin' => 'READ', 'Directeur médical' => 'READ', 'Médecin' => 'READ', 'Infirmier' => 'READ CREATE UPDATE', 'Réceptionniste' => 'READ', 'Comptable' => 'READ'],
+                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Créer', 'UPDATE' => 'Modifier', 'DELETE' => 'Supprimer', 'EXPORT' => 'Exporter en Excel', 'IMPORT' => 'Importer depuis Excel'],
+                'roles' => ['SuperAdmin' => 'READ', 'Directeur médical' => 'READ EXPORT', 'Médecin' => 'READ', 'Infirmier' => 'READ CREATE UPDATE', 'Réceptionniste' => 'READ', 'Comptable' => 'READ'],
             ],
             'HEBERGEMENTS' => [
                 'libelle' => 'Hospitalisations',
-                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Admettre', 'UPDATE' => 'Modifier et transférer', 'DISCHARGE' => 'Enregistrer la sortie', 'BILL' => 'Facturer le séjour', 'DELETE' => 'Supprimer'],
-                'roles' => ['SuperAdmin' => 'READ', 'Directeur médical' => 'READ', 'Médecin' => 'READ UPDATE DISCHARGE', 'Infirmier' => 'READ CREATE UPDATE DISCHARGE', 'Réceptionniste' => 'READ CREATE UPDATE DISCHARGE', 'Comptable' => 'READ BILL'],
+                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Admettre', 'UPDATE' => 'Modifier et transférer', 'DISCHARGE' => 'Enregistrer la sortie', 'BILL' => 'Facturer le séjour', 'DELETE' => 'Supprimer', 'EXPORT' => 'Exporter en Excel'],
+                'roles' => ['SuperAdmin' => 'READ', 'Directeur médical' => 'READ EXPORT', 'Médecin' => 'READ UPDATE DISCHARGE', 'Infirmier' => 'READ CREATE UPDATE DISCHARGE', 'Réceptionniste' => 'READ CREATE UPDATE DISCHARGE', 'Comptable' => 'READ BILL'],
             ],
+        ];
+    }
+
+    public static function listes(): array
+    {
+        return [
+            'hospitalisation.issues' => ['libelle' => 'Issues d\'un séjour', 'options' => Hebergement::ISSUES, 'fixes' => ['Décédé']],
         ];
     }
 
@@ -88,7 +96,7 @@ class HospitalisationModule extends Module
             return ['Hospitalisation' => [
                 'Admissions' => Hebergement::whereBetween('dateCreation', $jours)->count(),
                 'Sorties' => (int) $issues->sum(),
-                ...collect(Hebergement::ISSUES)->mapWithKeys(fn ($i) => ["Issue : {$i}" => (int) ($issues[$i] ?? 0)]),
+                ...collect(Listes::toutes('hospitalisation.issues'))->mapWithKeys(fn ($i) => ["Issue : {$i}" => (int) ($issues[$i] ?? 0)]),
                 'Issue non précisée' => (int) ($issues[''] ?? 0),
             ]];
         });

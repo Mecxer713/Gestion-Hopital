@@ -1,6 +1,7 @@
 <!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
 import { router, useForm } from '@inertiajs/vue3';
+import BoutonLigne from '@/Components/BoutonLigne.vue';
 import Bouton from '@/Components/Bouton.vue';
 import Carte from '@/Components/Carte.vue';
 import Champ from '@/Components/Champ.vue';
@@ -21,8 +22,8 @@ const retirer = (r) => confirm(`Supprimer le rôle ${r.nom} ?`) && router.delete
             <TableauSimple :colonnes="colonnes" :lignes="roles">
                 <template #nom="{ ligne }"><span class="font-medium">{{ ligne.nom }}</span><span v-if="ligne.cree || ligne.regle" class="ml-2 rounded-full bg-primary-50 px-2 py-0.5 text-xs text-primary-700">{{ ligne.cree ? 'Créé par vous' : 'Réglé par vous' }}</span></template>
                 <template #actions="{ ligne }">
-                    <Bouton variante="neutre" :href="route('roles.show', ligne.id)">{{ peutRoute('roles.update') ? 'Régler les droits' : 'Voir les droits' }}</Bouton>
-                    <button v-if="ligne.cree && peutRoute('roles.destroy')" type="button" class="ml-3 font-medium text-danger-600 hover:underline" @click="retirer(ligne)">Supprimer</button>
+                    <BoutonLigne action="droits" :titre="peutRoute('roles.update') ? 'Régler les droits' : 'Voir les droits'" :href="route('roles.show', ligne.id)" />
+                    <BoutonLigne v-if="ligne.cree && peutRoute('roles.destroy')" action="supprimer" @click="retirer(ligne)" />
                 </template>
             </TableauSimple>
         </Carte>

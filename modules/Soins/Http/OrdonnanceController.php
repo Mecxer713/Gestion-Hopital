@@ -11,6 +11,7 @@ namespace Modules\Soins\Http;
 
 use App\Http\Controllers\Controller;
 use App\Support\Devise;
+use App\Support\Tableau;
 use App\Support\Tenant;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
@@ -25,20 +26,17 @@ class OrdonnanceController extends Controller
 {
     public function __construct(private OrdonnanceService $service) {}
 
-    public function index(Request $request)
+    public function index()
     {
-        $terme = trim((string) $request->input('search'));
-
-        return Inertia::render('Ordonnances/Index', [
-            'ordonnances' => Ordonnance::latest()
-                ->when($terme !== '', fn ($q) => $q->where(fn ($q) => $q
-                    ->whereLike('num_ordonnance', "%{$terme}%")
-                    ->orWhereLike('nom_malade', "%{$terme}%")
-                    ->orWhereLike('nom_medecin', "%{$terme}%")))
-                ->paginate(10)->withQueryString(),
-            'devise' => Devise::parDefaut(Tenant::current()),
-            'filters' => $request->only('search'),
-        ]);
+        return Tableau::de(Ordonnance::latest()->latest('id'), 'ORDONNANCES')
+            ->chercher('Numéro, patient ou médecin', 'num_ordonnance', 'nom_malade', 'nom_medecin')
+            ->choix('etat', 'État', ['validee' => 'Validée', 'brouillon' => 'Brouillon'], fn ($q, $etat) => $q->whereNull('valide_le', not: $etat === 'validee'))
+            ->dates('datedes', 'Prescription')
+            ->excel('ordonnances', [
+                'N° ordonnance' => 'num_ordonnance', 'Date' => 'datedes', 'Patient' => 'nom_malade', 'Âge' => 'age', 'Sexe' => 'sexe', 'Médecin' => 'nom_medecin', 'Médicaments' => 'medicaments',
+                'Prix total' => fn ($o) => (float) $o->prix_tot, 'État' => fn ($o) => $o->valide_le ? 'Validée' : 'Brouillon',
+            ])
+            ->rendre('Ordonnances/Index', 'ordonnances', fn () => ['devise' => Devise::parDefaut(Tenant::current())]);
     }
 
     public function create(Request $request)

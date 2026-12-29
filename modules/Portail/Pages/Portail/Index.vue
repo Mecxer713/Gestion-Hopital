@@ -1,6 +1,7 @@
 <!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
 import { Link, router, useForm } from '@inertiajs/vue3';
+import BoutonLigne from '@/Components/BoutonLigne.vue';
 import Bouton from '@/Components/Bouton.vue';
 import Carte from '@/Components/Carte.vue';
 import Champ from '@/Components/Champ.vue';
@@ -35,7 +36,7 @@ const couper = (l) => {
             <TableauSimple :colonnes="[{ key: 'created_at', label: 'Créé le' }, { key: 'titre', label: 'Document' }, { key: 'envoi', label: 'Envoi' }, { key: 'ouvert_le', label: 'Ouvert le' }, { key: 'etat', label: 'État' }, { key: 'actions', label: '', droite: true }]" :lignes="liens" vide="Aucun lien.">
                 <template #created_at="{ ligne }">{{ dateHeure(ligne.created_at) }}</template>
                 <template #ouvert_le="{ ligne }">{{ dateHeure(ligne.ouvert_le) }}</template>
-                <template #actions="{ ligne }"><button v-if="['Actif', 'Ouvert'].includes(ligne.etat)" type="button" class="text-danger-600 hover:underline" @click="couper(ligne)">Couper</button></template>
+                <template #actions="{ ligne }"><BoutonLigne v-if="['Actif', 'Ouvert'].includes(ligne.etat)" action="annuler" titre="Couper le lien" @click="couper(ligne)" /></template>
             </TableauSimple>
         </Carte>
     </PageModule>

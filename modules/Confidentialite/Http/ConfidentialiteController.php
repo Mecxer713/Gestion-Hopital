@@ -11,6 +11,8 @@ namespace Modules\Confidentialite\Http;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Extensions;
+use App\Support\Listes;
+use App\Support\Tableau;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -22,19 +24,15 @@ use Modules\Patients\Models\Patient;
 class ConfidentialiteController extends Controller
 {
     /** Journal de tous les dossiers de l'hôpital (administrateurs). */
-    public function index(Request $request)
+    public function index()
     {
-        $filtres = $request->validate(['search' => 'nullable|string|max:255', 'du' => 'nullable|date', 'au' => 'nullable|date']);
-
-        return Inertia::render('Confidentialite/Index', [
-            'acces' => AccesDossier::with('patient:id,nom_pat,num_dossier')->latest('le')->latest('id')
-                ->when($filtres['search'] ?? null, fn ($q, $terme) => $q->where(fn ($q) => $q->whereLike('acteur', "%{$terme}%")
-                    ->orWhereHas('patient', fn ($q) => $q->where(fn ($q) => $q->whereLike('nom_pat', "%{$terme}%")->orWhereLike('num_dossier', "%{$terme}%")))))
-                ->when($filtres['du'] ?? null, fn ($q, $du) => $q->where('le', '>=', $du))
-                ->when($filtres['au'] ?? null, fn ($q, $au) => $q->where('le', '<=', "{$au} 23:59:59"))
-                ->paginate(30)->withQueryString(),
-            'filters' => $filtres,
-        ]);
+        return Tableau::de(AccesDossier::with('patient:id,nom_pat,num_dossier')->latest('le')->latest('id'), 'ACCES')
+            ->chercher('Agent, patient ou dossier', 'acteur', 'patient.nom_pat', 'patient.num_dossier')
+            ->dates('le', 'Accès')
+            ->excel('acces-dossiers', [
+                'Date' => 'le', 'Qui' => 'acteur', 'Rôle' => 'role', 'Action' => 'action', 'Sur' => 'objet', 'Dossier' => 'patient.num_dossier', 'Patient' => 'patient.nom_pat', 'Adresse IP' => 'ip',
+            ])
+            ->rendre('Confidentialite/Index', 'acces', par: 30);
     }
 
     public function show(Request $request, Patient $patient)
@@ -44,7 +42,7 @@ class ConfidentialiteController extends Controller
         return Inertia::render('Confidentialite/Patient', [
             'patient' => $patient->only(['id', 'nom_pat', 'num_dossier']),
             'objets' => collect(Consentement::OBJETS)->map(fn (string $libelle, string $cle) => ['cle' => $cle, 'libelle' => $libelle, 'accorde' => $patient->consent($cle)])->values(),
-            'modes' => Consentement::MODES,
+            'modes' => Listes::valeurs('confidentialite.modes'),
             'historique' => Consentement::with('user:id,name')->where('patient_id', $patient->id)->latest('id')->limit(100)->get(),
             'acces' => $admin ? AccesDossier::where('patient_id', $patient->id)->latest('le')->latest('id')->limit(200)->get() : null,
             'copie' => $request->user()->can('COPIE_DOSSIER:EXPORT'),
@@ -56,7 +54,7 @@ class ConfidentialiteController extends Controller
         Consentement::create([...$request->validate([
             'objet' => ['required', Rule::in(array_keys(Consentement::OBJETS))],
             'accorde' => 'required|boolean',
-            'mode' => ['required', Rule::in(Consentement::MODES)],
+            'mode' => ['required', Listes::regle('confidentialite.modes')],
             'note' => 'nullable|string|max:255',
         ]), 'patient_id' => $patient->id, 'user_id' => $request->user()->id]);
 

@@ -12,6 +12,7 @@ namespace Modules\Hospitalisation\Http;
 use App\Http\Controllers\Controller;
 use App\Models\Service;
 use App\Support\Devise;
+use App\Support\Tableau;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rules\Unique;
@@ -26,11 +27,16 @@ class ChambreController extends Controller
      */
     public function index()
     {
-        $chambres = Chambre::with('service:id,nom')->latest()->paginate(10);
-        return Inertia::render('Chambres/Index', [
-            'chambres' => $chambres,
-            'devise' => $this->devise(),
-        ]);
+        return Tableau::de(Chambre::with('service:id,nom')->latest()->latest('id'), 'CHAMBRES')
+            ->chercher('Numéro ou pavillon', 'numero', 'localisation')
+            ->choix('service', 'Service', Service::choix(), 'service_id')
+            ->choix('etat', 'Statut', ['libre' => 'Disponible', 'occupee' => 'Occupée'], fn ($q, $etat) => $q->where('etat', $etat === 'occupee'))
+            ->excel('chambres', [
+                'Numéro' => 'numero', 'Localisation' => 'localisation', 'Service' => 'service.nom', 'Lits' => fn ($c) => (int) $c->capacite,
+                'Prix par jour' => fn ($c) => $c->prix_journalier === null ? null : (float) $c->prix_journalier, 'Statut' => fn ($c) => $c->etat ? 'Occupée' : 'Disponible',
+            ])
+            ->importer('chambres')
+            ->rendre('Chambres/Index', 'chambres', fn () => ['devise' => $this->devise()]);
     }
 
     public function create()
@@ -38,18 +44,22 @@ class ChambreController extends Controller
         return Inertia::render('Chambres/Create', ['devise' => $this->devise(), 'services' => Service::choix()]);
     }
 
-    public function store(Request $request)
+    /** Aussi appliquées à l'import Excel. */
+    public static function regles(): array
     {
-        $validated = $request->validate([
+        return [
             'localisation' => 'required|string',
-            'numero' => ['required', 'integer', $this->numeroUnique()],
+            'numero' => ['required', 'integer', self::numeroUnique()],
             'capacite' => 'required|integer|min:1',
             'etat' => 'boolean',
             'prix_journalier' => 'nullable|numeric|min:0|max:9999999',
             'service_id' => ['nullable', 'integer', Tenant::exists('services')],
-        ]);
+        ];
+    }
 
-        Chambre::create($validated);
+    public function store(Request $request)
+    {
+        Chambre::create($request->validate(self::regles()));
 
         return redirect()->route('chambres.index')->with('success', 'Chambre créée avec succès.');
     }
@@ -67,7 +77,7 @@ class ChambreController extends Controller
     {
         $validated = $request->validate([
             'localisation' => 'required|string',
-            'numero' => ['required', 'integer', $this->numeroUnique()->ignore($chambre)],
+            'numero' => ['required', 'integer', self::numeroUnique()->ignore($chambre)],
             'capacite' => 'required|integer|min:1',
             'etat' => 'boolean',
             'prix_journalier' => 'nullable|numeric|min:0|max:9999999',
@@ -95,7 +105,7 @@ class ChambreController extends Controller
     }
 
     /** Deux hôpitaux peuvent avoir le même numéro de chambre. */
-    private function numeroUnique(): Unique
+    private static function numeroUnique(): Unique
     {
         return Tenant::unique('chambres', 'numero')->withoutTrashed();
     }

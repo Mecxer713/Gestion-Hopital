@@ -23,33 +23,22 @@ class FacturesExport extends StringValueBinder implements FromCollection, WithCu
         $this->setNumericConversion(false);
     }
 
-    /**
-    * @return \Illuminate\Support\Collection
-    */
+    /** @return array<string, string|\Closure> titre => champ, aussi utilisés par l'export filtré de la liste */
+    public static function colonnes(): array
+    {
+        return [
+            'N° Facture' => 'num_facture', 'Date Facture' => 'date_facture', 'Nom Patient' => 'nom_patient', 'Motif' => 'motif', 'Montant Total' => fn ($f) => (float) $f->montant_total,
+            'Part Entreprise' => fn ($f) => (float) $f->part_entreprise, 'Montant Payé' => fn ($f) => (float) $f->montant_paye, 'Solde' => 'solde', 'Devise' => 'devise', 'Statut' => 'statut',
+        ];
+    }
+
     public function collection()
     {
-        return Facture::all([
-            'num_facture', 'date_facture', 'nom_patient',
-            'motif', 'montant_total', 'part_entreprise', 'montant_paye', 'devise', 'statut',
-        ])->map(fn ($f) => [
-            $f->num_facture, $f->date_facture, $f->nom_patient,
-            $f->motif, (float) $f->montant_total, (float) $f->part_entreprise, (float) $f->montant_paye, $f->solde, $f->devise, $f->statut,
-        ]);
+        return Facture::all()->map(fn ($f) => array_map(fn ($champ) => $champ instanceof \Closure ? $champ($f) : data_get($f, $champ), array_values(self::colonnes())));
     }
 
     public function headings(): array
     {
-        return [
-            'N° Facture',
-            'Date Facture',
-            'Nom Patient',
-            'Motif',
-            'Montant Total',
-            'Part Entreprise',
-            'Montant Payé',
-            'Solde',
-            'Devise',
-            'Statut'
-        ];
+        return array_keys(self::colonnes());
     }
 }

@@ -2,6 +2,7 @@
 <script setup>
 import { Link, router, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
+import BoutonLigne from '@/Components/BoutonLigne.vue';
 import Bouton from '@/Components/Bouton.vue';
 import Carte from '@/Components/Carte.vue';
 import Champ from '@/Components/Champ.vue';
@@ -54,9 +55,10 @@ const supprimer = () => {
                 <template #montant="{ ligne }">{{ montant(ligne.montant, ligne.devise) }}</template>
                 <template #statut="{ ligne }"><span class="rounded-full px-2.5 py-0.5 text-xs font-medium" :class="teinte(ligne.statut)">{{ ligne.statut }}{{ ligne.regle_le ? ` le ${date(ligne.regle_le)}` : '' }}</span></template>
                 <template #actions="{ ligne }">
+                    <BoutonLigne action="pdf" externe :href="route('releves.pdf', ligne.id)" />
                     <template v-if="ligne.statut === 'Émis'">
-                        <button type="button" class="mr-4 text-primary-600 hover:underline" @click="aRegler = ligne">Marquer réglé</button>
-                        <button type="button" class="text-danger-600 hover:underline" @click="supprimerReleve(ligne)">Supprimer</button>
+                        <BoutonLigne action="valider" titre="Marquer réglé" @click="aRegler = ligne" />
+                        <BoutonLigne action="supprimer" @click="supprimerReleve(ligne)" />
                     </template>
                 </template>
             </TableauSimple>

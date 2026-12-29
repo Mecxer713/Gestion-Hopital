@@ -12,6 +12,7 @@ namespace App\Providers;
 use App\Modules\Extensions;
 use App\Modules\Registre;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use App\Support\Listes;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -28,6 +29,7 @@ class ModulesServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(Extensions::class);
+        $this->app->singleton(Listes::class);
         Registre::verifier();
 
         // Une adresse comme /patients/abc donne « page introuvable » : PostgreSQL refuse de comparer un texte à un identifiant.

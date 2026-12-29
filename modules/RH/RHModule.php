@@ -9,6 +9,8 @@
 
 namespace Modules\RH;
 
+use Modules\RH\Models\Conge;
+use Modules\RH\Models\Contrat;
 use App\Droits\Droits;
 use App\Modules\Extensions;
 use App\Modules\Module;
@@ -35,14 +37,22 @@ class RHModule extends Module
         return [
             'CONTRATS' => [
                 'libelle' => 'Contrats du personnel',
-                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Créer', 'UPDATE' => 'Modifier', 'DELETE' => 'Supprimer'],
-                'roles' => ['Responsable RH' => 'READ CREATE UPDATE DELETE'],
+                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Créer', 'UPDATE' => 'Modifier', 'DELETE' => 'Supprimer', 'EXPORT' => 'Exporter en Excel', 'IMPORT' => 'Importer depuis Excel'],
+                'roles' => ['Responsable RH' => 'READ CREATE UPDATE DELETE EXPORT IMPORT'],
             ],
             'CONGES' => [
                 'libelle' => 'Congés',
-                'actions' => ['READ_OWN' => 'Voir les siens', 'CREATE' => 'Demander', 'READ' => 'Voir ceux de tous', 'VALIDATE' => 'Accorder ou refuser'],
-                'roles' => [...$tous, 'Directeur médical' => 'READ_OWN CREATE READ VALIDATE', 'Responsable RH' => 'READ_OWN CREATE READ VALIDATE'],
+                'actions' => ['READ_OWN' => 'Voir les siens', 'CREATE' => 'Demander', 'READ' => 'Voir ceux de tous', 'VALIDATE' => 'Accorder ou refuser', 'EXPORT' => 'Exporter en Excel'],
+                'roles' => [...$tous, 'Directeur médical' => 'READ_OWN CREATE READ VALIDATE EXPORT', 'Responsable RH' => 'READ_OWN CREATE READ VALIDATE EXPORT'],
             ],
+        ];
+    }
+
+    public static function listes(): array
+    {
+        return [
+            'rh.contrats' => ['libelle' => 'Types de contrat', 'options' => Contrat::TYPES],
+            'rh.conges' => ['libelle' => 'Types de congé', 'options' => Conge::TYPES, 'fixes' => [Conge::ANNUEL]],
         ];
     }
 

@@ -13,9 +13,9 @@ use App\Http\Controllers\Controller;
 use App\Models\License;
 use App\Models\Proprietaite;
 use App\Services\LicenseService;
+use App\Support\Tableau;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
 
 class LicenseManagerController extends Controller
 {
@@ -26,30 +26,17 @@ class LicenseManagerController extends Controller
         $this->licenseService = $licenseService;
     }
 
-    public function index(Request $request)
+    public function index()
     {
-        $query = License::with('proprietaite')->latest();
-
-        if ($request->has('search') && $request->search != '') {
-            $search = $request->search;
-            $query->where(function ($q) use ($search) {
-                $q->whereLike('key', "%{$search}%")
-                  ->orWhereHas('proprietaite', fn ($h) => $h->whereLike('nom_firme', "%{$search}%"));
-            });
-        }
-
-        if ($request->has('status') && $request->status != '') {
-            $query->where('status', $request->status);
-        }
-
-        $licenses = $query->paginate(15)->withQueryString();
-        $proprietaires = Proprietaite::select('id', 'nom_firme')->get();
-
-        return Inertia::render('Platform/Licenses/Index', [
-            'licenses' => $licenses,
-            'proprietaires' => $proprietaires,
-            'filters' => $request->only(['search', 'status'])
-        ]);
+        // La clé n'est pas exportée : elle active une licence à qui la détient.
+        return Tableau::de(License::with('proprietaite')->latest()->latest('id'), 'LICENCES')
+            ->chercher('Hôpital ou clé', 'key', 'proprietaite.nom_firme')
+            ->choix('status', 'Statut', ['active' => 'Active', 'expired' => 'Expirée', 'suspended' => 'Suspendue', 'revoked' => 'Révoquée'])
+            ->dates('expires_at', 'Expiration')
+            ->excel('licences', [
+                'Hôpital' => 'proprietaite.nom_firme', 'Statut' => 'status', 'Créée le' => 'created_at', 'Expire le' => 'expires_at', 'Utilisateurs' => 'max_users', 'Patients' => 'max_patients', 'Motif de révocation' => 'revocation_reason',
+            ])
+            ->rendre('Platform/Licenses/Index', 'licenses', fn () => ['proprietaires' => Proprietaite::select('id', 'nom_firme')->get()], 20);
     }
 
     public function store(Request $request)
