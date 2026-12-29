@@ -9,6 +9,7 @@
 
 namespace Modules\Bloc\Services;
 
+use App\Support\Listes;
 use App\Modules\Statistiques;
 use App\Support\Graphique;
 use App\Support\Periode;
@@ -58,8 +59,8 @@ class StatistiquesBloc extends Statistiques
 
         return [
             $this->parStatut($periode),
-            Graphique::classement('Interventions terminées par spécialité', $this->parValeur($terminees, 'type', Intervention::TYPES)),
-            Graphique::classement('Type d\'anesthésie', $this->parValeur($terminees, 'anesthesie', Intervention::ANESTHESIES)),
+            Graphique::classement('Interventions terminées par spécialité', $this->parValeur($terminees, 'type', Listes::toutes('bloc.types'))),
+            Graphique::classement('Type d\'anesthésie', $this->parValeur($terminees, 'anesthesie', Listes::toutes('bloc.anesthesies'))),
             Graphique::classement('Interventions par salle', $this->parValeur((clone $terminees)->leftJoin('salles_bloc', 'salles_bloc.id', '=', 'interventions.salle_id'), 'salles_bloc.nom')),
             $this->parAge('Patients opérés par âge et sexe', $terminees, 'debut'),
         ];

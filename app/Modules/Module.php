@@ -62,6 +62,17 @@ abstract class Module extends ServiceProvider
         return [];
     }
 
+    /**
+     * Listes de choix que chaque hôpital peut compléter à l'écran (App\Support\Listes). « options » : au
+     * départ ; « fixes » : celles dont le logiciel se sert, impossibles à masquer. 60 lettres au plus.
+     *
+     * @return array<string, array{libelle: string, options: array<int, string>, fixes?: array<int, string>, aide?: string}>
+     */
+    public static function listes(): array
+    {
+        return [];
+    }
+
     /** Branche le module sur les autres : relations, extensions, tâches planifiées. */
     protected function demarrer(): void {}
 

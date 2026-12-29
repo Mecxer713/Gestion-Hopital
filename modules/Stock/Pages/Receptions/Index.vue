@@ -2,17 +2,17 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import DataTable from '@/Components/DataTable.vue';
+import { montant } from '@/format';
 import { Head, Link, router } from '@inertiajs/vue3';
-import { ref } from 'vue';
 
 const props = defineProps({
     receptions: {
         type: Object,
         required: true,
-    }
+    },
+    outils: Object,
+    devise: String,
 });
-
-const search = ref('');
 
 const columns = [
     { key: 'num_reception', label: 'N° Réception' },
@@ -59,27 +59,13 @@ const deleteItem = (id) => {
             </div>
 
             <DataTable 
-                :columns="columns" 
+                :columns="columns"
+                :outils="outils" 
                 :data="receptions"
                 editRoute="receptions.edit"
                 deleteRoute="receptions.destroy"
                 @delete="deleteItem"
             >
-                <template #toolbar>
-                    <div class="relative flex-1 max-w-sm">
-                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                            <svg class="h-5 w-5 text-secondary-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                            </svg>
-                        </div>
-                        <input 
-                            v-model="search"
-                            type="text" 
-                            class="focus:ring-primary-500 focus:border-primary-500 block w-full rounded-xl pl-10 sm:text-sm border-secondary-200" 
-                            placeholder="Rechercher une réception..."
-                        >
-                    </div>
-                </template>
                 
                 <template #col-num_reception="{ item }">
                     <span class="font-mono text-sm font-semibold text-secondary-700 bg-secondary-100 px-2.5 py-0.5 rounded-md border border-secondary-200">
@@ -109,7 +95,7 @@ const deleteItem = (id) => {
 
                 <template #col-prix_total="{ item }">
                     <span class="font-semibold text-secondary-900">
-                        {{ item.prix_total }} $
+                        {{ montant(item.prix_total, devise) }}
                     </span>
                 </template>
             </DataTable>

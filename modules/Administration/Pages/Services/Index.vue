@@ -3,13 +3,14 @@
 import { router, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import Bouton from '@/Components/Bouton.vue';
+import BoutonLigne from '@/Components/BoutonLigne.vue';
 import Carte from '@/Components/Carte.vue';
 import Champ from '@/Components/Champ.vue';
 import PageModule from '@/Components/PageModule.vue';
 import TableauSimple from '@/Components/TableauSimple.vue';
 import { peutRoute } from '@/droits';
 
-const props = defineProps({ services: Array, personnel: Array, types: Array });
+defineProps({ services: Object, personnel: Array, types: Array, outils: Object });
 const colonnes = [{ key: 'nom', label: 'Service' }, { key: 'type', label: 'Type' }, { key: 'responsable', label: 'Responsable' }, { key: 'personnel', label: 'Personnel' }, { key: 'actions', label: '', droite: true }];
 const enCours = ref(null);
 const form = useForm({ nom: '', type: 'Clinique', responsable_id: null, actif: true, personnel: [] });
@@ -26,13 +27,13 @@ const retirer = (s) => confirm(`Supprimer le service ${s.nom} ? Son personnel n'
 <template>
     <PageModule titre="Services de l'hôpital" sous-titre="Une personne affectée à un service ne modifie que les dossiers des patients de ce service. Sans service, elle n'est pas limitée.">
         <Carte>
-            <TableauSimple :colonnes="colonnes" :lignes="services" vide="Aucun service. Créez-en pour limiter l'accès aux dossiers et organiser les admissions.">
+            <TableauSimple :colonnes="colonnes" :page="services" :outils="outils" vide="Aucun service. Créez-en pour limiter l'accès aux dossiers et organiser les admissions.">
                 <template #nom="{ ligne }"><span class="font-medium">{{ ligne.nom }}</span><span v-if="!ligne.actif" class="ml-2 text-xs text-secondary-500">Fermé</span></template>
                 <template #responsable="{ ligne }">{{ ligne.responsable?.name }}</template>
                 <template #personnel="{ ligne }">{{ ligne.personnel.map((p) => p.name).join(', ') || 'Personne' }}</template>
                 <template #actions="{ ligne }">
-                    <button v-if="peutRoute('services.update')" type="button" class="font-medium text-primary-600 hover:underline" @click="modifier(ligne)">Modifier</button>
-                    <button v-if="peutRoute('services.destroy')" type="button" class="ml-4 font-medium text-danger-600 hover:underline" @click="retirer(ligne)">Supprimer</button>
+                    <BoutonLigne v-if="peutRoute('services.update')" action="modifier" @click="modifier(ligne)" />
+                    <BoutonLigne v-if="peutRoute('services.destroy')" action="supprimer" @click="retirer(ligne)" />
                 </template>
             </TableauSimple>
         </Carte>

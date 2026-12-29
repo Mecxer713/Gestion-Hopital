@@ -2,6 +2,7 @@
 <script setup>
 import { router, useForm } from '@inertiajs/vue3';
 import { computed } from 'vue';
+import BoutonLigne from '@/Components/BoutonLigne.vue';
 import Bouton from '@/Components/Bouton.vue';
 import Carte from '@/Components/Carte.vue';
 import Champ from '@/Components/Champ.vue';
@@ -40,7 +41,7 @@ const lignesConstantes = computed(() => props.constantes.map((r) => ({ id: r.id,
                 <template #prevu_le="{ ligne }">{{ dateHeure(ligne.prevu_le) }}</template>
                 <template #libelle="{ ligne }"><span class="font-medium">{{ ligne.libelle }}</span> <span class="text-secondary-500">{{ ligne.type }}</span><span v-if="ligne.consigne" class="block text-xs text-secondary-600">{{ ligne.consigne }}</span></template>
                 <template #statut="{ ligne }">{{ ligne.statut }}<template v-if="ligne.fait_le"> le {{ dateHeure(ligne.fait_le) }}, {{ ligne.fait_par?.name }}</template><span v-if="ligne.commentaire" class="block text-xs">{{ ligne.commentaire }}</span></template>
-                <template #actions="{ ligne }"><template v-if="ligne.statut === 'À faire'"><NoterSoin :soin="ligne" /><button v-if="peutRoute('soins.destroy')" type="button" class="ml-3 text-sm text-danger-600 hover:underline" @click="retirer(ligne)">Retirer</button></template></template>
+                <template #actions="{ ligne }"><template v-if="ligne.statut === 'À faire'"><NoterSoin :soin="ligne" /><BoutonLigne v-if="peutRoute('soins.destroy')" action="supprimer" titre="Retirer" @click="retirer(ligne)" /></template></template>
             </TableauSimple>
         </Carte>
         <Carte v-if="peutRoute('soins.store')" titre="Planifier un soin">

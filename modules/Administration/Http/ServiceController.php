@@ -12,20 +12,26 @@ namespace Modules\Administration\Http;
 use App\Http\Controllers\Controller;
 use App\Models\Service;
 use App\Models\User;
+use App\Support\Listes;
+use App\Support\Tableau;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
-use Inertia\Inertia;
 
 class ServiceController extends Controller
 {
     public function index()
     {
-        return Inertia::render('Services/Index', [
-            'services' => Service::with('personnel:id,name', 'responsable:id,name')->orderBy('nom')->get(),
-            'personnel' => User::where('proprietaite_id', Tenant::id())->orderBy('name')->get(['id', 'name']),
-            'types' => Service::TYPES,
-        ]);
+        return Tableau::de(Service::with('personnel:id,name', 'responsable:id,name')->orderBy('nom'), 'SERVICES')
+            ->chercher('Service ou responsable', 'nom', 'responsable.name')
+            ->choix('type', 'Type', Listes::toutes('administration.services'))
+            ->excel('services', [
+                'Service' => 'nom', 'Type' => 'type', 'Responsable' => 'responsable.name', 'Personnel' => fn ($s) => $s->personnel->pluck('name')->join(', '), 'Ouvert' => fn ($s) => (bool) $s->actif,
+            ])
+            ->importer('services')
+            ->rendre('Services/Index', 'services', fn () => [
+                'personnel' => User::where('proprietaite_id', Tenant::id())->orderBy('name')->get(['id', 'name']),
+                'types' => Listes::valeurs('administration.services'),
+            ], 20);
     }
 
     public function store(Request $request)
@@ -60,12 +66,20 @@ class ServiceController extends Controller
     private function valider(Request $request, ?Service $service = null): array
     {
         return $request->validate([
-            'nom' => ['required', 'string', 'max:120', Tenant::unique('services', 'nom')->whereNull('deleted_at')->ignore($service)],
-            'type' => ['required', Rule::in(Service::TYPES)],
+            ...self::regles($service),
             'responsable_id' => ['nullable', 'integer', Tenant::exists('users', 'id', false)],
-            'actif' => 'boolean',
             'personnel' => 'array',
             'personnel.*' => ['integer', Tenant::exists('users', 'id', false)],
         ]);
+    }
+
+    /** Aussi appliquées à l'import Excel. */
+    public static function regles(?Service $service = null): array
+    {
+        return [
+            'nom' => ['required', 'string', 'max:120', Tenant::unique('services', 'nom')->whereNull('deleted_at')->ignore($service)],
+            'type' => ['required', Listes::regle('administration.services', $service?->type)],
+            'actif' => 'boolean',
+        ];
     }
 }

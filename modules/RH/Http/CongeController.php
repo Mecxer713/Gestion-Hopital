@@ -13,11 +13,11 @@ use App\Droits\Droits;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Notifications\Avis;
+use App\Support\Listes;
+use App\Support\Tableau;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
-use Inertia\Inertia;
 use Modules\RH\Models\Conge;
 use Modules\RH\Services\CongeService;
 
@@ -30,21 +30,29 @@ class CongeController extends Controller
         $user = $request->user();
         $tous = $user->can('CONGES:READ');
 
-        return Inertia::render('Conges/Index', [
-            'conges' => Conge::with('user:id,name', 'decidePar:id,name')->when(! $tous, fn ($q) => $q->where('user_id', $user->id))
-                ->orderByRaw('case when statut = ? then 0 else 1 end', [Conge::DEMANDE])->latest('du')->paginate(20),
-            'solde' => $this->conges->solde($user),
-            'types' => Conge::TYPES,
-            'personnes' => $tous ? User::where('proprietaite_id', Tenant::id())->orderBy('name')->get(['id', 'name'])->map(fn ($u) => ['value' => $u->id, 'label' => $u->name]) : [],
-            'moi' => $user->id,
-        ]);
+        return Tableau::de(
+            Conge::with('user:id,name', 'decidePar:id,name')->when(! $tous, fn ($q) => $q->where('user_id', $user->id))
+                ->orderByRaw('case when statut = ? then 0 else 1 end', [Conge::DEMANDE])->latest('du')->latest('id'), 'CONGES')
+            ->chercher($tous ? 'Personne ou motif' : 'Motif', ...($tous ? ['user.name'] : []), ...['motif'])
+            ->choix('type', 'Type', Listes::toutes('rh.conges'))
+            ->choix('statut', 'Statut', [Conge::DEMANDE, Conge::ACCORDE, Conge::REFUSE, Conge::ANNULE])
+            ->dates('du', 'Premier jour')
+            ->excel('conges', [
+                'Personne' => 'user.name', 'Type' => 'type', 'Du' => 'du', 'Au' => 'au', 'Jours' => 'jours', 'Motif' => 'motif', 'Statut' => 'statut', 'Décidé par' => 'decidePar.name', 'Décidé le' => 'decide_le', 'Réponse' => 'reponse',
+            ])
+            ->rendre('Conges/Index', 'conges', fn () => [
+                'solde' => $this->conges->solde($user),
+                'types' => Listes::valeurs('rh.conges'),
+                'personnes' => $tous ? User::where('proprietaite_id', Tenant::id())->orderBy('name')->get(['id', 'name'])->map(fn ($u) => ['value' => $u->id, 'label' => $u->name]) : [],
+                'moi' => $user->id,
+            ], 20);
     }
 
     public function store(Request $request)
     {
         $data = $request->validate([
             'user_id' => ['nullable', 'integer', Tenant::exists('users', 'id', false)],
-            'type' => ['required', Rule::in(Conge::TYPES)],
+            'type' => ['required', Listes::regle('rh.conges')],
             'du' => 'required|date',
             'au' => 'required|date|after_or_equal:du',
             'motif' => 'nullable|string|max:500',

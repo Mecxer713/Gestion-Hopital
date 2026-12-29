@@ -9,6 +9,7 @@
 
 namespace Modules\RH\Services;
 
+use App\Support\Listes;
 use App\Modules\Statistiques;
 use App\Support\Graphique;
 use App\Support\Periode;
@@ -40,7 +41,7 @@ class StatistiquesPersonnel extends Statistiques
 
     public function chiffres(Periode $periode): array
     {
-        $gardes = $this->parValeur($periode->filtrer(Garde::query(), 'debut'), 'type', Garde::TYPES);
+        $gardes = $this->parValeur($periode->filtrer(Garde::query(), 'debut'), 'type', Listes::toutes('agenda.gardes'));
         $conges = $periode->filtrer(Conge::where('statut', Conge::ACCORDE), 'du');
 
         return [
@@ -63,7 +64,7 @@ class StatistiquesPersonnel extends Statistiques
         return [
             $this->planning($periode),
             Graphique::classement('Agents par catégorie', $this->parValeur(Agent::query(), 'categorie'), 'Effectif d\'aujourd\'hui.'),
-            Graphique::classement('Congés accordés par motif', $this->parValeur($periode->filtrer(Conge::where('statut', Conge::ACCORDE), 'du'), 'type', Conge::TYPES)),
+            Graphique::classement('Congés accordés par motif', $this->parValeur($periode->filtrer(Conge::where('statut', Conge::ACCORDE), 'du'), 'type', Listes::toutes('rh.conges'))),
         ];
     }
 
@@ -74,6 +75,6 @@ class StatistiquesPersonnel extends Statistiques
 
     private function planning(Periode $periode): array
     {
-        return Graphique::empile('Planning du personnel', $periode->etiquettes(), $periode->series(Garde::query(), 'debut', 'type', Garde::TYPES), 'Nombre de créneaux, par date de début.');
+        return Graphique::empile('Planning du personnel', $periode->etiquettes(), $periode->series(Garde::query(), 'debut', 'type', Listes::toutes('agenda.gardes')), 'Nombre de créneaux, par date de début.');
     }
 }

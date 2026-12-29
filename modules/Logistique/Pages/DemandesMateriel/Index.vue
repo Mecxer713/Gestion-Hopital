@@ -2,6 +2,7 @@
 <script setup>
 import { router, useForm } from '@inertiajs/vue3';
 import { reactive } from 'vue';
+import BarreTable from '@/Components/BarreTable.vue';
 import Bouton from '@/Components/Bouton.vue';
 import Carte from '@/Components/Carte.vue';
 import Champ from '@/Components/Champ.vue';
@@ -11,7 +12,7 @@ import Pagination from '@/Components/Pagination.vue';
 import { peutRoute } from '@/droits';
 import { dateHeure } from '@/format';
 
-const props = defineProps({ demandes: Object, services: Array, produits: Array });
+const props = defineProps({ demandes: Object, services: Array, produits: Array, outils: Object });
 const form = useForm({ service_id: null, note: '', lignes: [{ produit_id: null, quantite: 1 }] });
 // Quantités proposées : tout ce qui est demandé, dans la limite du stock.
 const servies = reactive({});
@@ -39,6 +40,7 @@ const refuser = (d) => { const reponse = prompt('Pourquoi refuser cette demande 
         </Carte>
         <Carte titre="Demandes">
             <InputError :message="$page.props.errors.demande || $page.props.errors.lignes" />
+            <BarreTable class="mb-5" :outils="outils" />
             <p v-if="!demandes.data.length" class="text-sm text-secondary-500">Aucune demande.</p>
             <ul class="divide-y divide-secondary-100">
                 <li v-for="d in demandes.data" :key="d.id" class="py-4 text-sm">

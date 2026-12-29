@@ -1,6 +1,7 @@
 <!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import BoutonLigne from '@/Components/BoutonLigne.vue';
 import DataTable from '@/Components/DataTable.vue';
 import Bouton from '@/Components/Bouton.vue';
 import InputError from '@/Components/InputError.vue';
@@ -17,6 +18,7 @@ const props = defineProps({
     roles:              { type: Array,  default: () => [] },
     services:           { type: Array,  default: () => [] },
     isSuperAdmin:       { type: Boolean, default: false },
+    outils: Object,
 });
 
 const selectedHospital = ref(props.selectedHospitalId);
@@ -108,6 +110,7 @@ const roleColors = {
         <div class="max-w-7xl mx-auto">
             <DataTable
                 :columns="columns"
+                :outils="outils"
                 :data="users"
                 :actions="true"
                 :sortable="true"
@@ -146,8 +149,8 @@ const roleColors = {
 
                 <template #actions="{ item }">
                     <template v-if="item.id !== $page.props.auth.user.id && peutRoute('platform.users.role')">
-                        <button type="button" class="rounded-lg border border-secondary-200 bg-white px-3 py-1.5 text-xs font-semibold text-secondary-700 hover:border-primary-300" @click="ouvrir(item)">Rôles et services</button>
-                        <Link v-if="item.proprietaite_id" :href="route('droits.personne', item.id)" class="rounded-lg border border-secondary-200 bg-white px-3 py-1.5 text-xs font-semibold text-secondary-700 hover:border-primary-300">Droits personnels</Link>
+                        <BoutonLigne action="modifier" titre="Rôles et services" @click="ouvrir(item)" />
+                        <BoutonLigne v-if="item.proprietaite_id" action="droits" titre="Droits personnels" :href="route('droits.personne', item.id)" />
                     </template>
                 </template>
             </DataTable>

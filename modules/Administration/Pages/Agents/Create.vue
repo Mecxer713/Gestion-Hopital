@@ -8,7 +8,7 @@ import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import { Head, useForm, Link } from '@inertiajs/vue3';
 
-defineProps({ categories: Array });
+defineProps({ categories: Array, etats_civils: Array });
 
 const form = useForm({
     dateCreation: '',
@@ -83,7 +83,7 @@ const submit = () => { form.post(route('agents.store')); };
                         <div>
                             <InputLabel for="categorie" value="Catégorie Professionnelle" />
                             <select id="categorie" v-model="form.categorie" class="mt-2 block w-full rounded-xl border-0 px-4 py-2.5 text-secondary-900 shadow-sm ring-1 ring-inset ring-secondary-300 focus:ring-2 focus:ring-inset focus:ring-primary-600 sm:text-sm sm:leading-6 transition-all">
-                                <option v-for="c in categories" :key="c" :value="c">{{ c }}</option>
+                                <option v-for="o in categories" :key="o" :value="o">{{ o }}</option>
                             </select>
                             <InputError class="mt-2" :message="form.errors.categorie" />
                         </div>
@@ -105,10 +105,7 @@ const submit = () => { form.post(route('agents.store')); };
                         <div>
                             <InputLabel for="etatcivil" value="État Civil" />
                             <select id="etatcivil" v-model="form.etatcivil" class="mt-2 block w-full rounded-xl border-0 px-4 py-2.5 text-secondary-900 shadow-sm ring-1 ring-inset ring-secondary-300 focus:ring-2 focus:ring-inset focus:ring-primary-600 sm:text-sm sm:leading-6 transition-all">
-                                <option value="Célibataire">Célibataire</option>
-                                <option value="Marié(e)">Marié(e)</option>
-                                <option value="Divorcé(e)">Divorcé(e)</option>
-                                <option value="Veuf/Veuve">Veuf/Veuve</option>
+                                <option v-for="o in etats_civils" :key="o" :value="o">{{ o }}</option>
                             </select>
                             <InputError class="mt-2" :message="form.errors.etatcivil" />
                         </div>

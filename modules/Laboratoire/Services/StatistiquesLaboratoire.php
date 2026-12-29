@@ -9,6 +9,7 @@
 
 namespace Modules\Laboratoire\Services;
 
+use App\Support\Listes;
 use App\Modules\Statistiques;
 use App\Support\Graphique;
 use App\Support\Periode;
@@ -72,7 +73,7 @@ class StatistiquesLaboratoire extends Statistiques
 
     private function parType(Periode $periode): array
     {
-        return Graphique::empile('Examens de laboratoire', $periode->etiquettes(), $periode->series($this->examens(), 'examen_labos.created_at', 'type_examen', ExamenLabo::TYPES));
+        return Graphique::empile('Examens de laboratoire', $periode->etiquettes(), $periode->series($this->examens(), 'examen_labos.created_at', 'type_examen', Listes::toutes('laboratoire.types')));
     }
 
     private function examens(): Builder

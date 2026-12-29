@@ -1,8 +1,9 @@
 <!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
 import { computed } from 'vue';
-import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, Filter, Search, User } from 'lucide-vue-next';
+import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, Filter, Search, User, Download } from 'lucide-vue-next';
 import dayjs from 'dayjs';
+import Bouton from '@/Components/Bouton.vue';
 
 const props = defineProps({
     currentDate: { type: Object, required: true },
@@ -10,6 +11,7 @@ const props = defineProps({
     medecins: { type: Array, default: () => [] },
     statuts: { type: Array, default: () => [] },
     filters: { type: Object, default: () => ({}) },
+    excel: String, // adresse de l'export, si la personne en a le droit
 });
 
 const emit = defineEmits(['update:viewMode', 'update:filters', 'prev', 'next', 'today', 'search']);
@@ -94,7 +96,7 @@ const title = computed(() => {
                     <option v-for="s in statuts" :key="s" :value="s">{{ s }}</option>
                 </select>
             </div>
-            
+            <Bouton v-if="excel" variante="neutre" externe :href="excel"><Download class="h-4 w-4" />Exporter</Bouton>
         </div>
     </div>
 </template>

@@ -27,24 +27,32 @@ class StockModule extends Module
         return [
             'PRODUITS' => [
                 'libelle' => 'Stock de la pharmacie',
-                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Créer', 'UPDATE' => 'Modifier', 'DELETE' => 'Supprimer', 'VALIDATE' => 'Faire l\'inventaire'],
-                'roles' => ['SuperAdmin' => 'READ', 'Directeur médical' => 'READ', 'Médecin' => 'READ', 'Pharmacien' => 'READ CREATE UPDATE DELETE VALIDATE'],
+                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Créer', 'UPDATE' => 'Modifier', 'DELETE' => 'Supprimer', 'VALIDATE' => 'Faire l\'inventaire', 'EXPORT' => 'Exporter en Excel', 'IMPORT' => 'Importer depuis Excel'],
+                'roles' => ['SuperAdmin' => 'READ', 'Directeur médical' => 'READ EXPORT', 'Médecin' => 'READ', 'Pharmacien' => 'READ CREATE UPDATE DELETE VALIDATE EXPORT IMPORT'],
             ],
             'FOURNISSEURS' => [
                 'libelle' => 'Fournisseurs',
-                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Créer', 'UPDATE' => 'Modifier', 'DELETE' => 'Supprimer'],
-                'roles' => ['SuperAdmin' => 'READ', 'Directeur médical' => 'READ', 'Pharmacien' => 'READ CREATE UPDATE DELETE', 'Responsable RH' => 'READ CREATE UPDATE DELETE'],
+                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Créer', 'UPDATE' => 'Modifier', 'DELETE' => 'Supprimer', 'EXPORT' => 'Exporter en Excel', 'IMPORT' => 'Importer depuis Excel'],
+                'roles' => ['SuperAdmin' => 'READ', 'Directeur médical' => 'READ EXPORT', 'Pharmacien' => 'READ CREATE UPDATE DELETE EXPORT IMPORT', 'Responsable RH' => 'READ CREATE UPDATE DELETE'],
             ],
             'COMMANDES' => [
                 'libelle' => 'Commandes',
-                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Créer', 'UPDATE' => 'Modifier', 'DELETE' => 'Supprimer'],
-                'roles' => ['SuperAdmin' => 'READ', 'Directeur médical' => 'READ', 'Pharmacien' => 'READ CREATE UPDATE DELETE'],
+                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Créer', 'UPDATE' => 'Modifier', 'DELETE' => 'Supprimer', 'EXPORT' => 'Exporter en Excel'],
+                'roles' => ['SuperAdmin' => 'READ', 'Directeur médical' => 'READ EXPORT', 'Pharmacien' => 'READ CREATE UPDATE DELETE EXPORT'],
             ],
             'RECEPTIONS' => [
                 'libelle' => 'Réceptions',
-                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Créer', 'UPDATE' => 'Modifier', 'DELETE' => 'Supprimer'],
-                'roles' => ['SuperAdmin' => 'READ', 'Directeur médical' => 'READ', 'Pharmacien' => 'READ CREATE UPDATE DELETE'],
+                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Créer', 'UPDATE' => 'Modifier', 'DELETE' => 'Supprimer', 'EXPORT' => 'Exporter en Excel'],
+                'roles' => ['SuperAdmin' => 'READ', 'Directeur médical' => 'READ EXPORT', 'Pharmacien' => 'READ CREATE UPDATE DELETE EXPORT'],
             ],
+        ];
+    }
+
+    public static function listes(): array
+    {
+        return [
+            'stock.natures' => ['libelle' => 'Natures de produit', 'options' => Produit::NATURES, 'fixes' => ['Médicament']],
+            'stock.unites' => ['libelle' => 'Unités de mesure', 'options' => ['Pièce', 'Litres', 'Kg', 'Mg'], 'fixes' => ['Pièce']],
         ];
     }
 

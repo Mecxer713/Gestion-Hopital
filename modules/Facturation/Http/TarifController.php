@@ -12,10 +12,11 @@ namespace Modules\Facturation\Http;
 use App\Http\Controllers\Controller;
 use App\Modules\Extensions;
 use App\Support\Devise;
+use App\Support\Listes;
+use App\Support\Tableau;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
-use Inertia\Inertia;
 use Modules\Facturation\Models\Tarif;
 use Modules\Facturation\Services\DeclarationFiscaleService;
 use Modules\Patients\Models\Entreprise;
@@ -26,14 +27,24 @@ class TarifController extends Controller
 
     public function index()
     {
-        return Inertia::render('Tarifs/Index', [
-            'tarifs' => Tarif::orderBy('categorie')->orderBy('libelle')->get(),
-            'categories' => Tarif::CATEGORIES,
-            'groupes' => $this->fiscal->groupes(Tenant::current()),
-            'programmes' => Entreprise::whereIn('type', Entreprise::PROGRAMMES)->orderBy('nom_entrep')->get(['id', 'nom_entrep']),
-            'declencheurs' => array_merge(...array_values(Extensions::appeler('facturation.declencheurs')), ...[[]]),
-            'devises' => Devise::autorisees(Tenant::current()),
-        ]);
+        $declencheurs = array_merge(...array_values(Extensions::appeler('facturation.declencheurs')), ...[[]]);
+
+        return Tableau::de(Tarif::orderBy('categorie')->orderBy('libelle'), 'TARIFS')
+            ->chercher('Prestation', 'libelle')
+            ->choix('categorie', 'Service', Listes::toutes('facturation.categories'))
+            ->choix('etat', 'État', ['actif' => 'Actif', 'desactive' => 'Désactivé'], fn ($q, $etat) => $q->where('actif', $etat === 'actif'))
+            ->excel('tarifs', [
+                'Prestation' => 'libelle', 'Service' => 'categorie', 'Prix' => fn ($t) => (float) $t->prix, 'Devise' => 'devise',
+                'Automatique pour' => fn ($t) => $declencheurs[$t->declencheur] ?? null, 'Actif' => fn ($t) => (bool) $t->actif,
+            ])
+            ->importer('tarifs')
+            ->rendre('Tarifs/Index', 'tarifs', fn () => [
+                'categories' => Listes::valeurs('facturation.categories'),
+                'groupes' => $this->fiscal->groupes(Tenant::current()),
+                'programmes' => Entreprise::whereIn('type', Entreprise::PROGRAMMES)->orderBy('nom_entrep')->get(['id', 'nom_entrep']),
+                'declencheurs' => $declencheurs,
+                'devises' => Devise::autorisees(Tenant::current()),
+            ], 20);
     }
 
     public function store(Request $request)
@@ -58,15 +69,22 @@ class TarifController extends Controller
         return redirect()->back()->with('success', 'Tarif supprimé.');
     }
 
-    private function valider(Request $request, ?Tarif $tarif = null): array
+    /** Aussi appliquées à l'import Excel. */
+    public static function regles(mixed $devise, ?Tarif $tarif = null): array
     {
-        return $request->validate([
-            'libelle' => ['required', 'string', 'max:255',
-                Tenant::unique('tarifs', 'libelle')->where('devise', $request->input('devise'))->withoutTrashed()->ignore($tarif)],
-            'categorie' => ['required', Rule::in(Tarif::CATEGORIES)],
+        return [
+            'libelle' => ['required', 'string', 'max:255', Tenant::unique('tarifs', 'libelle')->where('devise', $devise)->withoutTrashed()->ignore($tarif)],
+            'categorie' => ['required', Listes::regle('facturation.categories', $tarif?->categorie)],
             'prix' => 'required|numeric|min:0.01|max:99999999',
             'devise' => ['required', Rule::in(Devise::autorisees(Tenant::current()))],
             'actif' => 'boolean',
+        ];
+    }
+
+    private function valider(Request $request, ?Tarif $tarif = null): array
+    {
+        return $request->validate([
+            ...self::regles($request->input('devise'), $tarif),
             'declencheur' => 'nullable|string|max:80',
             'groupe_taxe' => ['nullable', Rule::in(array_map('strval', array_keys($this->fiscal->groupes(Tenant::current()))))],
             'programme_id' => ['nullable', 'integer', Tenant::exists('entreprises')->whereIn('type', Entreprise::PROGRAMMES)],
