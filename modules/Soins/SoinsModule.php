@@ -39,18 +39,18 @@ class SoinsModule extends Module
         return [
             'DMI' => [
                 'libelle' => 'Dossier médical : consultations', 'clinique' => true, 'sauf_admin' => 'VALIDATE AMEND',
-                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Créer', 'UPDATE' => 'Modifier', 'DELETE' => 'Supprimer', 'VALIDATE' => 'Valider et signer', 'AMEND' => 'Ajouter un avenant'],
-                'roles' => ['Directeur médical' => 'READ', 'Médecin' => 'READ CREATE UPDATE VALIDATE AMEND', 'Infirmier' => 'READ'],
+                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Créer', 'UPDATE' => 'Modifier', 'DELETE' => 'Supprimer', 'VALIDATE' => 'Valider et signer', 'AMEND' => 'Ajouter un avenant', 'EXPORT' => 'Exporter en Excel'],
+                'roles' => ['Directeur médical' => 'READ EXPORT', 'Médecin' => 'READ CREATE UPDATE VALIDATE AMEND', 'Infirmier' => 'READ'],
             ],
             'CONSTANTES' => [
                 'libelle' => 'Constantes et fiches médicales', 'clinique' => true,
-                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Créer', 'UPDATE' => 'Modifier', 'DELETE' => 'Supprimer', 'VALIDATE' => 'Valider'],
-                'roles' => ['Directeur médical' => 'READ', 'Médecin' => 'READ', 'Infirmier' => 'READ CREATE UPDATE VALIDATE'],
+                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Créer', 'UPDATE' => 'Modifier', 'DELETE' => 'Supprimer', 'VALIDATE' => 'Valider', 'EXPORT' => 'Exporter en Excel'],
+                'roles' => ['Directeur médical' => 'READ EXPORT', 'Médecin' => 'READ', 'Infirmier' => 'READ CREATE UPDATE VALIDATE'],
             ],
             'ORDONNANCES' => [
                 'libelle' => 'Ordonnances médicales', 'clinique' => true, 'sauf_admin' => 'VALIDATE',
-                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Créer', 'UPDATE' => 'Modifier', 'DELETE' => 'Supprimer', 'VALIDATE' => 'Valider et signer', 'PRINT' => 'Imprimer'],
-                'roles' => ['Directeur médical' => 'READ PRINT', 'Médecin' => 'READ CREATE UPDATE VALIDATE PRINT', 'Infirmier' => 'READ PRINT', 'Pharmacien' => 'READ PRINT'],
+                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Créer', 'UPDATE' => 'Modifier', 'DELETE' => 'Supprimer', 'VALIDATE' => 'Valider et signer', 'PRINT' => 'Imprimer', 'EXPORT' => 'Exporter en Excel'],
+                'roles' => ['Directeur médical' => 'READ PRINT EXPORT', 'Médecin' => 'READ CREATE UPDATE VALIDATE PRINT', 'Infirmier' => 'READ PRINT', 'Pharmacien' => 'READ PRINT'],
             ],
         ];
     }

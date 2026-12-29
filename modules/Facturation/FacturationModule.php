@@ -9,6 +9,8 @@
 
 namespace Modules\Facturation;
 
+use Modules\Patients\Models\Entreprise;
+use Modules\Facturation\Models\Tarif;
 use App\Modules\Extensions;
 use App\Modules\Module;
 use App\Support\Devise;
@@ -51,8 +53,8 @@ class FacturationModule extends Module
             ],
             'COMPTES' => [
                 'libelle' => 'Compte du patient, actes à facturer',
-                'actions' => ['READ' => 'Consulter', 'UPDATE' => 'Donner ou corriger un prix', 'DELETE' => 'Retirer un acte'],
-                'roles' => ['Directeur médical' => 'READ', 'Réceptionniste' => 'READ', 'Comptable' => 'READ UPDATE DELETE'],
+                'actions' => ['READ' => 'Consulter', 'UPDATE' => 'Donner ou corriger un prix', 'DELETE' => 'Retirer un acte', 'EXPORT' => 'Exporter en Excel'],
+                'roles' => ['Directeur médical' => 'READ', 'Réceptionniste' => 'READ', 'Comptable' => 'READ UPDATE DELETE EXPORT'],
             ],
             'PAIEMENTS' => [
                 'libelle' => 'Encaissements',
@@ -66,18 +68,18 @@ class FacturationModule extends Module
             ],
             'CAISSE' => [
                 'libelle' => 'Caisse',
-                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Ouvrir et fermer sa caisse', 'VALIDATE' => 'Voir toutes les caisses', 'RATE' => 'Fixer le taux de change'],
-                'roles' => ['Comptable' => 'READ CREATE VALIDATE RATE'],
+                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Ouvrir et fermer sa caisse', 'VALIDATE' => 'Voir toutes les caisses', 'RATE' => 'Fixer le taux de change', 'EXPORT' => 'Exporter en Excel'],
+                'roles' => ['Comptable' => 'READ CREATE VALIDATE RATE EXPORT'],
             ],
             'TARIFS' => [
                 'libelle' => 'Tarifs',
-                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Créer', 'UPDATE' => 'Modifier', 'DELETE' => 'Supprimer'],
-                'roles' => ['SuperAdmin' => 'READ', 'Directeur médical' => 'READ', 'Réceptionniste' => 'READ', 'Comptable' => 'READ CREATE UPDATE DELETE'],
+                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Créer', 'UPDATE' => 'Modifier', 'DELETE' => 'Supprimer', 'EXPORT' => 'Exporter en Excel', 'IMPORT' => 'Importer depuis Excel'],
+                'roles' => ['SuperAdmin' => 'READ', 'Directeur médical' => 'READ', 'Réceptionniste' => 'READ', 'Comptable' => 'READ CREATE UPDATE DELETE EXPORT IMPORT'],
             ],
             'PAYEURS' => [
                 'libelle' => 'Payeurs et conventions',
-                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Créer', 'UPDATE' => 'Modifier', 'DELETE' => 'Supprimer'],
-                'roles' => ['SuperAdmin' => 'READ', 'Directeur médical' => 'READ', 'Réceptionniste' => 'READ', 'Comptable' => 'READ CREATE UPDATE DELETE'],
+                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Créer', 'UPDATE' => 'Modifier', 'DELETE' => 'Supprimer', 'EXPORT' => 'Exporter en Excel', 'IMPORT' => 'Importer depuis Excel'],
+                'roles' => ['SuperAdmin' => 'READ', 'Directeur médical' => 'READ', 'Réceptionniste' => 'READ', 'Comptable' => 'READ CREATE UPDATE DELETE EXPORT IMPORT'],
             ],
             'COUVERTURES' => [
                 'libelle' => 'Couvertures des patients',
@@ -89,6 +91,14 @@ class FacturationModule extends Module
                 'actions' => ['READ' => 'Consulter', 'CREATE' => 'Créer', 'VALIDATE' => 'Enregistrer un règlement', 'DELETE' => 'Supprimer'],
                 'roles' => ['SuperAdmin' => 'READ', 'Directeur médical' => 'READ', 'Comptable' => 'READ CREATE VALIDATE DELETE'],
             ],
+        ];
+    }
+
+    public static function listes(): array
+    {
+        return [
+            'facturation.categories' => ['libelle' => 'Services et catégories de tarif', 'options' => Tarif::CATEGORIES, 'fixes' => ['Consultation', 'Hospitalisation', 'Laboratoire', 'Imagerie', 'Pharmacie', 'Soins', 'Urgences', 'Bloc opératoire', 'Autre']],
+            'facturation.payeurs' => ['libelle' => 'Types de payeur', 'options' => Entreprise::TYPES, 'fixes' => ['Entreprise', 'Caisse publique', 'Programme public']],
         ];
     }
 

@@ -19,7 +19,7 @@ const retard = (m) => (m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m}
     <PageModule titre="Soins infirmiers" sous-titre="Les soins en retard et ceux des douze prochaines heures.">
         <template #actions><Champ v-if="services.length" id="service" v-model="choisi" type="select" label="Service" :options="[{ value: null, label: 'Tous les services' }, ...services]" @change="router.get(route('soins.index'), choisi ? { service: choisi } : {}, { preserveState: true })" /></template>
         <Carte titre="À faire">
-            <TableauSimple :colonnes="colonnes" :lignes="a_faire" vide="Aucun soin prévu dans les douze heures.">
+            <TableauSimple :colonnes="colonnes" :lignes="a_faire" :par-page="50" vide="Aucun soin prévu dans les douze heures.">
                 <template #prevu_le="{ ligne }">{{ dateHeure(ligne.prevu_le) }}<span v-if="ligne.retard > 0" class="block text-xs font-semibold text-danger-700">En retard de {{ retard(ligne.retard) }}</span></template>
                 <template #patient="{ ligne }"><Link class="font-medium text-primary-600 hover:underline" :href="route('soins.show', ligne.patient_id)">{{ ligne.patient?.nom_pat }}</Link> <span class="text-secondary-500">{{ ligne.patient?.num_dossier }}</span></template>
                 <template #libelle="{ ligne }"><span class="font-medium">{{ ligne.libelle }}</span> <span class="text-secondary-500">{{ ligne.type }}</span><span v-if="ligne.consigne" class="block text-xs text-secondary-600">{{ ligne.consigne }}</span></template>

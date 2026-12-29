@@ -11,6 +11,7 @@ namespace Modules\Soins\Http;
 
 use App\Http\Controllers\Controller;
 use App\Support\Acte;
+use App\Support\Tableau;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Modules\Patients\Models\Patient;
@@ -22,8 +23,15 @@ class ConsultationController extends Controller
 {
     public function index()
     {
-        $items = Consultation::with('patient')->latest()->paginate(10);
-        return Inertia::render('Consultations/Index', ['items' => $items]);
+        return Tableau::de(Consultation::with('patient')->latest()->latest('id'), 'DMI')
+            ->chercher('Patient ou numéro de fiche', 'nomComplet', 'numF')
+            ->choix('etat', 'État', ['validee' => 'Validée', 'brouillon' => 'Brouillon'], fn ($q, $etat) => $q->whereNull('valide_le', not: $etat === 'validee'))
+            ->dates('dateCreation', 'Consultation')
+            ->excel('consultations', [
+                'Fiche' => 'numF', 'Date' => 'dateCreation', 'Patient' => 'nomComplet', 'Âge' => 'age', 'Poids (kg)' => 'poids', 'Température (°C)' => 'temperature', 'Taille' => 'taille',
+                'Observation' => 'observation', 'Prochain rendez-vous' => 'dateProchaine', 'État' => fn ($c) => $c->valide_le ? 'Validée' : 'Brouillon',
+            ])
+            ->rendre('Consultations/Index', 'items');
     }
 
     public function create()

@@ -9,6 +9,7 @@
 
 namespace Modules\Urgences\Services;
 
+use App\Support\Listes;
 use App\Modules\Statistiques;
 use App\Support\Graphique;
 use App\Support\Periode;
@@ -36,7 +37,7 @@ class StatistiquesUrgences extends Statistiques
     {
         $passages = $periode->filtrer($this->passages(), 'arrive_le');
         $total = (clone $passages)->count();
-        $orientations = $this->parValeur($passages, 'orientation', Passage::ORIENTATIONS);
+        $orientations = $this->parValeur($passages, 'orientation', Listes::toutes('urgences.orientations'));
 
         return [
             'Passages' => $this->nombre($total),
@@ -61,7 +62,7 @@ class StatistiquesUrgences extends Statistiques
             $this->parGravite($periode),
             Graphique::barres('Attente moyenne par gravité', array_keys($attentes), ['Attente mesurée' => array_values($attentes), 'Délai à ne pas dépasser' => $delais], 'De l\'arrivée à la prise en charge.', 'min'),
             $this->parHeure('Heures d\'arrivée', $passages, 'arrive_le'),
-            Graphique::classement('Orientation après les soins', $this->parValeur((clone $passages)->where('statut', Passage::TERMINE), 'orientation', Passage::ORIENTATIONS)),
+            Graphique::classement('Orientation après les soins', $this->parValeur((clone $passages)->where('statut', Passage::TERMINE), 'orientation', Listes::toutes('urgences.orientations'))),
             $this->parAge('Passages par âge et sexe', $passages, 'arrive_le'),
         ];
     }

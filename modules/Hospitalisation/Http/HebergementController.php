@@ -10,9 +10,10 @@
 namespace Modules\Hospitalisation\Http;
 
 use App\Http\Controllers\Controller;
+use App\Support\Listes;
+use App\Support\Tableau;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Modules\Facturation\Models\Facture;
 use Modules\Hospitalisation\Models\Chambre;
@@ -28,14 +29,19 @@ class HebergementController extends Controller
 
     public function index()
     {
-        return Inertia::render('Hebergements/Index', [
-            'hebergements' => Hebergement::latest()
-                ->withExists(['factures as facture' => fn ($q) => $q->where('statut', '!=', Facture::ANNULEE)])
-                ->paginate(10)
-                // La plateforme suit les lits, sans lire le motif médical.
-                ->through(fn (Hebergement $h) => auth()->user()->hasRole('SuperAdmin') ? $h->makeHidden('motif') : $h),
-            'issues' => Hebergement::ISSUES,
-        ]);
+        // La plateforme suit les lits, sans lire le motif médical.
+        $plateforme = auth()->user()->hasRole('SuperAdmin');
+
+        return Tableau::de(Hebergement::latest()->latest('id')->withExists(['factures as facture' => fn ($q) => $q->where('statut', '!=', Facture::ANNULEE)]), 'HEBERGEMENTS')
+            ->chercher('Patient, fiche ou chambre', 'nomComplet', 'numF', 'numero')
+            ->choix('sejour', 'Séjour', ['present' => 'Présent', 'sorti' => 'Sorti'], fn ($q, $s) => $q->whereNull('dateSortie', not: $s === 'sorti'))
+            ->dates('dateCreation', 'Entrée')
+            ->excel('hospitalisations', [
+                'Entrée' => 'dateCreation', 'Patient' => 'nomComplet', 'Fiche' => 'numF', 'Chambre' => 'numero', 'Localisation' => 'localisation',
+                ...($plateforme ? [] : ['Motif' => 'motif']), 'Sortie' => 'dateSortie', 'Issue' => 'issue',
+            ])
+            ->rendre('Hebergements/Index', 'hebergements', fn () => ['issues' => Listes::valeurs('hospitalisation.issues')],
+                ligne: fn (Hebergement $h) => $plateforme ? $h->makeHidden('motif') : $h);
     }
 
     public function create()
@@ -72,7 +78,7 @@ class HebergementController extends Controller
     /** Enregistre la sortie du patient et libère son lit. */
     public function sortie(Request $request, Hebergement $hebergement)
     {
-        $data = $request->validate(['issue' => ['nullable', Rule::in(Hebergement::ISSUES)]]);
+        $data = $request->validate(['issue' => ['nullable', Listes::regle('hospitalisation.issues')]]);
         if ($hebergement->dateSortie) {
             return redirect()->back()->with('error', 'La sortie de ce patient est déjà enregistrée.');
         }

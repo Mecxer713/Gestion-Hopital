@@ -9,6 +9,7 @@
 
 namespace Modules\Admissions\Services;
 
+use App\Support\Listes;
 use App\Modules\Statistiques;
 use App\Support\Graphique;
 use App\Support\Periode;
@@ -57,8 +58,8 @@ class StatistiquesVisites extends Statistiques
             $this->parType($periode),
             Graphique::classement('Visites par service', $this->parValeur((clone $visites)->leftJoin('services', 'services.id', '=', 'visites.service_id'), 'services.nom')),
             $this->parHeure('Heures d\'arrivée', $visites, 'arrivee_le'),
-            Graphique::classement('Mode d\'arrivée', $this->parValeur($visites, 'mode_arrivee', Visite::MODES)),
-            Graphique::classement('Issue des visites terminées', $this->parValeur((clone $visites)->where('visites.statut', Visite::TERMINEE), 'issue', Visite::ISSUES)),
+            Graphique::classement('Mode d\'arrivée', $this->parValeur($visites, 'mode_arrivee', Listes::toutes('admissions.modes'))),
+            Graphique::classement('Issue des visites terminées', $this->parValeur((clone $visites)->where('visites.statut', Visite::TERMINEE), 'issue', Listes::toutes('admissions.issues'))),
         ];
     }
 
@@ -69,7 +70,7 @@ class StatistiquesVisites extends Statistiques
 
     private function parType(Periode $periode): array
     {
-        return Graphique::empile('Visites par type', $periode->etiquettes(), $periode->series($this->visites(), 'arrivee_le', 'type', Visite::TYPES));
+        return Graphique::empile('Visites par type', $periode->etiquettes(), $periode->series($this->visites(), 'arrivee_le', 'type', Listes::toutes('admissions.types')));
     }
 
     private function visites(): Builder

@@ -10,6 +10,9 @@
 namespace Modules\Stock\Http;
 
 use App\Http\Controllers\Controller;
+use App\Support\Devise;
+use App\Support\Tableau;
+use App\Support\Tenant;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Modules\Stock\Models\Commande;
@@ -22,9 +25,14 @@ class ReceptionController extends Controller
 
     public function index()
     {
-        return Inertia::render('Receptions/Index', [
-            'receptions' => Reception::latest()->paginate(10),
-        ]);
+        return Tableau::de(Reception::latest()->latest('id'), 'RECEPTIONS')
+            ->chercher('Numéro, produit ou lot', 'num_reception', 'nom_produit', 'num_produit', 'numero_lot')
+            ->dates('created_at', 'Reçu')
+            ->excel('receptions', [
+                'N° réception' => 'num_reception', 'Date' => 'created_at', 'Référence' => 'num_produit', 'Produit' => 'nom_produit', 'Quantité commandée' => fn ($r) => (float) $r->qte_commande,
+                'Quantité reçue' => fn ($r) => (float) $r->qte_receptionne, 'Unité' => 'unite_mesure', 'Lot' => 'numero_lot', 'Péremption' => 'date_peremption', 'Total' => fn ($r) => (float) $r->prix_total,
+            ])
+            ->rendre('Receptions/Index', 'receptions', fn () => ['devise' => Devise::parDefaut(Tenant::current())]);
     }
 
     public function create()

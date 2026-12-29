@@ -11,8 +11,8 @@ namespace Modules\Administration\Http;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\Tableau;
 use App\Support\Tenant;
-use Inertia\Inertia;
 use Spatie\Activitylog\Models\Activity;
 
 class AuditLogController extends Controller
@@ -29,8 +29,13 @@ class AuditLogController extends Controller
                 ->whereIn('causer_id', User::where('proprietaite_id', Tenant::id() ?? 0)->select('id'));
         }
 
-        return Inertia::render('AuditLogs/Index', [
-            'logs' => $query->latest()->paginate(20),
-        ]);
+        return Tableau::de($query->latest()->latest('id'), 'AUDIT')
+            ->chercher('Action ou cible', 'description', 'subject_type')
+            ->choix('action', 'Action', ['created' => 'Création', 'updated' => 'Modification', 'deleted' => 'Suppression'], 'description')
+            ->dates('created_at', 'Activité')
+            ->excel('journal-audit', [
+                'Date' => 'created_at', 'Utilisateur' => fn ($a) => $a->causer?->name ?? 'Système', 'Action' => 'description', 'Cible' => fn ($a) => $a->subject_type ? class_basename($a->subject_type) : null, 'N° cible' => 'subject_id',
+            ])
+            ->rendre('AuditLogs/Index', 'logs', par: 20);
     }
 }

@@ -1,6 +1,7 @@
 <!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
 import { router, useForm } from '@inertiajs/vue3';
+import BoutonLigne from '@/Components/BoutonLigne.vue';
 import Bouton from '@/Components/Bouton.vue';
 import Carte from '@/Components/Carte.vue';
 import Champ from '@/Components/Champ.vue';
@@ -31,7 +32,7 @@ const etat = (c) => (c.revoque_le ? 'Coupé' : c.expire_le && c.expire_le < aujo
                 <template #expire_le="{ ligne }">{{ date(ligne.expire_le) }}</template>
                 <template #utilise_le="{ ligne }">{{ dateHeure(ligne.utilise_le) || 'Jamais' }}</template>
                 <template #etat="{ ligne }">{{ etat(ligne) }}</template>
-                <template #actions="{ ligne }"><button v-if="!ligne.revoque_le" type="button" class="text-danger-600 hover:underline" @click="couper(ligne)">Couper l'accès</button></template>
+                <template #actions="{ ligne }"><BoutonLigne v-if="!ligne.revoque_le" action="annuler" titre="Couper l'accès" @click="couper(ligne)" /></template>
             </TableauSimple>
         </Carte>
         <Carte titre="Autoriser un logiciel" aide="Donnez seulement ce dont il a besoin. Les patients qui refusent le partage sont toujours exclus.">

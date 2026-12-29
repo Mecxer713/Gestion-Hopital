@@ -36,8 +36,8 @@ class LogistiqueModule extends Module
         return [
             'EQUIPEMENTS' => [
                 'libelle' => 'Équipements',
-                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Créer', 'UPDATE' => 'Modifier', 'DELETE' => 'Supprimer'],
-                'roles' => [...array_map(fn () => 'READ', $tous), 'Responsable RH' => 'READ CREATE UPDATE DELETE'],
+                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Créer', 'UPDATE' => 'Modifier', 'DELETE' => 'Supprimer', 'EXPORT' => 'Exporter en Excel', 'IMPORT' => 'Importer depuis Excel'],
+                'roles' => [...array_map(fn () => 'READ', $tous), 'Responsable RH' => 'READ CREATE UPDATE DELETE EXPORT IMPORT'],
             ],
             'MAINTENANCES' => [
                 'libelle' => 'Pannes et maintenance',
@@ -46,9 +46,17 @@ class LogistiqueModule extends Module
             ],
             'DEMANDES_MATERIEL' => [
                 'libelle' => 'Demandes de consommables',
-                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Demander', 'VALIDATE' => 'Servir ou refuser'],
-                'roles' => [...array_map(fn () => 'READ CREATE', $tous), 'Pharmacien' => 'READ CREATE VALIDATE', 'Responsable RH' => 'READ CREATE VALIDATE'],
+                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Demander', 'VALIDATE' => 'Servir ou refuser', 'EXPORT' => 'Exporter en Excel'],
+                'roles' => [...array_map(fn () => 'READ CREATE', $tous), 'Pharmacien' => 'READ CREATE VALIDATE EXPORT', 'Responsable RH' => 'READ CREATE VALIDATE EXPORT'],
             ],
+        ];
+    }
+
+    public static function listes(): array
+    {
+        return [
+            'logistique.categories' => ['libelle' => 'Catégories d\'équipement', 'options' => Equipement::CATEGORIES],
+            'logistique.statuts' => ['libelle' => 'États d\'un équipement', 'options' => Equipement::STATUTS, 'fixes' => ['En service', 'En panne', 'Réformé']],
         ];
     }
 

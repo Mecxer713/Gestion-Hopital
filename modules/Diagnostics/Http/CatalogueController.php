@@ -10,9 +10,9 @@
 namespace Modules\Diagnostics\Http;
 
 use App\Http\Controllers\Controller;
+use App\Support\Tableau;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
 use Modules\Diagnostics\Models\CodeDiagnostic;
 use Modules\Diagnostics\Services\CatalogueService;
 
@@ -20,15 +20,15 @@ class CatalogueController extends Controller
 {
     public function __construct(private CatalogueService $catalogue) {}
 
-    public function index(Request $request)
+    public function index()
     {
-        $filtres = $request->validate(['search' => 'nullable|string|max:100']);
-
-        return Inertia::render('Diagnostics/Catalogue', [
-            'codes' => CodeDiagnostic::when($filtres['search'] ?? null, fn ($q, $t) => $q->where(fn ($q) => $q->whereLike('code', "{$t}%")->orWhereLike('libelle', "%{$t}%")))
-                ->orderBy('code')->paginate(50)->withQueryString(),
-            'filters' => $filtres,
-        ]);
+        return Tableau::de(CodeDiagnostic::orderBy('code'), 'CODES_DIAGNOSTIC')
+            ->chercher('Code ou maladie', 'code', 'libelle')
+            ->choix('declarer', 'À déclarer', ['oui' => 'Oui', 'non' => 'Non'], fn ($q, $oui) => $q->where('a_declarer', $oui === 'oui'))
+            ->choix('propose', 'Proposé aux médecins', ['oui' => 'Oui', 'non' => 'Non'], fn ($q, $oui) => $q->where('actif', $oui === 'oui'))
+            ->excel('codes-diagnostic', ['Code' => 'code', 'Libellé' => 'libelle', 'À déclarer' => fn ($c) => (bool) $c->a_declarer, 'Proposé' => fn ($c) => (bool) $c->actif])
+            ->importer('codes-diagnostic')
+            ->rendre('Diagnostics/Catalogue', 'codes', par: 50);
     }
 
     public function importer(Request $request)

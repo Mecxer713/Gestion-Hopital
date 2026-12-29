@@ -1,9 +1,11 @@
 <!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
-import { Link } from '@inertiajs/vue3';
 import { ref, computed } from 'vue';
 import { peutRoute } from '@/droits';
-import { Pencil, Trash2, ArrowUpDown, ArrowUp, ArrowDown, Inbox } from 'lucide-vue-next';
+import BarreTable from '@/Components/BarreTable.vue';
+import BoutonLigne from '@/Components/BoutonLigne.vue';
+import Pagination from '@/Components/Pagination.vue';
+import { ArrowUpDown, ArrowUp, ArrowDown, Inbox } from 'lucide-vue-next';
 
 const props = defineProps({
     columns: {
@@ -17,6 +19,11 @@ const props = defineProps({
     actions: {
         type: Boolean,
         default: true,
+    },
+    outils: Object, // recherche, filtres, import et export (App\Support\Tableau)
+    showRoute: {
+        type: String,
+        default: '',
     },
     editRoute: {
         type: String,
@@ -66,7 +73,8 @@ const toggleSort = (key) => {
 <template>
     <div class="bg-white rounded-2xl shadow-sm border border-secondary-200 overflow-hidden">
         <!-- Table Toolbar -->
-        <div class="p-4 border-b border-secondary-200 flex items-center justify-between gap-4 bg-secondary-50/30">
+        <div v-if="outils || $slots.toolbar" class="p-4 border-b border-secondary-200 flex items-center justify-between gap-4 bg-secondary-50/30">
+            <BarreTable v-if="outils" :outils="outils" />
             <slot name="toolbar" />
         </div>
 
@@ -121,7 +129,7 @@ const toggleSort = (key) => {
                                     <Inbox class="h-8 w-8 text-secondary-300" />
                                 </div>
                                 <span class="text-sm font-semibold text-secondary-600">Aucune donnée trouvée</span>
-                                <span class="text-xs text-secondary-400 mt-1">Commencez par ajouter une nouvelle entrée.</span>
+                                <span class="text-xs text-secondary-400 mt-1">Ajoutez une entrée ou changez les filtres.</span>
                             </div>
                         </td>
                     </tr>
@@ -144,29 +152,12 @@ const toggleSort = (key) => {
                         </td>
 
                         <td v-if="actions" class="px-5 py-3.5 text-right">
-                            <div class="flex items-center justify-end gap-2 opacity-70 group-hover:opacity-100 transition-opacity">
-                                <!-- Custom actions slot -->
+                            <div class="flex items-center justify-end gap-2">
+                                <BoutonLigne v-if="showRoute && peutRoute(showRoute)" action="voir" :href="route(showRoute, item.id)" />
                                 <slot name="actions" :item="item"></slot>
 
-                                <!-- Default Edit button -->
-                                <Link
-                                    v-if="editRoute && peutRoute(editRoute)"
-                                    :href="route(editRoute, item.id)"
-                                    title="Modifier"
-                                    class="inline-flex items-center justify-center p-2 rounded-lg text-primary-600 bg-primary-50 hover:bg-primary-100 hover:text-primary-700 transition-colors"
-                                >
-                                    <Pencil class="w-4 h-4" />
-                                </Link>
-
-                                <!-- Default Delete button -->
-                                <button
-                                    v-if="deleteRoute && !item.valide_le && peutRoute(deleteRoute)"
-                                    @click="$emit('delete', item.id)"
-                                    title="Supprimer"
-                                    class="inline-flex items-center justify-center p-2 rounded-lg text-danger-600 bg-danger-50 hover:bg-danger-100 hover:text-danger-700 transition-colors"
-                                >
-                                    <Trash2 class="w-4 h-4" />
-                                </button>
+                                <BoutonLigne v-if="editRoute && peutRoute(editRoute)" action="modifier" :href="route(editRoute, item.id)" />
+                                <BoutonLigne v-if="deleteRoute && !item.valide_le && peutRoute(deleteRoute)" action="supprimer" @click="$emit('delete', item.id)" />
                             </div>
                         </td>
                     </tr>
@@ -174,29 +165,6 @@ const toggleSort = (key) => {
             </table>
         </div>
 
-        <!-- Pagination -->
-        <div v-if="data.links && data.links.length > 3" class="px-5 py-4 border-t border-secondary-100 flex items-center justify-between bg-secondary-50/30">
-            <div class="text-sm text-secondary-500">
-                Affichage de <span class="font-semibold text-secondary-700">{{ data.from || 0 }}</span>
-                à <span class="font-semibold text-secondary-700">{{ data.to || 0 }}</span>
-                sur <span class="font-semibold text-secondary-700">{{ data.total }}</span> résultats
-            </div>
-
-            <nav class="flex items-center gap-1" aria-label="Pagination">
-                <Link
-                    v-for="(link, index) in data.links"
-                    :key="index"
-                    :href="link.url || '#'"
-                    v-html="link.label"
-                    :class="[
-                        'inline-flex items-center justify-center min-w-[36px] h-9 px-3 text-sm font-medium rounded-lg border transition-all',
-                        link.active
-                            ? 'bg-primary-600 border-primary-600 text-white shadow-sm'
-                            : 'bg-white border-secondary-200 text-secondary-600 hover:bg-secondary-50 hover:text-secondary-900',
-                        !link.url ? 'opacity-40 cursor-not-allowed pointer-events-none' : '',
-                    ]"
-                />
-            </nav>
-        </div>
+        <Pagination v-if="data.per_page" :page="data" class="border-t border-secondary-100 bg-secondary-50/30 px-5 py-4" />
     </div>
 </template>

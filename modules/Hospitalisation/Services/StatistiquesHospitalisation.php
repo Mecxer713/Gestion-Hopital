@@ -9,6 +9,7 @@
 
 namespace Modules\Hospitalisation\Services;
 
+use App\Support\Listes;
 use App\Modules\Statistiques;
 use App\Support\Graphique;
 use App\Support\Periode;
@@ -74,7 +75,7 @@ class StatistiquesHospitalisation extends Statistiques
             Graphique::barres('Admissions et sorties', $periode->etiquettes(), ['Admissions' => $periode->serie(Hebergement::query(), 'dateCreation'), 'Sorties' => $periode->serie(Hebergement::query(), 'dateSortie')]),
             Graphique::classement('Admissions par service', $this->parValeur((clone $admissions)->leftJoin('chambres', 'chambres.id', '=', 'hebergements.chambre_id')->leftJoin('services', 'services.id', '=', 'chambres.service_id'), 'services.nom'), 'Service de la chambre.'),
             Graphique::classement('Durée des séjours terminés', $this->durees($sorties)),
-            Graphique::classement('Issue des séjours', $this->parValeur($sorties, 'issue', Hebergement::ISSUES)),
+            Graphique::classement('Issue des séjours', $this->parValeur($sorties, 'issue', Listes::toutes('hospitalisation.issues'))),
             $this->parAge('Admissions par âge et sexe', $admissions, 'dateCreation'),
             $this->parAge('Décès par âge et sexe', (clone $sorties)->where('issue', 'Décédé'), 'dateSortie'),
         ];

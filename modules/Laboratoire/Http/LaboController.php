@@ -13,7 +13,9 @@ use App\Droits\Droits;
 use App\Http\Controllers\Controller;
 use App\Notifications\Avis;
 use App\Support\Acte;
+use App\Support\Listes;
 use App\Support\Numero;
+use App\Support\Tableau;
 use App\Support\Tenant;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
@@ -29,9 +31,16 @@ class LaboController extends Controller
 {
     public function index()
     {
-        return Inertia::render('Labo/Index', [
-            'examens' => ExamenLabo::with('patient:id,nom_pat')->orderByRaw('case when urgent and valide_le is null then 0 else 1 end')->latest()->paginate(10),
-        ]);
+        return Tableau::de(ExamenLabo::with('patient:id,nom_pat,num_dossier')->orderByRaw('case when urgent and valide_le is null then 0 else 1 end')->latest()->latest('id'), 'LABO')
+            ->chercher('Patient, dossier ou numéro', 'num_examen', 'patient.nom_pat', 'patient.num_dossier')
+            ->choix('type', 'Type', Listes::toutes('laboratoire.types'), 'type_examen')
+            ->choix('statut', 'Statut', ExamenLabo::STATUTS)
+            ->dates('created_at', 'Demandé')
+            ->excel('examens-laboratoire', [
+                'N° examen' => 'num_examen', 'Demandé le' => 'created_at', 'Dossier' => 'patient.num_dossier', 'Patient' => 'patient.nom_pat', 'Type' => 'type_examen', 'Urgent' => 'urgent',
+                'Prescripteur' => 'medecin_prescripteur', 'Prélèvement' => 'nature_prelevement', 'Prélevé le' => 'preleve_le', 'Statut' => 'statut', 'Validé le' => 'valide_le',
+            ])
+            ->rendre('Labo/Index', 'examens');
     }
 
     public function create(Request $request)
@@ -42,7 +51,7 @@ class LaboController extends Controller
         return Inertia::render('Labo/Create', [
             'patient' => $patient?->only(['id', 'nom_pat', 'num_dossier']),
             'modeles' => ModeleExamen::orderBy('nom')->get(['id', 'nom', 'type_examen']),
-            'types' => ExamenLabo::TYPES,
+            'types' => Listes::valeurs('laboratoire.types'),
             'medecin' => $user->hasRole('Médecin') ? $user->name : '',
         ]);
     }
@@ -64,11 +73,11 @@ class LaboController extends Controller
         return Inertia::render('Labo/Edit', [
             'examen' => $labo->load('resultats', 'validePar:id,name', 'avenants'),
             'modifiable' => ! $labo->estValide() && auth()->user()->can('LABO:UPDATE'),
-            'prelevements' => ExamenLabo::PRELEVEMENTS,
+            'prelevements' => Listes::valeurs('laboratoire.prelevements'),
             'patient' => $labo->patient?->only(['id', 'nom_pat', 'num_dossier']),
             // Tant que rien n'est saisi, les paramètres du modèle sont proposés.
             'parametres' => $labo->resultats->isEmpty() ? ($labo->modele?->parametres ?? []) : [],
-            'types' => ExamenLabo::TYPES,
+            'types' => Listes::valeurs('laboratoire.types'),
             'statuts' => ExamenLabo::STATUTS,
         ]);
     }
@@ -110,7 +119,7 @@ class LaboController extends Controller
     /** Heure du prélèvement : elle s'imprime sur l'étiquette du tube. */
     public function prelever(Request $request, ExamenLabo $labo)
     {
-        $data = $request->validate(['nature_prelevement' => ['required', Rule::in(ExamenLabo::PRELEVEMENTS)]]);
+        $data = $request->validate(['nature_prelevement' => ['required', Listes::regle('laboratoire.prelevements')]]);
         $labo->update([...$data, 'preleve_le' => now(), 'preleve_par_id' => $request->user()->id, 'statut' => $labo->statut === 'En attente' ? 'En cours' : $labo->statut]);
 
         return redirect()->back()->with('success', 'Prélèvement enregistré.');

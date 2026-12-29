@@ -9,6 +9,7 @@
 
 namespace Modules\Bloc\Http;
 
+use App\Support\Listes;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\Tenant;
@@ -71,7 +72,7 @@ class InterventionController extends Controller
         $data = $request->validate([
             'partie' => 'required|in:programme,preparation,compte_rendu',
             ...match ($request->input('partie')) {
-                'programme' => $this->regles(),
+                'programme' => $this->regles($intervention),
                 'preparation' => [
                     'preparation' => 'required|array:asa,jeun,consentement,bilan,groupe,note', 'preparation.asa' => 'nullable|integer|between:1,6',
                     'preparation.jeun' => 'boolean', 'preparation.consentement' => 'boolean', 'preparation.bilan' => 'boolean',
@@ -151,24 +152,24 @@ class InterventionController extends Controller
             'salles' => SalleBloc::where(fn ($q) => $q->where('actif', true)->orWhere('id', $salle))->orderBy('nom')->get()->map(fn ($s) => ['value' => $s->id, 'label' => $s->nom]),
             'medecins' => User::duRole('Médecin')->map($personne),
             'personnel' => User::duRole('Médecin')->merge(User::duRole('Infirmier'))->map($personne)->sortBy('label')->values(),
-            'types' => Intervention::TYPES, 'anesthesies' => Intervention::ANESTHESIES, 'fonctions' => Intervention::FONCTIONS,
+            'types' => Listes::valeurs('bloc.types'), 'anesthesies' => Listes::valeurs('bloc.anesthesies'), 'fonctions' => Listes::valeurs('bloc.fonctions'),
         ];
     }
 
-    private function regles(): array
+    private function regles(?Intervention $intervention = null): array
     {
         return [
             'intitule' => 'required|string|max:255',
-            'type' => ['required', Rule::in(Intervention::TYPES)],
+            'type' => ['required', Listes::regle('bloc.types', $intervention?->type)],
             'urgente' => 'boolean',
-            'anesthesie' => ['nullable', Rule::in(Intervention::ANESTHESIES)],
+            'anesthesie' => ['nullable', Listes::regle('bloc.anesthesies', $intervention?->anesthesie)],
             'salle_id' => ['required', 'integer', Tenant::exists('salles_bloc', 'id', false)],
             'chirurgien_id' => ['required', 'integer', Tenant::exists('users', 'id', false)],
             'debut' => 'required|date',
             'duree' => 'required|integer|min:10|max:1440',
             'equipe' => 'array|max:15',
             'equipe.*.user_id' => ['required', 'integer', 'distinct', Tenant::exists('users', 'id', false)],
-            'equipe.*.fonction' => ['required', Rule::in(Intervention::FONCTIONS)],
+            'equipe.*.fonction' => ['required', Rule::in(Listes::toutes('bloc.fonctions'))],
         ];
     }
 

@@ -9,11 +9,11 @@
 
 namespace Modules\Facturation\Http\Requests;
 
+use App\Support\Listes;
 use App\Support\Devise;
 use App\Support\Tenant;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
-use Modules\Facturation\Models\Tarif;
 
 class FactureRequest extends FormRequest
 {
@@ -33,7 +33,7 @@ class FactureRequest extends FormRequest
             'convention' => 'boolean',
             'lignes' => 'required|array|min:1|max:100',
             'lignes.*.tarif_id' => ['nullable', 'integer', Tenant::exists('tarifs')],
-            'lignes.*.categorie' => ['required_without:lignes.*.tarif_id', 'nullable', Rule::in(Tarif::CATEGORIES)],
+            'lignes.*.categorie' => ['required_without:lignes.*.tarif_id', 'nullable', Rule::in(Listes::toutes('facturation.categories'))],
             'lignes.*.libelle' => 'required_without:lignes.*.tarif_id|nullable|string|max:255',
             'lignes.*.quantite' => 'required|numeric|min:0.01|max:99999',
             'lignes.*.prix_unitaire' => 'required_without:lignes.*.tarif_id|nullable|numeric|min:0|max:99999999',

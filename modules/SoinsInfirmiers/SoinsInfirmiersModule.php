@@ -9,6 +9,7 @@
 
 namespace Modules\SoinsInfirmiers;
 
+use App\Support\Listes;
 use App\Modules\Extensions;
 use App\Modules\Module;
 use App\Support\Constantes;
@@ -43,6 +44,13 @@ class SoinsInfirmiersModule extends Module
         ];
     }
 
+    public static function listes(): array
+    {
+        return [
+            'soins.types' => ['libelle' => 'Types de soin infirmier', 'options' => SoinPlanifie::TYPES],
+        ];
+    }
+
     public static function menu(): array
     {
         return [['section' => 'hospitalization', 'nom' => 'nursing', 'route' => 'soins.index', 'icone' => 'HeartPulse', 'ordre' => 202]];
@@ -52,7 +60,7 @@ class SoinsInfirmiersModule extends Module
     {
         Extensions::ajouter('statistiques', 'soins', fn () => new StatistiquesSoins);
         Extensions::ajouter('facturation.declencheurs', 'soins', fn () => [
-            'soin' => 'Tout soin infirmier', ...collect(SoinPlanifie::TYPES)->mapWithKeys(fn ($t) => ["soin:{$t}" => "Soin infirmier : {$t}"]),
+            'soin' => 'Tout soin infirmier', ...collect(Listes::toutes('soins.types'))->mapWithKeys(fn ($t) => ["soin:{$t}" => "Soin infirmier : {$t}"]),
         ]);
         Extensions::ajouter('patient.rattachements', 'soins', fn () => [SoinPlanifie::class, 'patient_id']);
         Extensions::ajouter('patient.rattachements', 'constantes', fn () => [ReleveConstantes::class, 'patient_id']);

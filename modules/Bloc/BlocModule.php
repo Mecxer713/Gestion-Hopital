@@ -9,6 +9,7 @@
 
 namespace Modules\Bloc;
 
+use App\Support\Listes;
 use App\Modules\Extensions;
 use App\Modules\Module;
 use Modules\Bloc\Models\Intervention;
@@ -44,6 +45,15 @@ class BlocModule extends Module
         ];
     }
 
+    public static function listes(): array
+    {
+        return [
+            'bloc.types' => ['libelle' => 'Spécialités du bloc', 'options' => Intervention::TYPES],
+            'bloc.anesthesies' => ['libelle' => 'Types d\'anesthésie', 'options' => Intervention::ANESTHESIES],
+            'bloc.fonctions' => ['libelle' => 'Fonctions de l\'équipe du bloc', 'options' => Intervention::FONCTIONS],
+        ];
+    }
+
     public static function menu(): array
     {
         return [['section' => 'hospitalization', 'nom' => 'surgery', 'route' => 'bloc.index', 'icone' => 'Scissors', 'ordre' => 203]];
@@ -61,7 +71,7 @@ class BlocModule extends Module
         Extensions::ajouter('patient.rattache', 'bloc', fn ($user, Patient $p) => Intervention::where('patient_id', $p->id)->where('statut', '!=', Intervention::ANNULEE)->avec($user->id)
             ->whereBetween('debut', [now()->subDays(30), now()->addDays(30)])->exists());
         Extensions::ajouter('facturation.declencheurs', 'bloc', fn () => [
-            'bloc' => 'Toute intervention au bloc', ...collect(Intervention::TYPES)->mapWithKeys(fn ($t) => ["bloc:{$t}" => "Intervention : {$t}"]),
+            'bloc' => 'Toute intervention au bloc', ...collect(Listes::toutes('bloc.types'))->mapWithKeys(fn ($t) => ["bloc:{$t}" => "Intervention : {$t}"]),
         ]);
         Extensions::ajouter('patient.rattachements', 'interventions', fn () => [Intervention::class, 'patient_id']);
         Extensions::ajouter('patient.dossier', 'interventions', fn (Patient $p, $user, ?int $limite = 50) => ! $user->can('BLOC:READ') ? null : [

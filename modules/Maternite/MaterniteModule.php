@@ -9,6 +9,8 @@
 
 namespace Modules\Maternite;
 
+use Modules\Maternite\Models\Accouchement;
+use Modules\Maternite\Models\SuiviGrossesse;
 use App\Modules\Extensions;
 use App\Modules\Module;
 use Modules\Maternite\Models\Grossesse;
@@ -35,9 +37,18 @@ class MaterniteModule extends Module
         return [
             'MATERNITE' => [
                 'libelle' => 'Suivi de grossesse et accouchements', 'clinique' => true, 'sauf_admin' => 'CREATE UPDATE VALIDATE',
-                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Créer', 'UPDATE' => 'Modifier', 'VALIDATE' => 'Enregistrer un accouchement ou clore'],
-                'roles' => ['Directeur médical' => 'READ', 'Médecin' => 'READ CREATE UPDATE VALIDATE', 'Infirmier' => 'READ CREATE UPDATE VALIDATE'],
+                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Créer', 'UPDATE' => 'Modifier', 'VALIDATE' => 'Enregistrer un accouchement ou clore', 'EXPORT' => 'Exporter en Excel'],
+                'roles' => ['Directeur médical' => 'READ EXPORT', 'Médecin' => 'READ CREATE UPDATE VALIDATE', 'Infirmier' => 'READ CREATE UPDATE VALIDATE'],
             ],
+        ];
+    }
+
+    public static function listes(): array
+    {
+        return [
+            'maternite.albuminurie' => ['libelle' => 'Résultats d\'albuminurie', 'options' => SuiviGrossesse::ALBUMINURIE],
+            'maternite.accouchements' => ['libelle' => 'Modes d\'accouchement', 'options' => Accouchement::MODES, 'fixes' => ['Voie basse', 'Césarienne']],
+            'maternite.etats' => ['libelle' => 'États de la mère après l\'accouchement', 'options' => Accouchement::ETATS_MERE, 'fixes' => ['Bon', 'Décédée']],
         ];
     }
 

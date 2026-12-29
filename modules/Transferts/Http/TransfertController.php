@@ -12,6 +12,7 @@ namespace Modules\Transferts\Http;
 use App\Http\Controllers\Controller;
 use App\Models\Proprietaite;
 use App\Modules\Extensions;
+use App\Support\Tableau;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -27,17 +28,23 @@ class TransfertController extends Controller
     public function index(Request $request)
     {
         $sens = $request->validate(['sens' => ['nullable', Rule::in(['recus', 'envoyes'])]])['sens'] ?? 'recus';
+        $hopital = fn (Transfert $t) => $sens === 'recus' ? $t->proprietaite->nom_firme : $t->destination->nom_firme;
 
-        return Inertia::render('Transferts/Index', [
-            'sens' => $sens,
-            'transferts' => Transfert::with('proprietaite:id,nom_firme', 'destination:id,nom_firme')
-                ->where($sens === 'recus' ? 'destination_id' : 'proprietaite_id', Tenant::id())
-                ->orderByRaw("case when statut = 'Envoyé' then 0 else 1 end")->latest('id')->paginate(20)->withQueryString()
-                ->through(fn (Transfert $t) => [
-                    ...$t->only(['id', 'statut', 'urgent', 'service', 'medecin']), 'date' => $t->created_at->format('Y-m-d H:i'),
-                    'patient' => $t->dossier['identite']['nom_pat'], 'hopital' => $sens === 'recus' ? $t->proprietaite->nom_firme : $t->destination->nom_firme,
-                ]),
-        ]);
+        return Tableau::de(
+            Transfert::with('proprietaite:id,nom_firme', 'destination:id,nom_firme')->where($sens === 'recus' ? 'destination_id' : 'proprietaite_id', Tenant::id())
+                ->orderByRaw("case when statut = 'Envoyé' then 0 else 1 end")->latest('id'), 'TRANSFERTS')
+            // Le nom du patient est chiffré dans le dossier envoyé : il ne se cherche pas.
+            ->chercher('Hôpital, service ou médecin', $sens === 'recus' ? 'proprietaite.nom_firme' : 'destination.nom_firme', 'service', 'medecin')
+            ->choix('statut', 'Statut', [Transfert::ENVOYE, Transfert::ACCEPTE, Transfert::REFUSE, Transfert::ANNULE])
+            ->dates('created_at', 'Envoyé')
+            ->excel('transferts', [
+                'Date' => 'created_at', 'Patient' => fn ($t) => $t->dossier['identite']['nom_pat'] ?? '', $sens === 'recus' ? 'Envoyé par' : 'Destination' => $hopital, 'Service' => 'service',
+                'Médecin' => 'medecin', 'Motif' => 'motif', 'Urgent' => 'urgent', 'Statut' => 'statut', 'Réponse le' => 'repondu_le',
+            ])
+            ->rendre('Transferts/Index', 'transferts', ['sens' => $sens], 20, fn (Transfert $t) => [
+                ...$t->only(['id', 'statut', 'urgent', 'service', 'medecin']), 'date' => $t->created_at->format('Y-m-d H:i'),
+                'patient' => $t->dossier['identite']['nom_pat'] ?? '', 'hopital' => $hopital($t),
+            ]);
     }
 
     public function create(Request $request, Patient $patient)

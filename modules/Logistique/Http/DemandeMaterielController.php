@@ -14,11 +14,11 @@ use App\Http\Controllers\Controller;
 use App\Models\Service;
 use App\Notifications\Avis;
 use App\Support\Numero;
+use App\Support\Tableau;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
-use Inertia\Inertia;
 use Modules\Logistique\Models\DemandeMateriel;
 use Modules\Stock\Models\Produit;
 use Modules\Stock\Services\StockService;
@@ -27,14 +27,24 @@ class DemandeMaterielController extends Controller
 {
     public function index()
     {
-        return Inertia::render('DemandesMateriel/Index', [
-            'demandes' => DemandeMateriel::with('service:id,nom', 'user:id,name', 'produits:id,designation_prod,unite_mesure,quantite')
-                ->orderByRaw('case when statut = ? then 0 else 1 end', [DemandeMateriel::EN_ATTENTE])->latest('id')->paginate(15),
-            'services' => Service::choix(),
-            // Un médicament se délivre sur ordonnance ; un service demande des consommables et des réactifs.
-            'produits' => Produit::where('nature', '!=', 'Médicament')->orderBy('designation_prod')->get(['id', 'designation_prod', 'quantite', 'unite_mesure'])
-                ->map(fn ($p) => ['value' => $p->id, 'label' => "{$p->designation_prod} ({$p->quantite} {$p->unite_mesure} en stock)"]),
-        ]);
+        return Tableau::de(
+            DemandeMateriel::with('service:id,nom', 'user:id,name', 'produits:id,designation_prod,unite_mesure,quantite')
+                ->orderByRaw('case when statut = ? then 0 else 1 end', [DemandeMateriel::EN_ATTENTE])->latest('id'), 'DEMANDES_MATERIEL')
+            ->chercher('Numéro, article ou demandeur', 'numero', 'produits.designation_prod', 'user.name')
+            ->choix('statut', 'Statut', [DemandeMateriel::EN_ATTENTE, DemandeMateriel::SERVIE, DemandeMateriel::PARTIELLE, DemandeMateriel::REFUSEE])
+            ->choix('service', 'Service', Service::choix(), 'service_id')
+            ->dates('created_at', 'Demandé')
+            ->excel('demandes-consommables', [
+                'Numéro' => 'numero', 'Date' => 'created_at', 'Service' => 'service.nom', 'Demandeur' => 'user.name',
+                'Articles' => fn ($d) => $d->produits->map(fn ($p) => "{$p->designation_prod} : {$p->pivot->demandee} demandé(s), " . (int) $p->pivot->servie . ' servi(s)')->join(' ; '),
+                'Statut' => 'statut', 'Note' => 'note', 'Réponse' => 'reponse', 'Traitée le' => 'traitee_le',
+            ])
+            ->rendre('DemandesMateriel/Index', 'demandes', fn () => [
+                'services' => Service::choix(),
+                // Un médicament se délivre sur ordonnance ; un service demande des consommables et des réactifs.
+                'produits' => Produit::where('nature', '!=', 'Médicament')->orderBy('designation_prod')->get(['id', 'designation_prod', 'quantite', 'unite_mesure'])
+                    ->map(fn ($p) => ['value' => $p->id, 'label' => "{$p->designation_prod} ({$p->quantite} {$p->unite_mesure} en stock)"]),
+            ]);
     }
 
     public function store(Request $request)

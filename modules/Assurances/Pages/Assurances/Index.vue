@@ -2,6 +2,7 @@
 <script setup>
 import { Link, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
+import BoutonLigne from '@/Components/BoutonLigne.vue';
 import Bouton from '@/Components/Bouton.vue';
 import Carte from '@/Components/Carte.vue';
 import Champ from '@/Components/Champ.vue';
@@ -20,7 +21,8 @@ const regler = (p) => { payeur.value = p; form.clearErrors(); Object.assign(form
     <PageModule titre="Assurances et tiers payant" sous-titre="Ce que les payeurs doivent encore, ce qu'ils refusent et les accords en attente.">
         <Carte titre="Relevés en attente de remboursement">
             <p v-if="releves.length" class="mb-4 text-sm text-secondary-700">Total attendu : <strong v-for="(total, devise) in totaux" :key="devise" class="mr-3">{{ montant(total, devise) }}</strong></p>
-            <TableauSimple :colonnes="[{ key: 'num_releve', label: 'Relevé' }, { key: 'payeur', label: 'Payeur' }, { key: 'periode', label: 'Mois' }, { key: 'montant', label: 'Montant', droite: true }, { key: 'jours', label: 'Attente', droite: true }, { key: 'envoi', label: 'Transmission' }]" :lignes="releves" vide="Aucun relevé en attente.">
+            <TableauSimple :colonnes="[{ key: 'num_releve', label: 'Relevé' }, { key: 'payeur', label: 'Payeur' }, { key: 'periode', label: 'Mois' }, { key: 'montant', label: 'Montant', droite: true }, { key: 'jours', label: 'Attente', droite: true }, { key: 'envoi', label: 'Transmission' }, { key: 'actions', label: '', droite: true }]" :lignes="releves" vide="Aucun relevé en attente.">
+                <template #actions="{ ligne }"><BoutonLigne action="voir" :href="route('assurances.releve', ligne.id)" /></template>
                 <template #num_releve="{ ligne }"><Link class="font-medium text-primary-600 hover:underline" :href="route('assurances.releve', ligne.id)">{{ ligne.num_releve }}</Link></template>
                 <template #montant="{ ligne }">{{ montant(ligne.montant, ligne.devise) }}</template>
                 <template #jours="{ ligne }"><span :class="ligne.jours > 60 ? 'font-semibold text-danger-700' : ''">{{ ligne.jours }} j</span></template>
@@ -44,7 +46,7 @@ const regler = (p) => { payeur.value = p; form.clearErrors(); Object.assign(form
         <Carte v-if="connexions.length" titre="Connexion directe aux payeurs" aide="Facultatif. Si un payeur vous donne une adresse d'envoi, le relevé lui parvient sans fichier. Aucune donnée médicale n'est envoyée.">
             <TableauSimple :colonnes="[{ key: 'nom', label: 'Payeur' }, { key: 'connexion', label: 'Adresse' }, { key: 'actions', label: '', droite: true }]" :lignes="connexions">
                 <template #connexion="{ ligne }">{{ ligne.connexion ? `${ligne.connexion.url}${ligne.connexion.actif ? '' : ' (arrêtée)'}` : 'Par fichier' }}</template>
-                <template #actions="{ ligne }"><Bouton variante="neutre" @click="regler(ligne)">Régler</Bouton></template>
+                <template #actions="{ ligne }"><BoutonLigne action="modifier" titre="Régler la connexion" @click="regler(ligne)" /></template>
             </TableauSimple>
             <form v-if="payeur" class="mt-5 grid items-start gap-4 rounded-xl bg-secondary-50 p-4 sm:grid-cols-4" @submit.prevent="form.put(route('assurances.connecter', payeur.id), { preserveScroll: true, onSuccess: () => (payeur = null) })">
                 <Champ id="url" v-model="form.url" class="sm:col-span-2" type="url" :label="`Adresse de ${payeur.nom}`" placeholder="https://" required :error="form.errors.url" />

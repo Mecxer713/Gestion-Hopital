@@ -11,6 +11,8 @@ namespace Modules\Facturation\Http;
 
 use App\Http\Controllers\Controller;
 use App\Support\Devise;
+use App\Support\Listes;
+use App\Support\Tableau;
 use App\Support\Tenant;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
@@ -29,26 +31,14 @@ class FactureController extends Controller
 {
     public function __construct(private FacturationService $facturation) {}
 
-    public function index(Request $request)
+    public function index()
     {
-        $filtres = $request->validate([
-            'search' => 'nullable|string|max:255',
-            'statut' => 'nullable|in:En attente,Partielle,Payée,Annulée,Créditée,À rembourser,Remboursée',
-        ]);
-
-        $factures = Facture::latest()->latest('id')
-            ->when($filtres['statut'] ?? null, fn ($q, $statut) => $q->where('statut', $statut))
-            ->when($filtres['search'] ?? null, fn ($q, $terme) => $q->where(fn ($q) => $q
-                ->whereLike('num_facture', "%{$terme}%")
-                ->orWhereLike('nom_patient', "%{$terme}%")
-                ->orWhereLike('motif', "%{$terme}%")))
-            ->paginate(10)->withQueryString();
-
-        return Inertia::render('Factures/Index', [
-            'factures' => $factures,
-            'devise_defaut' => Devise::parDefaut(Tenant::current()),
-            'filters' => $filtres,
-        ]);
+        return Tableau::de(Facture::latest()->latest('id'), 'FACTURES')
+            ->chercher('Numéro, patient ou motif', 'num_facture', 'nom_patient', 'motif')
+            ->choix('statut', 'Statut', ['En attente', 'Partielle', 'Payée', 'Annulée', 'Créditée', 'À rembourser', 'Remboursée'])
+            ->dates('date_facture', 'Facturé')
+            ->excel('factures', FacturesExport::colonnes())
+            ->rendre('Factures/Index', 'factures', fn () => ['devise_defaut' => Devise::parDefaut(Tenant::current())]);
     }
 
     public function create(Request $request)
@@ -143,7 +133,7 @@ class FactureController extends Controller
         return [
             'devises' => Devise::autorisees(Tenant::current()),
             'tarifs' => Tarif::where('actif', true)->orderBy('categorie')->orderBy('libelle')->with('programme:id,nom_entrep')->get(['id', 'libelle', 'categorie', 'prix', 'devise', 'programme_id']),
-            'categories' => Tarif::CATEGORIES,
+            'categories' => Listes::valeurs('facturation.categories'),
         ];
     }
 
