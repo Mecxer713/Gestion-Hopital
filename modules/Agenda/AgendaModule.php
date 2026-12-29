@@ -35,14 +35,21 @@ class AgendaModule extends Module
         return [
             'RENDEZVOUS' => [
                 'libelle' => 'Rendez-vous',
-                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Créer', 'UPDATE' => 'Modifier', 'DELETE' => 'Supprimer'],
-                'roles' => ['SuperAdmin' => 'READ', 'Directeur médical' => 'READ', 'Médecin' => 'READ CREATE UPDATE DELETE', 'Infirmier' => 'READ', 'Réceptionniste' => 'READ CREATE UPDATE DELETE'],
+                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Créer', 'UPDATE' => 'Modifier', 'DELETE' => 'Supprimer', 'EXPORT' => 'Exporter en Excel'],
+                'roles' => ['SuperAdmin' => 'READ', 'Directeur médical' => 'READ EXPORT', 'Médecin' => 'READ CREATE UPDATE DELETE', 'Infirmier' => 'READ', 'Réceptionniste' => 'READ CREATE UPDATE DELETE'],
             ],
             'PLANNING' => [
                 'libelle' => 'Planning du personnel',
-                'actions' => ['READ_OWN' => 'Voir son planning', 'READ' => 'Voir tout le planning', 'CREATE' => 'Créer', 'UPDATE' => 'Modifier', 'DELETE' => 'Supprimer', 'VALIDATE' => 'Valider'],
-                'roles' => ['SuperAdmin' => 'READ', 'Directeur médical' => 'READ READ_OWN UPDATE VALIDATE', 'Réceptionniste' => 'READ READ_OWN', 'Responsable RH' => 'READ READ_OWN CREATE UPDATE DELETE', 'Médecin' => 'READ_OWN', 'Infirmier' => 'READ_OWN', 'Pharmacien' => 'READ_OWN', 'Technicien de laboratoire' => 'READ_OWN', 'Radiologue' => 'READ_OWN', 'Comptable' => 'READ_OWN'],
+                'actions' => ['READ_OWN' => 'Voir son planning', 'READ' => 'Voir tout le planning', 'CREATE' => 'Créer', 'UPDATE' => 'Modifier', 'DELETE' => 'Supprimer', 'VALIDATE' => 'Valider', 'EXPORT' => 'Exporter en Excel'],
+                'roles' => ['SuperAdmin' => 'READ', 'Directeur médical' => 'READ READ_OWN UPDATE VALIDATE EXPORT', 'Réceptionniste' => 'READ READ_OWN', 'Responsable RH' => 'READ READ_OWN CREATE UPDATE DELETE EXPORT', 'Médecin' => 'READ_OWN', 'Infirmier' => 'READ_OWN', 'Pharmacien' => 'READ_OWN', 'Technicien de laboratoire' => 'READ_OWN', 'Radiologue' => 'READ_OWN', 'Comptable' => 'READ_OWN'],
             ],
+        ];
+    }
+
+    public static function listes(): array
+    {
+        return [
+            'agenda.gardes' => ['libelle' => 'Types de garde et de service', 'options' => Garde::TYPES, 'fixes' => ['Service', 'Garde', 'Astreinte', 'Absence']],
         ];
     }
 

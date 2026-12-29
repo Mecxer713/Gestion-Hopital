@@ -13,6 +13,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Extensions;
 use App\Support\Disponibilite;
+use App\Support\Tableau;
 use App\Support\Tenant;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -43,6 +44,12 @@ class RendezVousController extends Controller
         // Filtre par hôpital si pas SuperAdmin
         if (!$user->hasRole('SuperAdmin') && $user->proprietaite_id) {
             $query->where('proprietaite_id', $user->proprietaite_id);
+        }
+
+        if ($request->boolean('excel')) {
+            return Tableau::de($query->orderBy('date_heure'), 'RENDEZVOUS')->excel('rendez-vous', [
+                'Début' => 'date_heure', 'Fin' => 'date_heure_fin', 'Patient' => 'patient.nom_pat', 'Médecin' => 'medecin.name', 'Motif' => 'motif', 'Type' => 'type_consultation', 'Salle' => 'salle', 'Statut' => 'statut', 'Notes' => 'notes',
+            ])->telecharger();
         }
 
         $rendezvous = $query->orderBy('date_heure')->get()->map(fn ($rdv) => $this->formatEvent($rdv));

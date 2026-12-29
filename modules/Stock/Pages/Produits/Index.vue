@@ -1,19 +1,12 @@
 <!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import BoutonLigne from '@/Components/BoutonLigne.vue';
 import DataTable from '@/Components/DataTable.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
-import { ref, watch } from 'vue';
 import { aujourdhui, date, montant } from '@/format';
 
-const props = defineProps({ items: Object, devise: String, filters: { type: Object, default: () => ({}) } });
-
-const search = ref(props.filters.search || '');
-let minuterie;
-watch(search, (value) => {
-    clearTimeout(minuterie);
-    minuterie = setTimeout(() => router.get(route('produits.index'), { search: value || undefined }, { preserveState: true, preserveScroll: true, replace: true }), 300);
-});
+const props = defineProps({ items: Object, devise: String, outils: Object });
 
 const columns = [
     { key: 'designation_prod', label: 'Désignation' },
@@ -50,27 +43,13 @@ const deleteItem = (id) => {
 
         <div class="max-w-7xl mx-auto py-10 sm:px-6 lg:px-8">
             <DataTable 
-                :columns="columns" 
+                :columns="columns"
+                :outils="outils" 
                 :data="items"
                 editRoute="produits.edit"
                 deleteRoute="produits.destroy"
                 @delete="deleteItem"
             >
-                <template #toolbar>
-                    <div class="relative flex-1 max-w-sm">
-                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                            <svg class="h-5 w-5 text-secondary-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                            </svg>
-                        </div>
-                        <input 
-                            v-model="search"
-                            type="text" 
-                            class="focus:ring-primary-500 focus:border-primary-500 block w-full rounded-xl pl-10 sm:text-sm border-secondary-200" 
-                            placeholder="Rechercher un produit..."
-                        >
-                    </div>
-                </template>
                 
                 <template #col-designation_prod="{ item }">
                     <div class="flex items-center">
@@ -106,7 +85,7 @@ const deleteItem = (id) => {
                 </template>
 
                 <template #actions="{ item }">
-                    <Link :href="route('produits.stock', item.id)" class="inline-flex items-center rounded-lg bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-700 hover:bg-emerald-100">Lots et inventaire</Link>
+                    <BoutonLigne action="stock" :href="route('produits.stock', item.id)" />
                 </template>
 
                 <template #col-prix_unitaire="{ item }">

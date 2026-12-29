@@ -11,6 +11,7 @@ namespace Modules\Pharmacie\Http;
 
 use App\Http\Controllers\Controller;
 use App\Support\Devise;
+use App\Support\Tableau;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -25,30 +26,52 @@ class DelivranceController extends Controller
     public function __construct(private DelivranceService $service) {}
 
     /** Ordonnances qui ont encore quelque chose à délivrer, puis dernières délivrances. */
-    public function index(Request $request)
+    public function index()
     {
-        $terme = trim((string) $request->input('search'));
+        return Tableau::de(
+            Ordonnance::whereNotNull('valide_le')->latest('datedes')->latest('id')->whereHas('lignes', fn ($q) => $q->whereColumn('quantite_delivree', '<', 'quantite'))
+                ->select(['id', 'num_ordonnance', 'nom_malade', 'nom_medecin', 'datedes', 'medicaments']), 'DELIVRANCES')
+            ->chercher('Patient, médecin ou numéro', 'num_ordonnance', 'nom_malade', 'nom_medecin')
+            ->dates('datedes', 'Prescription')
+            ->excel('ordonnances-a-delivrer', ['Date' => 'datedes', 'Ordonnance' => 'num_ordonnance', 'Patient' => 'nom_malade', 'Médecin' => 'nom_medecin', 'Médicaments' => 'medicaments'])
+            ->rendre('Pharmacie/Index', 'ordonnances', fn () => ['delivrances' => $this->delivrances()->limit(10)->get()->map($this->ligne(...))]);
+    }
 
-        return Inertia::render('Pharmacie/Index', [
-            'ordonnances' => Ordonnance::whereNotNull('valide_le')->latest('datedes')->latest('id')
-                ->whereHas('lignes', fn ($q) => $q->whereColumn('quantite_delivree', '<', 'quantite'))
-                ->when($terme !== '', fn ($q) => $q->where(fn ($q) => $q
-                    ->whereLike('num_ordonnance', "%{$terme}%")->orWhereLike('nom_malade', "%{$terme}%")))
-                ->paginate(15, ['id', 'num_ordonnance', 'nom_malade', 'nom_medecin', 'datedes', 'medicaments'])->withQueryString(),
-            'delivrances' => Delivrance::with('ordonnance:id,num_ordonnance,nom_malade', 'facture:id,num_facture,statut', 'user:id,name')
-                ->latest('id')->limit(15)->get()
-                ->map(fn (Delivrance $d) => [
-                    'id' => $d->id,
-                    'date' => $d->created_at->format('Y-m-d H:i'),
-                    'ordonnance' => $d->ordonnance?->num_ordonnance,
-                    'patient' => $d->ordonnance?->nom_malade,
-                    'agent' => $d->user?->name,
-                    'facture' => $d->facture?->num_facture,
-                    'statut' => $d->annulee_le ? 'Annulée' : $d->facture?->statut,
-                    'annulable' => ! $d->annulee_le && (! $d->facture || in_array($d->facture->statut, ['En attente', 'Créditée'], true)),
-                ]),
-            'filters' => $request->only('search'),
-        ]);
+    /** Les délivrances faites, avec leur facture. */
+    public function historique()
+    {
+        return Tableau::de($this->delivrances(), 'DELIVRANCES')
+            ->chercher('Patient, ordonnance, facture ou agent', 'ordonnance.nom_malade', 'ordonnance.num_ordonnance', 'facture.num_facture', 'user.name')
+            ->choix('etat', 'État', ['faite' => 'Délivrée', 'annulee' => 'Annulée'], fn ($q, $etat) => $q->whereNull('annulee_le', not: $etat === 'annulee'))
+            ->dates('created_at', 'Délivré')
+            ->excel('delivrances', [
+                'Date' => 'created_at', 'Ordonnance' => 'ordonnance.num_ordonnance', 'Patient' => 'ordonnance.nom_malade', 'Agent' => 'user.name', 'Facture' => 'facture.num_facture', 'Statut' => $this->statut(...),
+            ])
+            ->rendre('Pharmacie/Historique', 'delivrances', par: 20, ligne: $this->ligne(...));
+    }
+
+    private function delivrances()
+    {
+        return Delivrance::with('ordonnance:id,num_ordonnance,nom_malade', 'facture:id,num_facture,statut', 'user:id,name')->latest('id');
+    }
+
+    private function statut(Delivrance $d): ?string
+    {
+        return $d->annulee_le ? 'Annulée' : $d->facture?->statut;
+    }
+
+    private function ligne(Delivrance $d): array
+    {
+        return [
+            'id' => $d->id,
+            'date' => $d->created_at->format('Y-m-d H:i'),
+            'ordonnance' => $d->ordonnance?->num_ordonnance,
+            'patient' => $d->ordonnance?->nom_malade,
+            'agent' => $d->user?->name,
+            'facture' => $d->facture?->num_facture,
+            'statut' => $this->statut($d),
+            'annulable' => ! $d->annulee_le && (! $d->facture || in_array($d->facture->statut, ['En attente', 'Créditée'], true)),
+        ];
     }
 
     public function create(Ordonnance $ordonnance)

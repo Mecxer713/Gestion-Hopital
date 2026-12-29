@@ -9,6 +9,7 @@
 
 namespace Modules\Administration\Http\Requests;
 
+use App\Support\Listes;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
@@ -42,9 +43,9 @@ class StoreAgentRequest extends FormRequest
             'email' => 'required|email|max:255|unique:users,email',
             'telephone' => 'required|string',
             'adresse' => 'required|string',
-            'categorie' => 'required|string',
+            'categorie' => ['required', Listes::regle('administration.agents')],
             'qualification' => 'required|string',
-            'etatcivil' => 'required|string',
+            'etatcivil' => ['required', Listes::regle('administration.etats_civils')],
             'nombreEnfant' => 'required|integer|min:0',
         ];
     }

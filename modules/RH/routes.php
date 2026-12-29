@@ -11,7 +11,9 @@ use App\Droits\Acces;
 use Illuminate\Support\Facades\Route;
 use Modules\RH\Http\CongeController;
 use Modules\RH\Http\ContratController;
+use Modules\RH\Imports\ContratsImport;
 
+Acces::import('contrats', ContratsImport::class, 'CONTRATS');
 Acces::ressource('contrats', ContratController::class, 'CONTRATS', ['index', 'store', 'update', 'destroy'], ['contrats' => 'contrat']);
 
 Route::get('conges', [CongeController::class, 'index'])->name('conges.index')->middleware('can:CONGES:READ_OWN');

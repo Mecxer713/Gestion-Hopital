@@ -11,11 +11,11 @@ namespace Modules\Facturation\Http;
 
 use App\Http\Controllers\Controller;
 use App\Support\Devise;
+use App\Support\Tableau;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
-use Inertia\Inertia;
 use Modules\Facturation\Models\SessionCaisse;
 use Modules\Facturation\Models\TauxChange;
 use Modules\Facturation\Services\CaisseService;
@@ -28,23 +28,32 @@ class CaisseController extends Controller
     {
         $user = $request->user();
         $responsable = $user->can('CAISSE:VALIDATE');
-        $session = $this->caisse->courante($user);
+        $montants = fn (string $champ) => fn ($s) => collect($champ === 'fonds' || $s->fermee_le ? $s->{$champ} : [])->map(fn ($montant, $devise) => "{$montant} {$devise}")->join(', ');
 
-        return Inertia::render('Caisse/Index', [
-            'devises' => Devise::autorisees(Tenant::current()),
-            // Le montant attendu n'est pas montré à l'agent avant qu'il ait compté.
-            'session' => $session ? [
-                ...$session->only(['id', 'fonds']),
-                'ouverte_le' => $session->ouverte_le->format('Y-m-d H:i'),
-                'encaissements' => $session->paiements()->valides()->count(),
-                'devises' => array_keys($this->caisse->attendu($session)),
-            ] : null,
-            'historique' => SessionCaisse::with('user:id,name')
-                ->when(! $responsable, fn ($q) => $q->where('user_id', $user->id))
-                ->latest('ouverte_le')->paginate(15),
-            'responsable' => $responsable,
-            'taux' => TauxChange::latest('id')->limit(100)->get()->unique(fn ($t) => collect([$t->de, $t->vers])->sort()->join('-'))->values(),
-        ]);
+        return Tableau::de(SessionCaisse::with('user:id,name')->when(! $responsable, fn ($q) => $q->where('user_id', $user->id))->latest('ouverte_le')->latest('id'), 'CAISSE')
+            ->chercher($responsable ? 'Agent ou remarque' : 'Remarque', ...($responsable ? ['user.name'] : []), ...['note'])
+            ->choix('etat', 'État', ['ouverte' => 'En cours', 'fermee' => 'Clôturée'], fn ($q, $etat) => $q->whereNull('fermee_le', not: $etat === 'fermee'))
+            ->dates('ouverte_le', 'Ouverture')
+            ->excel('caisses', [
+                'Agent' => 'user.name', 'Ouverture' => 'ouverte_le', 'Clôture' => 'fermee_le', 'Fonds' => $montants('fonds'), 'Attendu' => $montants('attendu'),
+                'Compté' => $montants('compte'), 'Écart' => $montants('ecart'), 'Remarque' => 'note',
+            ])
+            ->rendre('Caisse/Index', 'historique', function () use ($user, $responsable) {
+                $session = $this->caisse->courante($user);
+
+                return [
+                    'devises' => Devise::autorisees(Tenant::current()),
+                    // Le montant attendu n'est pas montré à l'agent avant qu'il ait compté.
+                    'session' => $session ? [
+                        ...$session->only(['id', 'fonds']),
+                        'ouverte_le' => $session->ouverte_le->format('Y-m-d H:i'),
+                        'encaissements' => $session->paiements()->valides()->count(),
+                        'devises' => array_keys($this->caisse->attendu($session)),
+                    ] : null,
+                    'responsable' => $responsable,
+                    'taux' => TauxChange::latest('id')->limit(100)->get()->unique(fn ($t) => collect([$t->de, $t->vers])->sort()->join('-'))->values(),
+                ];
+            }, 20);
     }
 
     public function ouvrir(Request $request)

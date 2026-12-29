@@ -3,15 +3,15 @@
 import { router, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import Bouton from '@/Components/Bouton.vue';
+import BoutonLigne from '@/Components/BoutonLigne.vue';
 import Carte from '@/Components/Carte.vue';
 import Champ from '@/Components/Champ.vue';
 import PageModule from '@/Components/PageModule.vue';
-import Pagination from '@/Components/Pagination.vue';
 import TableauSimple from '@/Components/TableauSimple.vue';
 import { peutRoute } from '@/droits';
 import { date } from '@/format';
 
-const props = defineProps({ contrats: Object, a_renouveler: Array, sans_contrat: Number, agents: Array, types: Array });
+const props = defineProps({ contrats: Object, a_renouveler: Array, sans_contrat: Number, agents: Array, types: Array, outils: Object });
 const vide = { agent_id: null, type: props.types[0], fonction: '', debut: '', fin: '', jours_conge: 30, note: '' };
 const form = useForm({ ...vide });
 const enCours = ref(null);
@@ -40,12 +40,11 @@ const supprimer = (c) => confirm(`Supprimer le contrat de ${c.agent?.noms} ?`) &
             </form>
         </Carte>
         <Carte>
-            <TableauSimple :colonnes="[{ key: 'agent', label: 'Agent' }, { key: 'type', label: 'Contrat' }, { key: 'fonction', label: 'Fonction' }, { key: 'debut', label: 'Période' }, { key: 'jours_conge', label: 'Congés par an', droite: true }, { key: 'actions', label: '', droite: true }]" :lignes="contrats.data" vide="Aucun contrat.">
+            <TableauSimple :colonnes="[{ key: 'agent', label: 'Agent' }, { key: 'type', label: 'Contrat' }, { key: 'fonction', label: 'Fonction' }, { key: 'debut', label: 'Période' }, { key: 'jours_conge', label: 'Congés par an', droite: true }, { key: 'actions', label: '', droite: true }]" :page="contrats" :outils="outils" vide="Aucun contrat.">
                 <template #agent="{ ligne }">{{ ligne.agent?.noms }}</template>
                 <template #debut="{ ligne }">{{ date(ligne.debut) }}<template v-if="ligne.fin"> au {{ date(ligne.fin) }}</template></template>
-                <template #actions="{ ligne }"><span class="inline-flex gap-2"><Bouton v-if="peutRoute('contrats.update')" variante="neutre" @click="modifier(ligne)">Modifier</Bouton><Bouton v-if="peutRoute('contrats.destroy')" variante="neutre" @click="supprimer(ligne)">Supprimer</Bouton></span></template>
+                <template #actions="{ ligne }"><BoutonLigne v-if="peutRoute('contrats.update')" action="modifier" @click="modifier(ligne)" /><BoutonLigne v-if="peutRoute('contrats.destroy')" action="supprimer" @click="supprimer(ligne)" /></template>
             </TableauSimple>
-            <Pagination :page="contrats" />
         </Carte>
     </PageModule>
 </template>

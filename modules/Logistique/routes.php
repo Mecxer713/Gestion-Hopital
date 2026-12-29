@@ -11,7 +11,9 @@ use App\Droits\Acces;
 use Illuminate\Support\Facades\Route;
 use Modules\Logistique\Http\DemandeMaterielController;
 use Modules\Logistique\Http\EquipementController;
+use Modules\Logistique\Imports\EquipementsImport;
 
+Acces::import('equipements', EquipementsImport::class, 'EQUIPEMENTS');
 Acces::ressource('equipements', EquipementController::class, 'EQUIPEMENTS', ['index', 'store', 'show', 'update', 'destroy'], ['equipements' => 'equipement']);
 Route::post('equipements/{equipement}/maintenances', [EquipementController::class, 'planifier'])->name('maintenances.store')->middleware('can:MAINTENANCES:CREATE');
 Route::patch('maintenances/{maintenance}', [EquipementController::class, 'clore'])->name('maintenances.clore')->middleware('can:MAINTENANCES:VALIDATE');

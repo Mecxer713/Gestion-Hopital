@@ -12,12 +12,14 @@ namespace Modules\Groupe\Http;
 use App\Http\Controllers\Controller;
 use App\Models\Proprietaite;
 use App\Models\User;
+use App\Support\Feuille;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
+use Maatwebsite\Excel\Facades\Excel;
 use Modules\Groupe\Models\Groupe;
 use Modules\Groupe\Services\TableauGroupeService;
 
@@ -89,6 +91,26 @@ class GroupeController extends Controller
     {
         $mois = Carbon::createFromFormat('!Y-m', $request->validate(['mois' => 'nullable|date_format:Y-m'])['mois'] ?? now()->format('Y-m'));
 
-        return Inertia::render('Groupe/Tableau', ['groupe' => $groupe->only(['id', 'nom']), 'mois' => $mois->format('Y-m'), 'tableau' => $tableau->mois($groupe, $mois)]);
+        $donnees = $tableau->mois($groupe, $mois);
+        if ($request->boolean('excel')) {
+            return $this->excel($groupe, $donnees, $mois);
+        }
+
+        return Inertia::render('Groupe/Tableau', ['groupe' => $groupe->only(['id', 'nom']), 'mois' => $mois->format('Y-m'), 'tableau' => $donnees]);
+    }
+
+    /** Une ligne par hôpital : recettes par devise, lits et activité. */
+    private function excel(Groupe $groupe, array $donnees, Carbon $mois)
+    {
+        $devises = ['facture' => array_keys($donnees['recettes']['facture']), 'encaisse' => array_keys($donnees['recettes']['encaisse'])];
+        $activites = array_keys($donnees['total']);
+        $titres = ['Hôpital', ...array_map(fn ($d) => "Facturé ({$d})", $devises['facture']), ...array_map(fn ($d) => "Encaissé ({$d})", $devises['encaisse']), 'Lits occupés (%)', ...$activites];
+        $lignes = array_map(fn (array $h) => [
+            $h['nom'], ...array_map(fn ($d) => $h['recettes']['facture'][$d] ?? 0, $devises['facture']), ...array_map(fn ($d) => $h['recettes']['encaisse'][$d] ?? 0, $devises['encaisse']),
+            $h['occupation'], ...array_map(fn ($a) => $h['activite'][$a] ?? 0, $activites),
+        ], $donnees['hopitaux']);
+        activity()->performedOn($groupe)->log('Export Excel : tableau du groupe');
+
+        return Excel::download(new Feuille($titres, $lignes), "groupe-{$mois->format('Y-m')}.xlsx");
     }
 }

@@ -12,9 +12,10 @@ namespace Modules\Admissions\Http;
 use App\Http\Controllers\Controller;
 use App\Models\Service;
 use App\Models\User;
+use App\Support\Listes;
+use App\Support\Tableau;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Modules\Admissions\Models\Visite;
 use Modules\Admissions\Services\AdmissionService;
@@ -25,20 +26,19 @@ class VisiteController extends Controller
 {
     public function __construct(private AdmissionService $admissions) {}
 
-    public function index(Request $request)
+    public function index()
     {
-        $filtres = $request->validate(['search' => 'nullable|string|max:255', 'service' => 'nullable|integer', 'statut' => ['nullable', Rule::in([Visite::EN_COURS, Visite::TERMINEE, Visite::ANNULEE])]]);
-
-        return Inertia::render('Admissions/Index', [
-            'visites' => Visite::with('patient:id,nom_pat,num_dossier', 'service:id,nom', 'medecin:id,name')->latest('arrivee_le')->latest('id')
-                ->where('statut', $filtres['statut'] ?? Visite::EN_COURS)
-                ->when($filtres['service'] ?? null, fn ($q, $s) => $q->where('service_id', $s))
-                ->when($filtres['search'] ?? null, fn ($q, $t) => $q->where(fn ($q) => $q->whereLike('numero', "%{$t}%")
-                    ->orWhereHas('patient', fn ($q) => $q->where(fn ($q) => $q->whereLike('nom_pat', "%{$t}%")->orWhereLike('num_dossier', "%{$t}%")))))
-                ->paginate(20)->withQueryString(),
-            'filters' => $filtres,
-            'services' => Service::choix(),
-        ]);
+        return Tableau::de(Visite::with('patient:id,nom_pat,num_dossier', 'service:id,nom', 'medecin:id,name')->latest('arrivee_le')->latest('id'), 'ADMISSIONS')
+            ->chercher('Patient, dossier ou visite', 'numero', 'patient.nom_pat', 'patient.num_dossier')
+            ->choix('statut', 'Statut', [Visite::EN_COURS, Visite::TERMINEE, Visite::ANNULEE], defaut: Visite::EN_COURS)
+            ->choix('type', 'Type', Listes::toutes('admissions.types'))
+            ->choix('service', 'Service', Service::choix(), 'service_id')
+            ->dates('arrivee_le', 'Arrivée')
+            ->excel('admissions', [
+                'Visite' => 'numero', 'Arrivée' => 'arrivee_le', 'Dossier' => 'patient.num_dossier', 'Patient' => 'patient.nom_pat', 'Type' => 'type', 'Service' => 'service.nom',
+                'Médecin' => 'medecin.name', 'Motif' => 'motif', 'Mode d\'arrivée' => 'mode_arrivee', 'Statut' => 'statut', 'Sortie' => 'sortie_le', 'Issue' => 'issue',
+            ])
+            ->rendre('Admissions/Index', 'visites', par: 20);
     }
 
     public function create(Request $request)
@@ -66,7 +66,7 @@ class VisiteController extends Controller
         return Inertia::render('Admissions/Show', [
             'visite' => $visite->load('patient:id,nom_pat,num_dossier', 'service:id,nom', 'medecin:id,name'),
             'compte' => $compte ? ['numero' => $compte->numero, 'en_attente' => $compte->actes()->aFacturer()->count()] : null,
-            'issues' => Visite::ISSUES,
+            'issues' => Listes::valeurs('admissions.issues'),
             ...$this->options(),
         ]);
     }
@@ -77,14 +77,14 @@ class VisiteController extends Controller
         if ($visite->statut !== Visite::EN_COURS) {
             return redirect()->back()->with('error', 'Cette visite est fermée.');
         }
-        $visite->update($request->validate($this->regles()));
+        $visite->update($request->validate($this->regles($visite)));
 
         return redirect()->back()->with('success', 'Visite mise à jour.');
     }
 
     public function sortie(Request $request, Visite $visite, CompteService $comptes)
     {
-        $data = $request->validate(['issue' => ['required', Rule::in(Visite::ISSUES)]]);
+        $data = $request->validate(['issue' => ['required', Listes::regle('admissions.issues')]]);
         $this->admissions->clore($visite, Visite::TERMINEE, $data['issue']);
         $reste = $comptes->de($visite)?->actes()->aFacturer()->count() ?? 0;
 
@@ -103,19 +103,19 @@ class VisiteController extends Controller
     private function options(): array
     {
         return [
-            'types' => Visite::TYPES, 'modes' => Visite::MODES, 'services' => Service::choix(),
+            'types' => Listes::valeurs('admissions.types'), 'modes' => Listes::valeurs('admissions.modes'), 'services' => Service::choix(),
             'medecins' => User::duRole('Médecin')->map(fn (User $u) => ['value' => $u->id, 'label' => $u->name]),
         ];
     }
 
-    private function regles(): array
+    private function regles(?Visite $visite = null): array
     {
         return [
-            'type' => ['required', Rule::in(Visite::TYPES)],
+            'type' => ['required', Listes::regle('admissions.types', $visite?->type)],
             'service_id' => ['nullable', 'integer', Tenant::exists('services')],
             'medecin_id' => ['nullable', 'integer', Tenant::exists('users', 'id', false)],
             'motif' => 'required|string|max:500',
-            'mode_arrivee' => ['nullable', Rule::in(Visite::MODES)],
+            'mode_arrivee' => ['nullable', Listes::regle('admissions.modes', $visite?->mode_arrivee)],
             'accompagnant' => 'nullable|string|max:255',
         ];
     }

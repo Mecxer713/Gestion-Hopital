@@ -5,11 +5,10 @@ import Bouton from '@/Components/Bouton.vue';
 import Carte from '@/Components/Carte.vue';
 import Champ from '@/Components/Champ.vue';
 import PageModule from '@/Components/PageModule.vue';
-import Pagination from '@/Components/Pagination.vue';
 import TableauSimple from '@/Components/TableauSimple.vue';
 import { dateHeure, montant } from '@/format';
 
-const props = defineProps({ devises: Array, session: Object, historique: Object, responsable: Boolean, taux: Array });
+const props = defineProps({ devises: Array, session: Object, historique: Object, responsable: Boolean, taux: Array, outils: Object });
 const change = useForm({ de: 'USD', vers: 'CDF', taux: '' });
 
 const parDevise = () => Object.fromEntries(props.devises.map((d) => [d, '']));
@@ -65,7 +64,7 @@ const colonnes = [
         </Carte>
 
         <Carte :titre="responsable ? 'Toutes les caisses' : 'Mes caisses'">
-            <TableauSimple :colonnes="colonnes" :lignes="historique.data" vide="Aucune caisse ouverte pour le moment.">
+            <TableauSimple :colonnes="colonnes" :page="historique" :outils="outils" vide="Aucune caisse ouverte pour le moment.">
                 <template #user="{ ligne }">{{ ligne.user?.name }}</template>
                 <template #ouverte_le="{ ligne }">{{ dateHeure(ligne.ouverte_le) }}</template>
                 <template #fermee_le="{ ligne }">{{ ligne.fermee_le ? dateHeure(ligne.fermee_le) : 'En cours' }}</template>
@@ -79,7 +78,6 @@ const colonnes = [
                     </template>
                 </template>
             </TableauSimple>
-            <Pagination :page="historique" />
         </Carte>
     </PageModule>
 </template>

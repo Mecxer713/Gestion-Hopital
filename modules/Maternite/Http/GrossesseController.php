@@ -10,6 +10,8 @@
 namespace Modules\Maternite\Http;
 
 use App\Http\Controllers\Controller;
+use App\Support\Listes;
+use App\Support\Tableau;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -28,19 +30,20 @@ class GrossesseController extends Controller
 
     public function index(Request $request)
     {
-        $filtres = $request->validate(['search' => 'nullable|string|max:255', 'statut' => ['nullable', Rule::in([Grossesse::EN_COURS, Grossesse::ACCOUCHEE, Grossesse::INTERROMPUE])]]);
+        $statut = $request->input('statut') ?: Grossesse::EN_COURS;
 
-        return Inertia::render('Maternite/Index', [
-            'grossesses' => Grossesse::with('patient:id,nom_pat,num_dossier,tel_pat', 'suivis:id,grossesse_id,date,type,prochaine_visite')
-                ->where('statut', $filtres['statut'] ?? Grossesse::EN_COURS)
-                ->when($filtres['search'] ?? null, fn ($q, $t) => $q->whereHas('patient', fn ($q) => $q->whereLike('nom_pat', "%{$t}%")->orWhereLike('num_dossier', "%{$t}%")))
-                ->orderBy('terme_prevu', ($filtres['statut'] ?? Grossesse::EN_COURS) === Grossesse::EN_COURS ? 'asc' : 'desc')->paginate(20)->withQueryString()
-                ->through(fn (Grossesse $g) => [
-                    ...$g->only(['id', 'patient', 'statut', 'risques']), 'terme_prevu' => $g->terme_prevu->toDateString(), 'age' => $g->age(),
-                    'visites' => $g->suivis->where('type', 'Prénatale')->count(), 'prochaine_visite' => $g->suivis->last()?->prochaine_visite?->toDateString(),
-                ]),
-            'filters' => $filtres,
-        ]);
+        return Tableau::de(Grossesse::with('patient:id,nom_pat,num_dossier,tel_pat', 'suivis:id,grossesse_id,date,type,prochaine_visite')->orderBy('terme_prevu', $statut === Grossesse::EN_COURS ? 'asc' : 'desc')->orderBy('id'), 'MATERNITE')
+            ->chercher('Patiente ou numéro de dossier', 'patient.nom_pat', 'patient.num_dossier')
+            ->choix('statut', 'Statut', [Grossesse::EN_COURS, Grossesse::ACCOUCHEE, Grossesse::INTERROMPUE], defaut: Grossesse::EN_COURS)
+            ->dates('terme_prevu', 'Terme')
+            ->excel('maternite', [
+                'Dossier' => 'patient.num_dossier', 'Patiente' => 'patient.nom_pat', 'Téléphone' => 'patient.tel_pat', 'Terme prévu' => 'terme_prevu', 'Statut' => 'statut',
+                'Visites prénatales' => fn ($g) => $g->suivis->where('type', 'Prénatale')->count(), 'Prochaine visite' => fn ($g) => $g->suivis->last()?->prochaine_visite, 'Risques' => 'risques',
+            ])
+            ->rendre('Maternite/Index', 'grossesses', par: 20, ligne: fn (Grossesse $g) => [
+                ...$g->only(['id', 'patient', 'statut', 'risques']), 'terme_prevu' => $g->terme_prevu->toDateString(), 'age' => $g->age(),
+                'visites' => $g->suivis->where('type', 'Prénatale')->count(), 'prochaine_visite' => $g->suivis->last()?->prochaine_visite?->toDateString(),
+            ]);
     }
 
     public function create(Request $request)
@@ -73,7 +76,7 @@ class GrossesseController extends Controller
         return Inertia::render('Maternite/Show', [
             'grossesse' => $grossesse,
             'age' => $grossesse->age($grossesse->accouchement?->date),
-            'listes' => ['types' => SuiviGrossesse::TYPES, 'albuminurie' => SuiviGrossesse::ALBUMINURIE, 'modes' => Accouchement::MODES, 'etats_mere' => Accouchement::ETATS_MERE, 'etats' => NouveauNe::ETATS],
+            'listes' => ['types' => SuiviGrossesse::TYPES, 'albuminurie' => Listes::valeurs('maternite.albuminurie'), 'modes' => Listes::valeurs('maternite.accouchements'), 'etats_mere' => Listes::valeurs('maternite.etats'), 'etats' => NouveauNe::ETATS],
             'praticien' => $request->user()->name,
             'soignant' => $request->user()->can('MATERNITE:UPDATE'),
         ]);
@@ -98,7 +101,7 @@ class GrossesseController extends Controller
             'ta_diastolique' => 'nullable|integer|between:20,200|lt:ta_systolique',
             'hauteur_uterine' => 'nullable|integer|between:5,60',
             'coeur_foetal' => 'nullable|integer|between:50,250',
-            'albuminurie' => ['nullable', Rule::in(SuiviGrossesse::ALBUMINURIE)],
+            'albuminurie' => ['nullable', Listes::regle('maternite.albuminurie')],
             'observations' => 'nullable|string|max:5000',
             'prochaine_visite' => 'nullable|date|after:date',
         ]);
@@ -114,8 +117,8 @@ class GrossesseController extends Controller
     {
         $data = $request->validate([
             'date' => 'required|date|before_or_equal:now|after:-1 year',
-            'mode' => ['required', Rule::in(Accouchement::MODES)],
-            'etat_mere' => ['required', Rule::in(Accouchement::ETATS_MERE)],
+            'mode' => ['required', Listes::regle('maternite.accouchements')],
+            'etat_mere' => ['required', Listes::regle('maternite.etats')],
             'pertes_sang' => 'nullable|integer|between:0,10000',
             'complications' => 'nullable|required_if:etat_mere,Complications|string|max:5000',
             'praticien' => 'required|string|max:255',

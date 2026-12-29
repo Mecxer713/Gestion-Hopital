@@ -12,6 +12,7 @@ namespace Modules\Confidentialite\Http;
 use App\Droits\Droits;
 use App\Http\Controllers\Controller;
 use App\Notifications\Avis;
+use App\Support\Tableau;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Modules\Confidentialite\Models\AccesUrgence;
@@ -23,9 +24,13 @@ class AccesUrgenceController extends Controller
     /** Contrôle a posteriori par la direction médicale. */
     public function index()
     {
-        return Inertia::render('Confidentialite/AccesUrgence', [
-            'acces' => AccesUrgence::with('patient:id,nom_pat,num_dossier', 'user:id,name')->latest('id')->paginate(30),
-        ]);
+        return Tableau::de(AccesUrgence::with('patient:id,nom_pat,num_dossier', 'user:id,name')->latest('id'), 'BRIS_DE_GLACE')
+            ->chercher('Personne, patient ou motif', 'user.name', 'patient.nom_pat', 'patient.num_dossier', 'motif')
+            ->dates('created_at', 'Ouvert')
+            ->excel('acces-urgence', [
+                'Ouvert le' => 'created_at', 'Par' => 'user.name', 'Dossier' => 'patient.num_dossier', 'Patient' => 'patient.nom_pat', 'Motif' => 'motif', 'Jusqu\'au' => 'expire_le', 'Adresse IP' => 'ip',
+            ])
+            ->rendre('Confidentialite/AccesUrgence', 'acces', par: 30);
     }
 
     public function create(Request $request, Patient $patient)

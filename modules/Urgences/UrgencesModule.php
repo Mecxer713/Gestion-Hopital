@@ -9,6 +9,7 @@
 
 namespace Modules\Urgences;
 
+use App\Support\Listes;
 use App\Models\Service;
 use App\Models\User;
 use App\Modules\Extensions;
@@ -40,6 +41,13 @@ class UrgencesModule extends Module
                 'actions' => ['READ' => 'Consulter', 'CREATE' => 'Enregistrer une arrivée', 'CALL' => 'Appeler un patient', 'UPDATE' => 'Trier et prendre en charge', 'VALIDATE' => 'Terminer le passage'],
                 'roles' => ['Directeur médical' => 'READ', 'Médecin' => 'READ CREATE CALL UPDATE VALIDATE', 'Infirmier' => 'READ CREATE CALL UPDATE', 'Réceptionniste' => 'READ CREATE CALL'],
             ],
+        ];
+    }
+
+    public static function listes(): array
+    {
+        return [
+            'urgences.orientations' => ['libelle' => 'Orientations après les urgences', 'options' => Passage::ORIENTATIONS, 'fixes' => ['Hospitalisation', 'Parti sans soins', 'Décès']],
         ];
     }
 
@@ -81,7 +89,7 @@ class UrgencesModule extends Module
             return ['Urgences' => [
                 'Passages' => (int) $orientations->sum(),
                 'Niveaux 1 et 2' => $passages()->where('niveau', '<=', 2)->count(),
-                ...collect(Passage::ORIENTATIONS)->mapWithKeys(fn ($o) => [$o => (int) ($orientations[$o] ?? 0)]),
+                ...collect(Listes::toutes('urgences.orientations'))->mapWithKeys(fn ($o) => [$o => (int) ($orientations[$o] ?? 0)]),
             ]];
         });
     }

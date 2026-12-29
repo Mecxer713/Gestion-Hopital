@@ -29,6 +29,6 @@ const ouvrir = (cle) => router.get(route('rapports.medicaux.show', { rapport: cl
             <dl class="flex flex-wrap gap-x-10 gap-y-3"><div v-for="c in rapport.etat" :key="c.nom"><dt class="text-sm text-secondary-500">{{ c.nom }}</dt><dd class="text-xl font-bold text-secondary-900">{{ Number(c.valeur).toLocaleString('fr-FR') }}</dd></div></dl>
         </Carte>
         <div class="grid gap-5 lg:grid-cols-2"><Graphique v-for="g in rapport.graphiques" :key="g.titre" :graphique="g" /></div>
-        <Carte v-for="t in rapport.tableaux" :key="t.titre" :titre="t.titre"><TableauSimple :colonnes="t.colonnes" :lignes="t.lignes" /></Carte>
+        <Carte v-for="t in rapport.tableaux" :key="t.titre" :titre="t.titre"><TableauSimple :colonnes="t.colonnes" :lignes="t.lignes" :par-page="20" /></Carte>
     </PageModule>
 </template>

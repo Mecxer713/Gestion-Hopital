@@ -3,10 +3,10 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import DataTable from '@/Components/DataTable.vue';
 import { Head, Link } from '@inertiajs/vue3';
-import { ref } from 'vue';
 
 const props = defineProps({
     logs: Object,
+    outils: Object,
 });
 
 const columns = [
@@ -28,7 +28,8 @@ const columns = [
 
         <div class="max-w-7xl mx-auto py-10 sm:px-6 lg:px-8">
             <DataTable 
-                :columns="columns" 
+                :columns="columns"
+                :outils="outils" 
                 :data="logs"
                 :actions="false"
             >
@@ -51,7 +52,7 @@ const columns = [
                               'bg-amber-100 text-amber-800': item.description === 'updated',
                               'bg-rose-100 text-rose-800': item.description === 'deleted',
                           }">
-                        {{ item.description }}
+                        {{ { created: 'Création', updated: 'Modification', deleted: 'Suppression' }[item.description] || item.description }}
                     </span>
                 </template>
 

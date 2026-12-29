@@ -2,6 +2,7 @@
 <script setup>
 import { Link, router, useForm } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
+import BoutonLigne from '@/Components/BoutonLigne.vue';
 import Bouton from '@/Components/Bouton.vue';
 import Carte from '@/Components/Carte.vue';
 import Champ from '@/Components/Champ.vue';
@@ -38,7 +39,7 @@ const colonnes = [{ key: 'choix', label: '' }, { key: 'realise_le', label: 'Date
 <template>
     <PageModule :titre="`Compte de ${patient.nom_pat}`" :sous-titre="`Dossier ${patient.num_dossier}`" :retour="route('comptes.index')">
         <Carte titre="Actes à facturer" aide="Chaque acte garde le prix du jour où il a été fait.">
-            <TableauSimple :colonnes="colonnes" :lignes="attente" vide="Aucun acte en attente.">
+            <TableauSimple :colonnes="colonnes" :lignes="attente" :par-page="50" vide="Aucun acte en attente.">
                 <template #choix="{ ligne }"><input v-model="form.actes" type="checkbox" :value="ligne.id" :disabled="ligne.prix === null" class="rounded border-secondary-300" :aria-label="`Facturer ${ligne.libelle}`"></template>
                 <template #realise_le="{ ligne }">{{ dateHeure(ligne.realise_le) }}</template>
                 <template #libelle="{ ligne }">{{ ligne.libelle }}<span v-if="ligne.quantite !== 1" class="text-secondary-500"> × {{ ligne.quantite }}</span><span v-if="ligne.compte" class="block text-xs text-secondary-500">{{ ligne.compte.numero }}</span></template>
@@ -53,8 +54,8 @@ const colonnes = [{ key: 'choix', label: '' }, { key: 'realise_le', label: 'Date
                     <span v-else class="text-warning-700">Aucun tarif</span>
                 </template>
                 <template #actions="{ ligne }">
-                    <button v-if="peutRoute('comptes.actes.update') && enCours !== ligne.id" type="button" class="mr-4 text-primary-600 hover:underline" @click="corriger(ligne)">{{ ligne.prix === null ? 'Donner un prix' : 'Corriger' }}</button>
-                    <button v-if="peutRoute('comptes.actes.retirer')" type="button" class="text-danger-600 hover:underline" @click="retirer(ligne)">Retirer</button>
+                    <BoutonLigne v-if="peutRoute('comptes.actes.update') && enCours !== ligne.id" action="modifier" :titre="ligne.prix === null ? 'Donner un prix' : 'Corriger le prix'" @click="corriger(ligne)" />
+                    <BoutonLigne v-if="peutRoute('comptes.actes.retirer')" action="supprimer" titre="Retirer" @click="retirer(ligne)" />
                 </template>
             </TableauSimple>
             <div v-if="attente.length" class="mt-5 flex flex-wrap items-end justify-between gap-4 border-t border-secondary-100 pt-5">

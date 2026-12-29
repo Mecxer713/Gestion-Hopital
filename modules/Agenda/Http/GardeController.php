@@ -9,14 +9,15 @@
 
 namespace Modules\Agenda\Http;
 
+use App\Support\Listes;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Notifications\Avis;
+use App\Support\Tableau;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Modules\Agenda\Models\Garde;
 use Modules\Agenda\Models\RendezVous;
@@ -32,13 +33,20 @@ class GardeController extends Controller
 
         $tout = $request->user()->can('PLANNING:READ');
 
+        $gardes = Garde::with('user:id,name')->pendant($lundi, $fin)->when(! $tout, fn ($q) => $q->where('user_id', $request->user()->id))->orderBy('debut');
+        if ($request->boolean('excel')) {
+            return Tableau::de($gardes, 'PLANNING')->excel('planning', [
+                'Agent' => 'user.name', 'Type' => 'type', 'Début' => 'debut', 'Fin' => 'fin', 'Note' => 'note', 'Validé' => fn ($g) => $g->valide_le !== null,
+            ])->telecharger();
+        }
+
         return Inertia::render('Gardes/Index', [
             'tout' => $tout,
             'lundi' => $lundi->toDateString(),
-            'gardes' => Garde::with('user:id,name')->pendant($lundi, $fin)->when(! $tout, fn ($q) => $q->where('user_id', $request->user()->id))->orderBy('debut')->get(),
+            'gardes' => $gardes->get(),
             'agents' => ! $request->user()->can('PLANNING:CREATE') ? [] : User::where('proprietaite_id', Tenant::id())->with('roles:id,name')->orderBy('name')->get(['id', 'name'])
                 ->map(fn (User $u) => ['id' => $u->id, 'name' => $u->name, 'role' => $u->roles->first()?->name]),
-            'types' => Garde::TYPES,
+            'types' => Listes::valeurs('agenda.gardes'),
         ]);
     }
 
@@ -46,7 +54,7 @@ class GardeController extends Controller
     {
         $data = $request->validate([
             'user_id' => ['required', 'integer', Tenant::exists('users', 'id', false)],
-            'type' => ['required', Rule::in(Garde::TYPES)],
+            'type' => ['required', Listes::regle('agenda.gardes')],
             'debut' => 'required|date',
             'fin' => 'required|date|after:debut',
             'note' => 'nullable|string|max:255',

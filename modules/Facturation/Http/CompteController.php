@@ -12,6 +12,8 @@ namespace Modules\Facturation\Http;
 use App\Http\Controllers\Controller;
 use App\Modules\Extensions;
 use App\Support\Devise;
+use App\Support\Listes;
+use App\Support\Tableau;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -31,20 +33,26 @@ class CompteController extends Controller
     /** Patients qui ont des actes à facturer. */
     public function index()
     {
-        $page = ActeFacturable::aFacturer()->groupBy('patient_id')->selectRaw('patient_id, count(*) as actes, sum(case when prix is null then 1 else 0 end) as sans_prix, max(realise_le) as dernier')
-            ->orderByDesc('dernier')->paginate(20);
-        $patients = Patient::whereIn('id', $page->pluck('patient_id'))->get(['id', 'nom_pat', 'num_dossier'])->keyBy('id');
-        $totaux = ActeFacturable::aFacturer()->whereIn('patient_id', $page->pluck('patient_id'))->whereNotNull('devise')->groupBy('patient_id', 'devise')
-            ->selectRaw('patient_id, devise, sum(quantite * prix) as total')->toBase()->get()->groupBy('patient_id');
-        $ouverts = ComptePatient::ouverts()->whereIn('patient_id', $page->pluck('patient_id'))->get()->groupBy('patient_id');
+        // Montants et comptes ouverts de tous les patients de la liste, lus en une fois.
+        $totaux = once(fn () => ActeFacturable::aFacturer()->whereNotNull('devise')->groupBy('patient_id', 'devise')->selectRaw('patient_id, devise, sum(quantite * prix) as total')->toBase()->get()->groupBy('patient_id'));
+        $ouverts = once(fn () => ComptePatient::ouverts()->toBase()->get(['patient_id', 'type'])->groupBy('patient_id'));
+        $compte = fn ($l) => collect($ouverts[$l->patient_id] ?? [])->pluck('type')->unique()->join(', ');
 
-        return Inertia::render('Comptes/Index', [
-            'comptes' => $page->through(fn ($l) => [
-                'id' => $l->patient_id, 'patient' => $patients[$l->patient_id]?->nom_pat, 'num_dossier' => $patients[$l->patient_id]?->num_dossier,
-                'actes' => (int) $l->actes, 'sans_prix' => (int) $l->sans_prix, 'compte' => ($ouverts[$l->patient_id] ?? collect())->pluck('type')->unique()->join(', '),
-                'totaux' => ($totaux[$l->patient_id] ?? collect())->map(fn ($t) => ['devise' => $t->devise, 'total' => (float) $t->total])->values(),
-            ]),
-        ]);
+        return Tableau::de(
+            ActeFacturable::aFacturer()->with('patient:id,nom_pat,num_dossier')->groupBy('patient_id')
+                ->selectRaw('patient_id, count(*) as actes, sum(case when prix is null then 1 else 0 end) as sans_prix, max(realise_le) as dernier')->orderByDesc('dernier')->orderBy('patient_id'), 'COMPTES')
+            ->chercher('Patient ou dossier', 'patient.nom_pat', 'patient.num_dossier')
+            ->choix('categorie', 'Service', Listes::toutes('facturation.categories'))
+            ->dates('realise_le', 'Actes faits')
+            ->excel('actes-a-facturer', [
+                'Dossier' => 'patient.num_dossier', 'Patient' => 'patient.nom_pat', 'Compte ouvert' => $compte, 'Actes' => fn ($l) => (int) $l->actes, 'Sans prix' => fn ($l) => (int) $l->sans_prix,
+                'Montant' => fn ($l) => collect($totaux[$l->patient_id] ?? [])->map(fn ($t) => round((float) $t->total, 2) . " {$t->devise}")->join(', '),
+            ])
+            ->rendre('Comptes/Index', 'comptes', par: 20, ligne: fn ($l) => [
+                'id' => $l->patient_id, 'patient' => $l->patient?->nom_pat, 'num_dossier' => $l->patient?->num_dossier,
+                'actes' => (int) $l->actes, 'sans_prix' => (int) $l->sans_prix, 'compte' => $compte($l),
+                'totaux' => collect($totaux[$l->patient_id] ?? [])->map(fn ($t) => ['devise' => $t->devise, 'total' => (float) $t->total])->values(),
+            ]);
     }
 
     public function show(Patient $patient)

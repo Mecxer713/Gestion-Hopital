@@ -1,17 +1,13 @@
 <!-- @author Mecxer Inc. | © 2026 Mecxer Inc. -->
 <script setup>
 import { router, useForm } from '@inertiajs/vue3';
-import { ref } from 'vue';
 import Bouton from '@/Components/Bouton.vue';
 import Carte from '@/Components/Carte.vue';
-import Champ from '@/Components/Champ.vue';
 import InputError from '@/Components/InputError.vue';
 import PageModule from '@/Components/PageModule.vue';
-import Pagination from '@/Components/Pagination.vue';
 import TableauSimple from '@/Components/TableauSimple.vue';
 
-const props = defineProps({ codes: Object, filters: Object });
-const search = ref(props.filters.search || '');
+defineProps({ codes: Object, outils: Object });
 const envoi = useForm({ fichier: null });
 const basculer = (code, champ) => router.put(route('diagnostics.catalogue.update', code.id), { a_declarer: code.a_declarer, actif: code.actif, [champ]: !code[champ] }, { preserveScroll: true, preserveState: true });
 </script>
@@ -28,13 +24,9 @@ const basculer = (code, champ) => router.put(route('diagnostics.catalogue.update
             <p class="mt-3 text-xs text-secondary-500">La liste de départ contient 47 maladies fréquentes. Faites valider les maladies à déclarer par votre médecin directeur.</p>
         </Carte>
         <Carte>
-            <form class="mb-5 flex items-end gap-4" @submit.prevent="router.get(route('diagnostics.catalogue'), search ? { search } : {}, { preserveState: true })">
-                <Champ id="search" v-model="search" class="grow" label="Code ou maladie" /><Bouton type="submit">Chercher</Bouton>
-            </form>
-            <TableauSimple :colonnes="[{ key: 'code', label: 'Code' }, { key: 'libelle', label: 'Maladie' }, { key: 'a_declarer', label: 'À déclarer' }, { key: 'actif', label: 'Proposé aux médecins' }]" :lignes="codes.data" vide="Aucun code. Chargez la liste de départ ou votre fichier.">
+            <TableauSimple :colonnes="[{ key: 'code', label: 'Code' }, { key: 'libelle', label: 'Maladie' }, { key: 'a_declarer', label: 'À déclarer' }, { key: 'actif', label: 'Proposé aux médecins' }]" :page="codes" :outils="outils" vide="Aucun code. Chargez la liste de départ ou votre fichier.">
                 <template v-for="champ in ['a_declarer', 'actif']" :key="champ" #[champ]="{ ligne }"><input type="checkbox" :checked="ligne[champ]" :aria-label="`${champ === 'actif' ? 'Proposé' : 'À déclarer'} : ${ligne.libelle}`" class="rounded border-secondary-300 text-primary-600" @change="basculer(ligne, champ)"></template>
             </TableauSimple>
-            <Pagination :page="codes" />
         </Carte>
     </PageModule>
 </template>

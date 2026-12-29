@@ -10,6 +10,7 @@
 namespace Modules\Soins\Http;
 
 use App\Http\Controllers\Controller;
+use App\Support\Tableau;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -23,10 +24,15 @@ class FicheController extends Controller
      */
     public function index()
     {
-        $fiches = Fiche::latest()->paginate(10);
-        return Inertia::render('Fiches/Index', [
-            'fiches' => $fiches
-        ]);
+        return Tableau::de(Fiche::latest()->latest('id'), 'CONSTANTES')
+            ->chercher('Patient ou numéro de fiche', 'nomComplet', 'numF')
+            ->choix('etat', 'État', ['validee' => 'Validée', 'brouillon' => 'Brouillon'], fn ($q, $etat) => $q->whereNull('valide_le', not: $etat === 'validee'))
+            ->dates('dateCreation', 'Fiche')
+            ->excel('fiches-medicales', [
+                'Fiche' => 'numF', 'Date' => 'dateCreation', 'Patient' => 'nomComplet', 'Âge' => 'age', 'Adresse' => 'adresse', 'Poids (kg)' => 'poids', 'Température (°C)' => 'temperature',
+                'Taille' => 'taille', 'État' => fn ($f) => $f->valide_le ? 'Validée' : 'Brouillon',
+            ])
+            ->rendre('Fiches/Index', 'fiches');
     }
 
     public function create()

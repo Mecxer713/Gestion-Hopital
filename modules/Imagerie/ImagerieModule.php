@@ -9,6 +9,7 @@
 
 namespace Modules\Imagerie;
 
+use App\Support\Listes;
 use App\Modules\Extensions;
 use App\Modules\Module;
 use App\Support\Etiquette;
@@ -37,9 +38,16 @@ class ImagerieModule extends Module
         return [
             'IMAGERIE' => [
                 'libelle' => 'Examens d\'imagerie', 'clinique' => true, 'sauf_admin' => 'VALIDATE AMEND',
-                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Demander', 'SCHEDULE' => 'Planifier l\'examen', 'UPDATE' => 'Ajouter ou retirer des images', 'VALIDATE' => 'Signer le compte rendu', 'AMEND' => 'Ajouter un avenant', 'DELETE' => 'Supprimer', 'PRINT' => 'Imprimer'],
-                'roles' => ['Directeur médical' => 'READ PRINT', 'Médecin' => 'READ CREATE PRINT', 'Infirmier' => 'READ', 'Radiologue' => 'READ SCHEDULE UPDATE VALIDATE AMEND PRINT'],
+                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Demander', 'SCHEDULE' => 'Planifier l\'examen', 'UPDATE' => 'Ajouter ou retirer des images', 'VALIDATE' => 'Signer le compte rendu', 'AMEND' => 'Ajouter un avenant', 'DELETE' => 'Supprimer', 'PRINT' => 'Imprimer', 'EXPORT' => 'Exporter en Excel'],
+                'roles' => ['Directeur médical' => 'READ PRINT EXPORT', 'Médecin' => 'READ CREATE PRINT', 'Infirmier' => 'READ', 'Radiologue' => 'READ SCHEDULE UPDATE VALIDATE AMEND PRINT EXPORT'],
             ],
+        ];
+    }
+
+    public static function listes(): array
+    {
+        return [
+            'imagerie.modalites' => ['libelle' => 'Examens d\'imagerie', 'options' => DemandeImagerie::MODALITES],
         ];
     }
 
@@ -53,7 +61,7 @@ class ImagerieModule extends Module
     protected function demarrer(): void
     {
         Extensions::ajouter('statistiques', 'imagerie', fn () => new StatistiquesImagerie);
-        Extensions::ajouter('facturation.declencheurs', 'imagerie', fn () => ['imagerie' => 'Tout examen d\'imagerie', ...collect(DemandeImagerie::MODALITES)->mapWithKeys(fn ($m) => ["imagerie:{$m}" => "Imagerie : {$m}"])]);
+        Extensions::ajouter('facturation.declencheurs', 'imagerie', fn () => ['imagerie' => 'Tout examen d\'imagerie', ...collect(Listes::toutes('imagerie.modalites'))->mapWithKeys(fn ($m) => ["imagerie:{$m}" => "Imagerie : {$m}"])]);
         Extensions::ajouter('salle.occupee', 'imagerie', function (string $salle, \Carbon\CarbonInterface $debut, \Carbon\CarbonInterface $fin, ?array $sauf) {
             $autre = DemandeImagerie::whereRaw('lower(salle) = ?', [$salle])->whereNull('valide_le')->where('planifie_le', '<', $fin)->where('planifie_le', '>', $debut->copy()->subDay())
                 ->when(($sauf[0] ?? null) === 'imagerie', fn ($q) => $q->whereKeyNot($sauf[1]))->get()

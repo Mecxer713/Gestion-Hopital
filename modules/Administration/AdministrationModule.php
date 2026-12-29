@@ -9,6 +9,8 @@
 
 namespace Modules\Administration;
 
+use Modules\Administration\Http\AgentController;
+use App\Models\Service;
 use App\Modules\Extensions;
 use App\Modules\Module;
 use Modules\Administration\Models\Agent;
@@ -30,18 +32,18 @@ class AdministrationModule extends Module
         return [
             'AGENTS' => [
                 'libelle' => 'Agents',
-                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Créer', 'UPDATE' => 'Modifier', 'DELETE' => 'Supprimer'],
-                'roles' => ['SuperAdmin' => 'READ', 'Responsable RH' => 'READ CREATE UPDATE DELETE'],
+                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Créer', 'UPDATE' => 'Modifier', 'DELETE' => 'Supprimer', 'EXPORT' => 'Exporter en Excel', 'IMPORT' => 'Importer depuis Excel'],
+                'roles' => ['SuperAdmin' => 'READ', 'Responsable RH' => 'READ CREATE UPDATE DELETE EXPORT IMPORT'],
             ],
             'SERVICES' => [
                 'libelle' => 'Services de l\'hôpital',
-                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Créer', 'UPDATE' => 'Modifier', 'DELETE' => 'Supprimer'],
-                'roles' => ['SuperAdmin' => 'READ', 'Directeur médical' => 'READ UPDATE', 'Responsable RH' => 'READ CREATE UPDATE'],
+                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Créer', 'UPDATE' => 'Modifier', 'DELETE' => 'Supprimer', 'EXPORT' => 'Exporter en Excel', 'IMPORT' => 'Importer depuis Excel'],
+                'roles' => ['SuperAdmin' => 'READ', 'Directeur médical' => 'READ UPDATE', 'Responsable RH' => 'READ CREATE UPDATE EXPORT IMPORT'],
             ],
             'UTILISATEURS' => [
                 'libelle' => 'Comptes utilisateurs',
-                'actions' => ['READ' => 'Consulter', 'UPDATE' => 'Attribuer les rôles et les droits'],
-                'roles' => ['SuperAdmin' => 'READ UPDATE'],
+                'actions' => ['READ' => 'Consulter', 'UPDATE' => 'Attribuer les rôles et les droits', 'EXPORT' => 'Exporter en Excel'],
+                'roles' => ['SuperAdmin' => 'READ UPDATE EXPORT'],
             ],
             'ROLES' => [
                 'libelle' => 'Rôles et droits',
@@ -53,6 +55,11 @@ class AdministrationModule extends Module
                 'actions' => ['READ' => 'Consulter', 'UPDATE' => 'Modifier'],
                 'roles' => ['SuperAdmin' => 'READ UPDATE'],
             ],
+            'LISTES' => [
+                'libelle' => 'Listes de choix des formulaires',
+                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Ajouter une option', 'UPDATE' => 'Masquer et ranger', 'DELETE' => 'Supprimer une option ajoutée', 'EXPORT' => 'Exporter en Excel', 'IMPORT' => 'Importer depuis Excel'],
+                'roles' => ['SuperAdmin' => 'READ CREATE UPDATE DELETE EXPORT IMPORT', 'Directeur médical' => 'READ CREATE UPDATE'],
+            ],
             'LICENCE' => [
                 'libelle' => 'Licence de l\'hôpital',
                 'actions' => ['READ' => 'Consulter', 'UPDATE' => 'Activer une licence'],
@@ -60,19 +67,28 @@ class AdministrationModule extends Module
             ],
             'AUDIT' => [
                 'libelle' => 'Journal d\'audit',
-                'actions' => ['READ' => 'Consulter'],
-                'roles' => ['SuperAdmin' => 'READ', 'Directeur médical' => 'READ'],
+                'actions' => ['READ' => 'Consulter', 'EXPORT' => 'Exporter en Excel'],
+                'roles' => ['SuperAdmin' => 'READ EXPORT', 'Directeur médical' => 'READ'],
             ],
             'HOPITAUX' => [
                 'libelle' => 'Hôpitaux de la plateforme', 'plateforme' => true,
-                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Créer', 'UPDATE' => 'Modifier', 'DELETE' => 'Supprimer'],
-                'roles' => ['SuperAdmin' => 'READ CREATE UPDATE DELETE'],
+                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Créer', 'UPDATE' => 'Modifier', 'DELETE' => 'Supprimer', 'EXPORT' => 'Exporter en Excel'],
+                'roles' => ['SuperAdmin' => 'READ CREATE UPDATE DELETE EXPORT'],
             ],
             'LICENCES' => [
                 'libelle' => 'Licences de la plateforme', 'plateforme' => true,
-                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Créer', 'UPDATE' => 'Modifier', 'DELETE' => 'Supprimer'],
-                'roles' => ['SuperAdmin' => 'READ CREATE UPDATE DELETE'],
+                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Créer', 'UPDATE' => 'Modifier', 'DELETE' => 'Supprimer', 'EXPORT' => 'Exporter en Excel'],
+                'roles' => ['SuperAdmin' => 'READ CREATE UPDATE DELETE EXPORT'],
             ],
+        ];
+    }
+
+    public static function listes(): array
+    {
+        return [
+            'administration.services' => ['libelle' => 'Types de service', 'options' => Service::TYPES, 'fixes' => ['Clinique', 'Urgences']],
+            'administration.agents' => ['libelle' => 'Métiers du personnel', 'options' => AgentController::CATEGORIES, 'fixes' => ['Médecin', 'Infirmier', 'Réceptionniste', 'Comptable', 'Pharmacien', 'Technicien de laboratoire', 'Radiologue', 'Responsable RH'], 'aide' => 'Un métier livré avec le logiciel donne aussi le rôle du même nom.'],
+            'administration.etats_civils' => ['libelle' => 'États civils', 'options' => ['Célibataire', 'Marié(e)', 'Divorcé(e)', 'Veuf/Veuve'], 'fixes' => ['Célibataire']],
         ];
     }
 
@@ -85,6 +101,7 @@ class AdministrationModule extends Module
         return [
             ['section' => 'administration', 'nom' => 'staff', 'route' => 'agents.index', 'icone' => 'UserCog', 'ordre' => 320],
             $systeme('settings', 'settings.index', 'Settings', 400),
+            $systeme('choices', 'listes.index', 'ListChecks', 400),
             $systeme('hospitals', 'platform.hospitals.index', 'Building2', 401),
             $systeme('licenses_admin', 'platform.licenses.index', 'KeyRound', 402),
             $systeme('subscription', 'license.index', 'KeyRound', 403),

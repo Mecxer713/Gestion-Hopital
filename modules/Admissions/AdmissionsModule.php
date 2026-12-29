@@ -37,9 +37,18 @@ class AdmissionsModule extends Module
         return [
             'ADMISSIONS' => [
                 'libelle' => 'Admissions et visites',
-                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Admettre', 'UPDATE' => 'Modifier et transférer de service', 'DISCHARGE' => 'Enregistrer la sortie', 'DELETE' => 'Annuler une visite'],
-                'roles' => ['SuperAdmin' => 'READ', 'Directeur médical' => 'READ', 'Réceptionniste' => 'READ CREATE UPDATE DISCHARGE DELETE', 'Infirmier' => 'READ CREATE UPDATE DISCHARGE', 'Médecin' => 'READ UPDATE DISCHARGE', 'Comptable' => 'READ'],
+                'actions' => ['READ' => 'Consulter', 'CREATE' => 'Admettre', 'UPDATE' => 'Modifier et transférer de service', 'DISCHARGE' => 'Enregistrer la sortie', 'DELETE' => 'Annuler une visite', 'EXPORT' => 'Exporter en Excel'],
+                'roles' => ['SuperAdmin' => 'READ', 'Directeur médical' => 'READ EXPORT', 'Réceptionniste' => 'READ CREATE UPDATE DISCHARGE DELETE', 'Infirmier' => 'READ CREATE UPDATE DISCHARGE', 'Médecin' => 'READ UPDATE DISCHARGE', 'Comptable' => 'READ'],
             ],
+        ];
+    }
+
+    public static function listes(): array
+    {
+        return [
+            'admissions.types' => ['libelle' => 'Types de visite', 'options' => Visite::TYPES, 'fixes' => ['Consultation', 'Urgence']],
+            'admissions.modes' => ['libelle' => 'Modes d\'arrivée', 'options' => Visite::MODES, 'fixes' => ['Ambulance']],
+            'admissions.issues' => ['libelle' => 'Issues d\'une visite', 'options' => Visite::ISSUES],
         ];
     }
 

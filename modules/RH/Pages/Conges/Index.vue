@@ -2,15 +2,15 @@
 <script setup>
 import { router, useForm } from '@inertiajs/vue3';
 import Bouton from '@/Components/Bouton.vue';
+import BoutonLigne from '@/Components/BoutonLigne.vue';
 import Carte from '@/Components/Carte.vue';
 import Champ from '@/Components/Champ.vue';
 import PageModule from '@/Components/PageModule.vue';
-import Pagination from '@/Components/Pagination.vue';
 import TableauSimple from '@/Components/TableauSimple.vue';
 import { peutRoute } from '@/droits';
 import { date } from '@/format';
 
-const props = defineProps({ conges: Object, solde: Object, types: Array, personnes: Array, moi: Number });
+const props = defineProps({ conges: Object, solde: Object, types: Array, personnes: Array, moi: Number, outils: Object });
 const form = useForm({ user_id: props.moi, type: props.types[0], du: '', au: '', motif: '' });
 const decider = (c, accorde) => {
     const reponse = accorde ? null : prompt('Pourquoi refuser cette demande ?');
@@ -35,18 +35,15 @@ const colonnes = [{ key: 'user', label: 'Personne' }, { key: 'type', label: 'Typ
             </form>
         </Carte>
         <Carte titre="Demandes">
-            <TableauSimple :colonnes="colonnes" :lignes="conges.data" vide="Aucune demande.">
+            <TableauSimple :colonnes="colonnes" :page="conges" :outils="outils" vide="Aucune demande.">
                 <template #user="{ ligne }">{{ ligne.user?.name }}</template>
                 <template #du="{ ligne }">{{ date(ligne.du) }} au {{ date(ligne.au) }}, {{ ligne.jours }} j</template>
                 <template #statut="{ ligne }">{{ ligne.statut }}<span v-if="ligne.decide_par" class="block text-xs text-secondary-500">par {{ ligne.decide_par.name }}<template v-if="ligne.reponse"> : {{ ligne.reponse }}</template></span></template>
                 <template #actions="{ ligne }">
-                    <span class="inline-flex gap-2">
-                        <template v-if="ligne.statut === 'Demandé' && ligne.user_id !== moi && peutRoute('conges.decider')"><Bouton @click="decider(ligne, true)">Accorder</Bouton><Bouton variante="neutre" @click="decider(ligne, false)">Refuser</Bouton></template>
-                        <Bouton v-if="annulable(ligne)" variante="neutre" @click="annuler(ligne)">Annuler</Bouton>
-                    </span>
+                    <template v-if="ligne.statut === 'Demandé' && ligne.user_id !== moi && peutRoute('conges.decider')"><BoutonLigne action="valider" titre="Accorder" @click="decider(ligne, true)" /><BoutonLigne action="refuser" @click="decider(ligne, false)" /></template>
+                    <BoutonLigne v-if="annulable(ligne)" action="annuler" @click="annuler(ligne)" />
                 </template>
             </TableauSimple>
-            <Pagination :page="conges" />
         </Carte>
     </PageModule>
 </template>
