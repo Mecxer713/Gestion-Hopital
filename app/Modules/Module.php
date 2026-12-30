@@ -81,6 +81,12 @@ abstract class Module extends ServiceProvider
         return preg_replace('/Module$/', '', class_basename(static::class));
     }
 
+    /** Code du module dans le catalogue de licences FAVORIX (« SoinsInfirmiers » → « soins-infirmiers », « RH » → « rh »). */
+    public static function codeLicence(): string
+    {
+        return strtolower((string) preg_replace('/(?<=[a-z])(?=[A-Z])/', '-', static::nom()));
+    }
+
     public static function chemin(string $suite = ''): string
     {
         return base_path('modules/' . static::nom() . ($suite ? "/{$suite}" : ''));
@@ -107,9 +113,11 @@ abstract class Module extends ServiceProvider
             $this->loadViewsFrom($vues, strtolower(static::nom()));
         }
         if (! $this->app->routesAreCached()) {
-            is_file($web = static::chemin('routes.php')) && Route::middleware(['web', 'auth', 'check.license'])->group($web);
+            // FAVORIX LICENSE HUB : chaque module est un module de licence (contrôle inactif tant que LICENSE_ENFORCE=false).
+            $licence = 'license.module:' . static::codeLicence();
+            is_file($web = static::chemin('routes.php')) && Route::middleware(['web', 'auth', 'check.license', $licence])->group($web);
             is_file($public = static::chemin('public.php')) && Route::middleware('web')->group($public);
-            is_file($api = static::chemin('api.php')) && Route::prefix('api')->group($api);
+            is_file($api = static::chemin('api.php')) && Route::prefix('api')->middleware($licence)->group($api);
         }
         if ($this->app->runningInConsole() && is_dir($commandes = static::chemin('Console'))) {
             $this->commands(array_map(
