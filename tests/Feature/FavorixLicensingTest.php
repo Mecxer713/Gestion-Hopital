@@ -29,6 +29,10 @@ class FavorixLicensingTest extends TestCase
         $core = (array) config('favorix_license.core_modules');
         $this->optional = (string) (array_values(array_diff($modules, $core))[0] ?? 'optional-module');
         Route::middleware('license.module:'.$this->optional)->get('/__favorix-licence-test', fn () => 'ouvert');
+        if ((string) config('app.key') === '') {
+            config(['app.key' => 'base64:'.base64_encode(random_bytes(32))]); // the web group encrypts cookies
+        }
+        Route::middleware('web')->get('/__favorix-route-module-test', fn () => 'ouvert')->name('__favorix.route-module');
         Cache::flush();
         app()->forgetInstance(LicenseClient::class);
     }
@@ -105,5 +109,15 @@ class FavorixLicensingTest extends TestCase
         $this->assertTrue($result['valid']);
         $this->assertSame('grace', $result['status']);
         $this->assertTrue(app(LicenseClient::class)->allows($this->optional));
+    }
+
+    public function test_routes_mapped_by_name_are_gated_without_touching_route_files(): void
+    {
+        Http::fake(['licences.test/*' => Http::response($this->signed([]))]);
+        config(['favorix_license.route_modules' => [$this->optional => ['__favorix.route-module']]]);
+        $this->getJson('/__favorix-route-module-test')->assertForbidden()->assertJson(['reason' => 'MODULE_NOT_LICENSED']);
+
+        config(['favorix_license.route_modules' => []]);
+        $this->get('/__favorix-route-module-test')->assertOk();
     }
 }

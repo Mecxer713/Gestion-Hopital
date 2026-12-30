@@ -61,6 +61,9 @@ class LicenseClient
         if ($result['valid']) {
             Cache::put(self::CACHE_KEY, $result, max(60, (int) config('favorix_license.cache_ttl', 3600)));
             Cache::put(self::LAST_VALID_KEY, ['at' => time(), 'result' => $result], max(60, (int) config('favorix_license.grace_period', 86400)) * 2);
+        } else {
+            // A refusal is kept one minute, so a refused licence does not call the hub on every request.
+            Cache::put(self::CACHE_KEY, $result, 60);
         }
 
         return $this->result = $result;

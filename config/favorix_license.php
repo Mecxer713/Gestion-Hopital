@@ -50,4 +50,10 @@ return [
         'transferts' => 'Transferts',
         'urgences' => 'Urgences',
     ],
+
+    // Routes of each module, by route name pattern (code => ['payroll.*', …]), for apps without module folders.
+    'route_modules' => [],
+
+    // A controller in …\Modules\<Name>\… belongs to module kebab(<Name>) when that code is in the catalogue.
+    'namespace_modules' => true,
 ];
