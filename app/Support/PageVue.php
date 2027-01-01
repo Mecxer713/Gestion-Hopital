@@ -20,6 +20,6 @@ class PageVue
         }
         $module = glob(base_path("modules/*/Pages/{$composant}.vue"))[0] ?? null;
 
-        return $module ? ltrim(str_replace(base_path(), '', $module), '/') : $noyau;
+        return $module ? ltrim(str_replace('\\', '/', substr($module, strlen(base_path()))), '/') : $noyau;
     }
 }
