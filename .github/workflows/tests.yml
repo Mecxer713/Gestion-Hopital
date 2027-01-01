@@ -13,30 +13,12 @@ jobs:
   tests:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_USER: hopital
-          POSTGRES_PASSWORD: hopital
-          POSTGRES_DB: hopital_test
-        ports: ['5432:5432']
-        options: >-
-          --health-cmd "pg_isready -U hopital -d hopital_test"
-          --health-interval 5s --health-timeout 5s --health-retries 10
-    env:
-      DB_CONNECTION: pgsql
-      DB_HOST: 127.0.0.1
-      DB_PORT: 5432
-      DB_DATABASE: hopital_test
-      DB_USERNAME: hopital
-      DB_PASSWORD: hopital
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
-          extensions: pdo_pgsql, gd, intl, zip
+          extensions: pdo_sqlite, sqlite3, gd, intl, zip
           coverage: none
       - uses: actions/setup-node@v4
         with:
@@ -46,5 +28,5 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: cp .env.example .env && php artisan key:generate
-      # L'environnement ci-dessus l'emporte sur .env : les tests tournent sur PostgreSQL.
+      # phpunit.xml force SQLite en mémoire : aucun service de base de données requis.
       - run: php artisan test
